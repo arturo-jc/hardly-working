@@ -1,0 +1,29 @@
+import { createFeature, createReducer, on } from '@ngrx/store';
+
+import { BrowserHistoryActions } from './browser-history.actions';
+
+export interface BrowserHistoryState {
+  loading: boolean;
+  error: string | null;
+  lastResults: { profile: string; imported: number }[];
+}
+
+const initialState: BrowserHistoryState = {
+  loading: false,
+  error: null,
+  lastResults: [],
+};
+
+export const browserHistoryFeature = createFeature({
+  name: 'browserHistory',
+  reducer: createReducer(
+    initialState,
+    on(BrowserHistoryActions.import, (s) => ({ ...s, loading: true, error: null })),
+    on(BrowserHistoryActions.importSuccess, (s, { results }) => ({
+      ...s,
+      loading: false,
+      lastResults: results,
+    })),
+    on(BrowserHistoryActions.importFailure, (s, { error }) => ({ ...s, loading: false, error })),
+  ),
+});
