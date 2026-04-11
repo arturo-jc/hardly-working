@@ -1,4 +1,4 @@
-import type { FastifyPluginAsync } from 'fastify';
+import type { FastifyBaseLogger, FastifyPluginAsync } from 'fastify';
 import chokidar, { type FSWatcher } from 'chokidar';
 import { existsSync, statSync } from 'node:fs';
 import { basename } from 'node:path';
@@ -40,19 +40,44 @@ function findRoot(filepath: string, roots: string[]): string {
   return best || roots[0] || '';
 }
 
-async function startWatcher(directories: string[]): Promise<void> {
+function isValidDirectory(path: string): boolean {
+  try {
+    return statSync(path).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+async function startWatcher(directories: string[], log: FastifyBaseLogger): Promise<void> {
   if (watcher) {
     await watcher.close();
     watcher = null;
   }
-  activeDirectories = directories.filter((d) => {
-    try {
-      return existsSync(d) && statSync(d).isDirectory();
-    } catch {
-      return false;
-    }
-  });
-  if (activeDirectories.length === 0) return;
+
+  if (directories.length === 0) {
+    log.warn(
+      'watcher has no configured directories — no file changes will be tracked. ' +
+        'PUT /api/watcher/config to set them.',
+    );
+    activeDirectories = [];
+    return;
+  }
+
+  activeDirectories = directories.filter(isValidDirectory);
+  const dropped = directories.filter((d) => !isValidDirectory(d));
+  if (dropped.length > 0) {
+    log.warn(
+      { dropped },
+      'watcher: some configured directories no longer exist and were dropped',
+    );
+  }
+  if (activeDirectories.length === 0) {
+    log.warn(
+      'watcher: every configured directory was invalid — nothing is being watched. ' +
+        'PUT /api/watcher/config to fix.',
+    );
+    return;
+  }
 
   watcher = chokidar.watch(activeDirectories, {
     ignoreInitial: true,
@@ -79,7 +104,7 @@ async function startWatcher(directories: string[]): Promise<void> {
 
 export const watcherPlugin: FastifyPluginAsync = async (app) => {
   // Boot the watcher with whatever's in the DB.
-  await startWatcher(getWatcherDirectories());
+  await startWatcher(getWatcherDirectories(), app.log);
 
   app.get('/api/watcher/config', async () => {
     return { directories: getWatcherDirectories() };
@@ -90,13 +115,19 @@ export const watcherPlugin: FastifyPluginAsync = async (app) => {
     if (!Array.isArray(directories) || directories.some((d) => typeof d !== 'string')) {
       return reply.code(400).send({ error: 'directories must be an array of strings' });
     }
+    const invalid = directories.filter((d) => !isValidDirectory(d));
+    if (invalid.length > 0) {
+      return reply
+        .code(400)
+        .send({ error: 'one or more directories do not exist or are not directories', invalid });
+    }
     setWatcherDirectories(directories);
-    await startWatcher(directories);
+    await startWatcher(directories, app.log);
     return { directories: getWatcherDirectories(), active: activeDirectories };
   });
 
   app.post('/api/watcher/restart', async () => {
-    await startWatcher(getWatcherDirectories());
+    await startWatcher(getWatcherDirectories(), app.log);
     return { directories: getWatcherDirectories(), active: activeDirectories };
   });
 
