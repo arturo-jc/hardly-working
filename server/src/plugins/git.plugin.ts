@@ -3,7 +3,7 @@ import { existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { simpleGit } from 'simple-git';
 
-import { db } from '../db.js';
+import { db, getGitRepos, setGitRepos } from '../db.js';
 
 type Body = {
   repos: string[];
@@ -25,6 +25,25 @@ const insertCommit = db.prepare(
 );
 
 export const gitPlugin: FastifyPluginAsync = async (app) => {
+  app.get('/api/import/git-commits/config', async () => {
+    return { repos: getGitRepos() };
+  });
+
+  app.put<{ Body: { repos: string[] } }>('/api/import/git-commits/config', async (req, reply) => {
+    const { repos } = req.body ?? { repos: [] };
+    if (!Array.isArray(repos) || repos.some((r) => typeof r !== 'string')) {
+      return reply.code(400).send({ error: 'repos must be an array of strings' });
+    }
+    const invalid = repos.filter((r) => !isGitRepo(r));
+    if (invalid.length > 0) {
+      return reply
+        .code(400)
+        .send({ error: 'one or more paths are not valid git repos', invalid });
+    }
+    setGitRepos(repos);
+    return { repos: getGitRepos() };
+  });
+
   app.post<{ Body: Body }>('/api/import/git-commits', async (req, reply) => {
     const { repos, start, end } = req.body ?? { repos: [] };
     if (!Array.isArray(repos) || repos.length === 0) {

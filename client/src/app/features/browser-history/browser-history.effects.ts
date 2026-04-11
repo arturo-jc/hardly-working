@@ -10,6 +10,42 @@ export class BrowserHistoryEffects {
   private actions$ = inject(Actions);
   private service = inject(BrowserHistoryService);
 
+  loadConfig$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(BrowserHistoryActions.loadConfig),
+      switchMap(() =>
+        this.service.getConfig().pipe(
+          map((res) => BrowserHistoryActions.loadConfigSuccess({ profiles: res.profiles })),
+          catchError((err) =>
+            of(
+              BrowserHistoryActions.loadConfigFailure({
+                error: err?.error?.error ?? err?.message ?? String(err),
+              }),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  updateConfig$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(BrowserHistoryActions.updateConfig),
+      switchMap(({ profiles }) =>
+        this.service.updateConfig(profiles).pipe(
+          map((res) => BrowserHistoryActions.updateConfigSuccess({ profiles: res.profiles })),
+          catchError((err) =>
+            of(
+              BrowserHistoryActions.updateConfigFailure({
+                error: err?.error?.error ?? err?.message ?? String(err),
+              }),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
   import$ = createEffect(() =>
     this.actions$.pipe(
       ofType(BrowserHistoryActions.import),

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import Database from 'better-sqlite3';
 
-import { db } from '../db.js';
+import { db, getBrowserProfiles, setBrowserProfiles } from '../db.js';
 
 type Body = {
   profiles: string[];
@@ -46,6 +46,28 @@ type ChromeVisitRow = {
 };
 
 export const browserPlugin: FastifyPluginAsync = async (app) => {
+  app.get('/api/import/browser-history/config', async () => {
+    return { profiles: getBrowserProfiles() };
+  });
+
+  app.put<{ Body: { profiles: string[] } }>(
+    '/api/import/browser-history/config',
+    async (req, reply) => {
+      const { profiles } = req.body ?? { profiles: [] };
+      if (!Array.isArray(profiles) || profiles.some((p) => typeof p !== 'string')) {
+        return reply.code(400).send({ error: 'profiles must be an array of strings' });
+      }
+      const invalid = profiles.filter((p) => !isValidProfile(p));
+      if (invalid.length > 0) {
+        return reply
+          .code(400)
+          .send({ error: 'one or more profile paths are not valid Chrome profiles', invalid });
+      }
+      setBrowserProfiles(profiles);
+      return { profiles: getBrowserProfiles() };
+    },
+  );
+
   app.post<{ Body: Body }>('/api/import/browser-history', async (req, reply) => {
     const { profiles, urls, start, end } = req.body ?? { profiles: [], urls: [] };
     if (!Array.isArray(profiles) || profiles.length === 0) {

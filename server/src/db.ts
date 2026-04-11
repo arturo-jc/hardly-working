@@ -58,6 +58,18 @@ db.exec(`
     directories TEXT NOT NULL DEFAULT '[]'
   );
   INSERT OR IGNORE INTO watcher_config (id, directories) VALUES (1, '[]');
+
+  CREATE TABLE IF NOT EXISTS browser_config (
+    id       INTEGER PRIMARY KEY CHECK(id = 1),
+    profiles TEXT NOT NULL DEFAULT '[]'
+  );
+  INSERT OR IGNORE INTO browser_config (id, profiles) VALUES (1, '[]');
+
+  CREATE TABLE IF NOT EXISTS git_config (
+    id    INTEGER PRIMARY KEY CHECK(id = 1),
+    repos TEXT NOT NULL DEFAULT '[]'
+  );
+  INSERT OR IGNORE INTO git_config (id, repos) VALUES (1, '[]');
 `);
 
 export type FileChangeRow = {
@@ -109,4 +121,33 @@ export function setWatcherDirectories(directories: string[]): void {
   db.prepare('UPDATE watcher_config SET directories = ? WHERE id = 1').run(
     JSON.stringify(directories),
   );
+}
+
+function readStringArray(raw: string): string[] {
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((s): s is string => typeof s === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+export function getBrowserProfiles(): string[] {
+  const row = db
+    .prepare<[], { profiles: string }>('SELECT profiles FROM browser_config WHERE id = 1')
+    .get();
+  return row ? readStringArray(row.profiles) : [];
+}
+
+export function setBrowserProfiles(profiles: string[]): void {
+  db.prepare('UPDATE browser_config SET profiles = ? WHERE id = 1').run(JSON.stringify(profiles));
+}
+
+export function getGitRepos(): string[] {
+  const row = db.prepare<[], { repos: string }>('SELECT repos FROM git_config WHERE id = 1').get();
+  return row ? readStringArray(row.repos) : [];
+}
+
+export function setGitRepos(repos: string[]): void {
+  db.prepare('UPDATE git_config SET repos = ? WHERE id = 1').run(JSON.stringify(repos));
 }
