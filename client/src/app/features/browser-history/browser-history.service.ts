@@ -17,6 +17,7 @@ export interface BrowserImportResponse {
 
 export interface BrowserConfigResponse {
   profiles: string[];
+  urls: string[];
 }
 
 @Injectable({ providedIn: 'root' })
@@ -27,9 +28,10 @@ export class BrowserHistoryService {
     return this.http.get<BrowserConfigResponse>(`${API_BASE}/import/browser-history/config`);
   }
 
-  updateConfig(profiles: string[]): Observable<BrowserConfigResponse> {
+  updateConfig(profiles: string[], urls: string[]): Observable<BrowserConfigResponse> {
     return this.http.put<BrowserConfigResponse>(`${API_BASE}/import/browser-history/config`, {
       profiles,
+      urls,
     });
   }
 

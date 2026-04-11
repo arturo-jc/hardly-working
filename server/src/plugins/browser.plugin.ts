@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import Database from 'better-sqlite3';
 
-import { db, getBrowserProfiles, setBrowserProfiles } from '../db.js';
+import { db, getBrowserConfig, setBrowserConfig } from '../db.js';
 
 type Body = {
   profiles: string[];
@@ -47,15 +47,18 @@ type ChromeVisitRow = {
 
 export const browserPlugin: FastifyPluginAsync = async (app) => {
   app.get('/api/import/browser-history/config', async () => {
-    return { profiles: getBrowserProfiles() };
+    return getBrowserConfig();
   });
 
-  app.put<{ Body: { profiles: string[] } }>(
+  app.put<{ Body: { profiles: string[]; urls: string[] } }>(
     '/api/import/browser-history/config',
     async (req, reply) => {
-      const { profiles } = req.body ?? { profiles: [] };
+      const { profiles, urls } = req.body ?? { profiles: [], urls: [] };
       if (!Array.isArray(profiles) || profiles.some((p) => typeof p !== 'string')) {
         return reply.code(400).send({ error: 'profiles must be an array of strings' });
+      }
+      if (!Array.isArray(urls) || urls.some((u) => typeof u !== 'string')) {
+        return reply.code(400).send({ error: 'urls must be an array of strings' });
       }
       const invalid = profiles.filter((p) => !isValidProfile(p));
       if (invalid.length > 0) {
@@ -63,8 +66,8 @@ export const browserPlugin: FastifyPluginAsync = async (app) => {
           .code(400)
           .send({ error: 'one or more profile paths are not valid Chrome profiles', invalid });
       }
-      setBrowserProfiles(profiles);
-      return { profiles: getBrowserProfiles() };
+      setBrowserConfig({ profiles, urls });
+      return getBrowserConfig();
     },
   );
 

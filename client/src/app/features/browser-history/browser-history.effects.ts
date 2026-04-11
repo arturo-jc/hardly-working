@@ -15,7 +15,12 @@ export class BrowserHistoryEffects {
       ofType(BrowserHistoryActions.loadConfig),
       switchMap(() =>
         this.service.getConfig().pipe(
-          map((res) => BrowserHistoryActions.loadConfigSuccess({ profiles: res.profiles })),
+          map((res) =>
+            BrowserHistoryActions.loadConfigSuccess({
+              profiles: res.profiles,
+              urls: res.urls,
+            }),
+          ),
           catchError((err) =>
             of(
               BrowserHistoryActions.loadConfigFailure({
@@ -31,9 +36,14 @@ export class BrowserHistoryEffects {
   updateConfig$ = createEffect(() =>
     this.actions$.pipe(
       ofType(BrowserHistoryActions.updateConfig),
-      switchMap(({ profiles }) =>
-        this.service.updateConfig(profiles).pipe(
-          map((res) => BrowserHistoryActions.updateConfigSuccess({ profiles: res.profiles })),
+      switchMap(({ profiles, urls }) =>
+        this.service.updateConfig(profiles, urls).pipe(
+          map((res) =>
+            BrowserHistoryActions.updateConfigSuccess({
+              profiles: res.profiles,
+              urls: res.urls,
+            }),
+          ),
           catchError((err) =>
             of(
               BrowserHistoryActions.updateConfigFailure({

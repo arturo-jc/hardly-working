@@ -4,6 +4,7 @@ import { BrowserHistoryActions } from './browser-history.actions';
 
 export interface BrowserHistoryState {
   profiles: string[];
+  urls: string[];
   loading: boolean;
   error: string | null;
   lastResults: { profile: string; imported: number }[];
@@ -11,6 +12,7 @@ export interface BrowserHistoryState {
 
 const initialState: BrowserHistoryState = {
   profiles: [],
+  urls: [],
   loading: false,
   error: null,
   lastResults: [],
@@ -21,9 +23,10 @@ export const browserHistoryFeature = createFeature({
   reducer: createReducer(
     initialState,
     on(BrowserHistoryActions.loadConfig, (s) => ({ ...s, loading: true, error: null })),
-    on(BrowserHistoryActions.loadConfigSuccess, (s, { profiles }) => ({
+    on(BrowserHistoryActions.loadConfigSuccess, (s, { profiles, urls }) => ({
       ...s,
       profiles,
+      urls,
       loading: false,
     })),
     on(BrowserHistoryActions.loadConfigFailure, (s, { error }) => ({
@@ -32,9 +35,10 @@ export const browserHistoryFeature = createFeature({
       error,
     })),
     on(BrowserHistoryActions.updateConfig, (s) => ({ ...s, loading: true, error: null })),
-    on(BrowserHistoryActions.updateConfigSuccess, (s, { profiles }) => ({
+    on(BrowserHistoryActions.updateConfigSuccess, (s, { profiles, urls }) => ({
       ...s,
       profiles,
+      urls,
       loading: false,
     })),
     on(BrowserHistoryActions.updateConfigFailure, (s, { error }) => ({

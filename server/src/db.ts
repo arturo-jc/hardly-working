@@ -72,6 +72,18 @@ db.exec(`
   INSERT OR IGNORE INTO git_config (id, repos) VALUES (1, '[]');
 `);
 
+// Migration: `urls` was added to browser_config after the initial schema shipped.
+// SQLite has no ALTER TABLE ... ADD COLUMN IF NOT EXISTS, so check via PRAGMA.
+// Must run after the CREATE/INSERT above so we can reference the pre-migration table.
+{
+  const cols = db
+    .prepare<[], { name: string }>('PRAGMA table_info(browser_config)')
+    .all();
+  if (!cols.some((c) => c.name === 'urls')) {
+    db.exec("ALTER TABLE browser_config ADD COLUMN urls TEXT NOT NULL DEFAULT '[]'");
+  }
+}
+
 export type FileChangeRow = {
   id: number;
   change_type: 'create' | 'modify' | 'delete';
@@ -132,15 +144,28 @@ function readStringArray(raw: string): string[] {
   }
 }
 
-export function getBrowserProfiles(): string[] {
-  const row = db
-    .prepare<[], { profiles: string }>('SELECT profiles FROM browser_config WHERE id = 1')
-    .get();
-  return row ? readStringArray(row.profiles) : [];
+export interface BrowserConfig {
+  profiles: string[];
+  urls: string[];
 }
 
-export function setBrowserProfiles(profiles: string[]): void {
-  db.prepare('UPDATE browser_config SET profiles = ? WHERE id = 1').run(JSON.stringify(profiles));
+export function getBrowserConfig(): BrowserConfig {
+  const row = db
+    .prepare<[], { profiles: string; urls: string }>(
+      'SELECT profiles, urls FROM browser_config WHERE id = 1',
+    )
+    .get();
+  return {
+    profiles: row ? readStringArray(row.profiles) : [],
+    urls: row ? readStringArray(row.urls) : [],
+  };
+}
+
+export function setBrowserConfig(config: BrowserConfig): void {
+  db.prepare('UPDATE browser_config SET profiles = ?, urls = ? WHERE id = 1').run(
+    JSON.stringify(config.profiles),
+    JSON.stringify(config.urls),
+  );
 }
 
 export function getGitRepos(): string[] {
