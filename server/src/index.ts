@@ -10,7 +10,10 @@ import { estimatePlugin } from './plugins/estimate.plugin.js';
 
 const app = Fastify({ logger: true });
 
-await app.register(cors, { origin: true });
+await app.register(cors, {
+  origin: true,
+  methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+});
 
 await app.register(watcherPlugin);
 await app.register(logsPlugin);
