@@ -195,31 +195,21 @@ export const projectsPlugin: FastifyPluginAsync = async (app) => {
       const projectId = Number(req.params.projectId);
       const directoryId = Number(req.params.directoryId);
 
-      const result = db.transaction(() => {
-        const del = db
-          .prepare(
-            `DELETE FROM project_directories WHERE project_id = ? AND directory_id = ?`,
-          )
-          .run(projectId, directoryId);
-        if (del.changes === 0) return { changes: 0 };
-        // Garbage collect orphaned directory rows.
-        const stillReferenced = db
-          .prepare<[number], { c: number }>(
-            `SELECT COUNT(*) AS c FROM project_directories WHERE directory_id = ?`,
-          )
-          .get(directoryId)!;
-        if (stillReferenced.c === 0) {
-          db.prepare(`DELETE FROM directories WHERE id = ?`).run(directoryId);
-        }
-        return { changes: del.changes };
-      })();
+      // Only the junction row goes away. The `directories` row stays as a
+      // historical reference so file_changes recorded against it (and their
+      // attribution rows in project_file_changes) survive — removing a
+      // directory from a project means "stop watching it for this project,"
+      // not "erase its history."
+      const del = db
+        .prepare(`DELETE FROM project_directories WHERE project_id = ? AND directory_id = ?`)
+        .run(projectId, directoryId);
 
-      if (result.changes === 0) {
+      if (del.changes === 0) {
         return reply.code(404).send({ error: 'project_directory not found' });
       }
       bumpProjectUpdated(projectId);
       await restartWatcher();
-      return { deleted: result.changes };
+      return { deleted: del.changes };
     },
   );
 
@@ -257,27 +247,17 @@ export const projectsPlugin: FastifyPluginAsync = async (app) => {
       const projectId = Number(req.params.projectId);
       const repoId = Number(req.params.repoId);
 
-      const result = db.transaction(() => {
-        const del = db
-          .prepare(`DELETE FROM project_repos WHERE project_id = ? AND repo_id = ?`)
-          .run(projectId, repoId);
-        if (del.changes === 0) return { changes: 0 };
-        const stillReferenced = db
-          .prepare<[number], { c: number }>(
-            `SELECT COUNT(*) AS c FROM project_repos WHERE repo_id = ?`,
-          )
-          .get(repoId)!;
-        if (stillReferenced.c === 0) {
-          db.prepare(`DELETE FROM repos WHERE id = ?`).run(repoId);
-        }
-        return { changes: del.changes };
-      })();
+      // Junction-only delete — keep the `repos` row so historical commits
+      // and their project_commits attributions remain intact.
+      const del = db
+        .prepare(`DELETE FROM project_repos WHERE project_id = ? AND repo_id = ?`)
+        .run(projectId, repoId);
 
-      if (result.changes === 0) {
+      if (del.changes === 0) {
         return reply.code(404).send({ error: 'project_repo not found' });
       }
       bumpProjectUpdated(projectId);
-      return { deleted: result.changes };
+      return { deleted: del.changes };
     },
   );
 
@@ -333,32 +313,22 @@ export const projectsPlugin: FastifyPluginAsync = async (app) => {
       const projectId = Number(req.params.projectId);
       const pbpId = Number(req.params.projectBrowserProfileId);
 
-      const result = db.transaction(() => {
-        const pbp = db
-          .prepare<[number, number], ProjectBrowserProfileRow>(
-            `SELECT * FROM project_browser_profiles WHERE id = ? AND project_id = ?`,
-          )
-          .get(pbpId, projectId);
-        if (!pbp) return { changes: 0 };
-        const del = db
-          .prepare(`DELETE FROM project_browser_profiles WHERE id = ?`)
-          .run(pbpId);
-        const stillReferenced = db
-          .prepare<[number], { c: number }>(
-            `SELECT COUNT(*) AS c FROM project_browser_profiles WHERE browser_profile_id = ?`,
-          )
-          .get(pbp.browser_profile_id)!;
-        if (stillReferenced.c === 0) {
-          db.prepare(`DELETE FROM browser_profiles WHERE id = ?`).run(pbp.browser_profile_id);
-        }
-        return { changes: del.changes };
-      })();
+      // Junction-only delete — keep the `browser_profiles` row so historical
+      // website_visits and their project_website_visits attributions remain
+      // intact. URL rules cascade-delete with the project_browser_profiles
+      // row, which is intentional: rules are scoped to the (project, profile)
+      // pairing and have no meaning once the pairing is gone.
+      const del = db
+        .prepare(
+          `DELETE FROM project_browser_profiles WHERE id = ? AND project_id = ?`,
+        )
+        .run(pbpId, projectId);
 
-      if (result.changes === 0) {
+      if (del.changes === 0) {
         return reply.code(404).send({ error: 'project_browser_profile not found' });
       }
       bumpProjectUpdated(projectId);
-      return { deleted: result.changes };
+      return { deleted: del.changes };
     },
   );
 
