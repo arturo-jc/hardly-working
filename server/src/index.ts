@@ -2,8 +2,10 @@ import Fastify from 'fastify';
 import cors from '@fastify/cors';
 
 import { db } from './db.js';
+import { browserWatcherPlugin } from './plugins/browser-watcher.plugin.js';
+import { fileWatcherPlugin } from './plugins/file-watcher.plugin.js';
+import { gitWatcherPlugin } from './plugins/git-watcher.plugin.js';
 import { projectsPlugin } from './plugins/projects.plugin.js';
-import { watcherPlugin } from './plugins/watcher.plugin.js';
 
 const app = Fastify({ logger: true });
 
@@ -13,7 +15,9 @@ await app.register(cors, {
 });
 
 await app.register(projectsPlugin);
-await app.register(watcherPlugin);
+await app.register(fileWatcherPlugin);
+await app.register(gitWatcherPlugin);
+await app.register(browserWatcherPlugin);
 
 app.addHook('onClose', async () => {
   // Checkpoint the WAL and release the file handle. Safe even on crash

@@ -95,9 +95,9 @@ function loadActiveDirectories(): DirectoryRoot[] {
   return rows;
 }
 
-export async function startWatcher(): Promise<void> {
+export async function startFileWatcher(): Promise<void> {
   if (!log) {
-    throw new Error('watcher service not initialized — call initWatcherService(log) first');
+    throw new Error('file watcher not initialized — call initFileWatcher(log) first');
   }
 
   if (watcher) {
@@ -109,7 +109,7 @@ export async function startWatcher(): Promise<void> {
   const all = loadActiveDirectories();
   if (all.length === 0) {
     log.warn(
-      'watcher: no project directories configured — no file changes will be tracked. ' +
+      'file-watcher: no project directories configured — no file changes will be tracked. ' +
         'Add a directory to a project to start watching.',
     );
     return;
@@ -120,11 +120,11 @@ export async function startWatcher(): Promise<void> {
   if (dropped.length > 0) {
     log.warn(
       { dropped: dropped.map((d) => d.path) },
-      'watcher: some configured directories no longer exist and were dropped',
+      'file-watcher: some configured directories no longer exist and were dropped',
     );
   }
   if (valid.length === 0) {
-    log.warn('watcher: every configured directory was invalid — nothing is being watched.');
+    log.warn('file-watcher: every configured directory was invalid — nothing is being watched.');
     return;
   }
 
@@ -162,14 +162,14 @@ export async function startWatcher(): Promise<void> {
     recordChange('delete', path, id);
   });
 
-  log.info({ watching: roots }, 'watcher: started');
+  log.info({ watching: roots }, 'file-watcher: started');
 }
 
-export async function restartWatcher(): Promise<void> {
-  await startWatcher();
+export async function restartFileWatcher(): Promise<void> {
+  await startFileWatcher();
 }
 
-export async function stopWatcher(): Promise<void> {
+export async function stopFileWatcher(): Promise<void> {
   if (watcher) {
     await watcher.close();
     watcher = null;
@@ -177,6 +177,6 @@ export async function stopWatcher(): Promise<void> {
   rootToDirectoryId = new Map();
 }
 
-export function initWatcherService(logger: FastifyBaseLogger): void {
+export function initFileWatcher(logger: FastifyBaseLogger): void {
   log = logger;
 }

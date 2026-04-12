@@ -11,7 +11,9 @@ import {
   type RepoRow,
   type UrlRuleRow,
 } from '../db.js';
-import { restartWatcher } from '../services/watcher.service.js';
+import { restartBrowserWatcher } from '../services/browser-watcher.service.js';
+import { restartFileWatcher } from '../services/file-watcher.service.js';
+import { restartGitWatcher } from '../services/git-watcher.service.js';
 
 const URL_MATCH_TYPES = ['exact', 'prefix', 'contains', 'regex', 'domain'] as const;
 type UrlMatchType = (typeof URL_MATCH_TYPES)[number];
@@ -153,9 +155,11 @@ export const projectsPlugin: FastifyPluginAsync = async (app) => {
       const projectId = Number(req.params.projectId);
       const result = db.prepare(`DELETE FROM projects WHERE id = ?`).run(projectId);
       if (result.changes === 0) return reply.code(404).send({ error: 'project not found' });
-      // Project deletion may free up directories that no other project uses.
-      // Restart the watcher so it stops watching them.
-      await restartWatcher();
+      // Project deletion may free up sources that no other project uses.
+      // Restart all watchers so they stop watching them.
+      await restartFileWatcher();
+      await restartGitWatcher();
+      await restartBrowserWatcher();
       return { deleted: result.changes };
     },
   );
@@ -184,7 +188,7 @@ export const projectsPlugin: FastifyPluginAsync = async (app) => {
       })(path);
 
       bumpProjectUpdated(projectId);
-      await restartWatcher();
+      await restartFileWatcher();
       return { directory };
     },
   );
@@ -208,7 +212,7 @@ export const projectsPlugin: FastifyPluginAsync = async (app) => {
         return reply.code(404).send({ error: 'project_directory not found' });
       }
       bumpProjectUpdated(projectId);
-      await restartWatcher();
+      await restartFileWatcher();
       return { deleted: del.changes };
     },
   );
@@ -237,6 +241,7 @@ export const projectsPlugin: FastifyPluginAsync = async (app) => {
       })(path);
 
       bumpProjectUpdated(projectId);
+      await restartGitWatcher();
       return { repo };
     },
   );
@@ -257,6 +262,7 @@ export const projectsPlugin: FastifyPluginAsync = async (app) => {
         return reply.code(404).send({ error: 'project_repo not found' });
       }
       bumpProjectUpdated(projectId);
+      await restartGitWatcher();
       return { deleted: del.changes };
     },
   );
@@ -300,6 +306,7 @@ export const projectsPlugin: FastifyPluginAsync = async (app) => {
     })();
 
     bumpProjectUpdated(projectId);
+    await restartBrowserWatcher();
     return {
       id: result.project_browser_profile.id,
       browser_profile: result.browser_profile,
@@ -328,6 +335,7 @@ export const projectsPlugin: FastifyPluginAsync = async (app) => {
         return reply.code(404).send({ error: 'project_browser_profile not found' });
       }
       bumpProjectUpdated(projectId);
+      await restartBrowserWatcher();
       return { deleted: del.changes };
     },
   );
