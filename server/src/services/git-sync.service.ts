@@ -75,7 +75,10 @@ function parseLog(stdout: string): ParsedCommit[] {
     if (!r) continue;
     const [hash, isoTime, subject, body = ''] = r.split(FIELD_SEP);
     if (!hash || !isoTime || subject === undefined) continue;
-    out.push({ hash, isoTime, subject, body });
+    // Normalize to UTC so all event timestamps sort correctly alongside
+    // file-change and browser-visit times (which are already UTC).
+    const utcTime = new Date(isoTime).toISOString();
+    out.push({ hash, isoTime: utcTime, subject, body });
   }
   return out;
 }
@@ -83,14 +86,14 @@ function parseLog(stdout: string): ParsedCommit[] {
 /**
  * Pull new commits on the repo's current branch since the stored cursor.
  *
- * The cursor is the hash of the last commit we imported, and is treated as
- * an incremental optimisation, not the source of correctness — if it's
- * missing, stale (force-push, rebase), or unrecognised, we just re-scan
- * from HEAD and rely on the unique `(repo_id, hash)` index to drop dupes.
+ * When a repo is first linked (no cursor), we don't backfill history —
+ * we just plant the cursor at the current HEAD so future syncs pick up
+ * only commits that land after the repo was added. This mirrors the file
+ * watcher's `ignoreInitial: true` behaviour.
  *
- * Sync only writes canonical commit rows and their project attributions;
- * it does not touch the cursor or anything else if the underlying source
- * identity has changed (that's a manual reinit operation).
+ * If the cursor exists but is no longer reachable (force-push, rebase),
+ * we re-scan from HEAD and rely on the unique `(repo_id, hash)` index
+ * to drop dupes.
  */
 export async function syncRepo(repoId: number): Promise<{ imported: number }> {
   const repo = selectRepo.get(repoId);
@@ -99,10 +102,15 @@ export async function syncRepo(repoId: number): Promise<{ imported: number }> {
   const head = await getHead(repo.path);
   if (!head) return { imported: 0 };
 
-  const useCursor =
-    repo.sync_cursor !== null &&
-    repo.sync_cursor.length > 0 &&
-    (await commitExists(repo.path, repo.sync_cursor));
+  // First time seeing this repo — plant the cursor at HEAD without
+  // importing anything, just like the file watcher starts watching
+  // from "now" rather than replaying the filesystem's past.
+  if (repo.sync_cursor === null || repo.sync_cursor.length === 0) {
+    updateRepoCursor.run(head, repoId);
+    return { imported: 0 };
+  }
+
+  const useCursor = await commitExists(repo.path, repo.sync_cursor);
 
   // Fast-forward range when we have a usable cursor; otherwise full
   // HEAD-reachable history. The unique index keeps the full re-scan safe.
