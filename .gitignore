@@ -1,5 +1,7 @@
 .nvmrc
 node_modules/
-server/data/
 *.log
 .DS_Store
+out/
+dist/
+release/

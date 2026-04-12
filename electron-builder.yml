@@ -1,0 +1,14 @@
+appId: com.hardly-working.app
+productName: Hardly Working
+directories:
+  buildResources: resources
+  output: release
+files:
+  - out/**/*
+asar: true
+mac:
+  target: dmg
+win:
+  target: nsis
+linux:
+  target: AppImage
