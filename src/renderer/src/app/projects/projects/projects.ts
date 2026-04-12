@@ -20,7 +20,9 @@ export class Projects implements OnInit {
   error = this.store.selectSignal(projectsFeature.selectError);
 
   ngOnInit() {
-    this.store.dispatch(ProjectsActions.loadList());
+    if (!this.loading() && this.projects().length === 0) {
+      this.store.dispatch(ProjectsActions.loadList());
+    }
   }
 
   onDelete(projectId: number, name: string) {
