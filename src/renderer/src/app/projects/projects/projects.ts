@@ -1,0 +1,31 @@
+import { Component, OnInit, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { Store } from '@ngrx/store';
+
+import { ProjectsActions } from '../projects.actions';
+import { projectsFeature } from '../projects.reducer';
+
+@Component({
+  selector: 'app-projects',
+  standalone: true,
+  imports: [CommonModule, RouterLink],
+  templateUrl: './projects.html',
+})
+export class Projects implements OnInit {
+  private store = inject(Store);
+
+  projects = this.store.selectSignal(projectsFeature.selectList);
+  loading = this.store.selectSignal(projectsFeature.selectLoading);
+  error = this.store.selectSignal(projectsFeature.selectError);
+
+  ngOnInit() {
+    this.store.dispatch(ProjectsActions.loadList());
+  }
+
+  onDelete(projectId: number, name: string) {
+    if (confirm(`Delete project "${name}"? Attribution rows will be removed; raw events stay.`)) {
+      this.store.dispatch(ProjectsActions.deleteProject({ projectId }));
+    }
+  }
+}

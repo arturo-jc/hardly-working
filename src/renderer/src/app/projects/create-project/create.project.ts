@@ -1,0 +1,28 @@
+import { Component, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { ReactiveFormsModule, FormControl, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { Store } from '@ngrx/store';
+
+import { ProjectsActions } from '../projects.actions';
+import { projectsFeature } from '../projects.reducer';
+
+@Component({
+  selector: 'app-create-project',
+  standalone: true,
+  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  templateUrl: './create.project.html',
+})
+export class CreateProject {
+  private store = inject(Store);
+
+  name = new FormControl('', { nonNullable: true, validators: [Validators.required] });
+
+  loading = this.store.selectSignal(projectsFeature.selectLoading);
+  error = this.store.selectSignal(projectsFeature.selectError);
+
+  onCreate() {
+    if (this.name.invalid) return;
+    this.store.dispatch(ProjectsActions.create({ name: this.name.value.trim() }));
+  }
+}

@@ -5,8 +5,8 @@ import { provideEffects } from '@ngrx/effects';
 import { provideRouterStore, routerReducer } from '@ngrx/router-store';
 
 import { routes } from './app.routes';
-import { projectsFeature } from './features/projects/projects.reducer';
-import { ProjectsEffects } from './features/projects/projects.effects';
+import { projectsFeature } from './projects/projects.reducer';
+import { ProjectsEffects } from './projects/projects.effects';
 
 export const appConfig: ApplicationConfig = {
   providers: [

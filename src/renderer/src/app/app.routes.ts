@@ -1,9 +1,9 @@
 import { Routes } from '@angular/router';
 
-import { ProjectsListComponent } from './features/projects/projects-list.component';
-import { ProjectCreateComponent } from './features/projects/project-create.component';
-import { ProjectConfigComponent } from './features/projects/project-config.component';
-import { ProjectLogsComponent } from './features/projects/project-logs.component';
+import { Projects } from './projects/projects/projects';
+import { CreateProject } from './projects/create-project/create.project';
+import { ProjectSettings } from './projects/project-settings/project.settings';
+import { ProjectLogs } from './projects/project-logs/project.logs';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'projects' },
@@ -12,19 +12,19 @@ export const routes: Routes = [
     children: [
       {
         path: '',
-        component: ProjectsListComponent,
+        component: Projects,
       },
       {
         path: 'new',
-        component: ProjectCreateComponent,
+        component: CreateProject,
       },
       {
         path: ':projectId/config',
-        component: ProjectConfigComponent,
+        component: ProjectSettings,
       },
       {
         path: ':projectId/logs',
-        component: ProjectLogsComponent,
+        component: ProjectLogs,
       },
     ],
   },
