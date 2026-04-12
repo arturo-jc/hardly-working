@@ -137,7 +137,31 @@ function copyHistorySnapshot(profilePath: string): {
 // ── Sync entry point ────────────────────────────────────────────────────
 
 /**
+ * Read the current max visit ID from a Chrome History snapshot. Used to
+ * plant the cursor for newly added profiles without importing anything.
+ */
+function readMaxVisitId(snapshotDbPath: string): number {
+  const src = new Database(snapshotDbPath, {
+    readonly: true,
+    fileMustExist: true,
+  });
+  try {
+    const row = src
+      .prepare<[], { max_id: number | null }>(`SELECT MAX(id) AS max_id FROM visits`)
+      .get();
+    return row?.max_id ?? 0;
+  } finally {
+    src.close();
+  }
+}
+
+/**
  * Import new browser visits from the Chrome History DB for `profileId`.
+ *
+ * When a profile is first linked (no cursor), we don't backfill history —
+ * we plant the cursor at the current max visit ID so future syncs pick up
+ * only visits that land after the profile was added. This mirrors the file
+ * watcher's `ignoreInitial: true` behaviour.
  *
  * - Canonical visit rows land in `website_visits`.
  * - Attribution rows land in `project_website_visits` based on URL rules.
@@ -150,7 +174,26 @@ export async function syncBrowserProfile(
   const profile = selectProfile.get(profileId);
   if (!profile) return { imported: 0 };
 
-  const cursor = profile.sync_cursor ? Number(profile.sync_cursor) : 0;
+  // First time seeing this profile — plant the cursor at the current max
+  // visit ID without importing anything, just like the file watcher starts
+  // watching from "now."
+  if (profile.sync_cursor === null) {
+    let snapshot: ReturnType<typeof copyHistorySnapshot>;
+    try {
+      snapshot = copyHistorySnapshot(profile.path);
+    } catch {
+      return { imported: 0 };
+    }
+    try {
+      const maxId = readMaxVisitId(snapshot.dbPath);
+      updateProfileCursor.run(String(maxId), profileId);
+    } finally {
+      snapshot.cleanup();
+    }
+    return { imported: 0 };
+  }
+
+  const cursor = Number(profile.sync_cursor);
 
   let snapshot: ReturnType<typeof copyHistorySnapshot>;
   try {
