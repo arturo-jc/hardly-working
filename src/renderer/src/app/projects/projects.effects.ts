@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { inject } from '@angular/core';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { Router } from '@angular/router';
 import { catchError, map, of, switchMap, tap } from 'rxjs';
@@ -11,134 +11,147 @@ function errMsg(e: unknown): string {
   return String(e);
 }
 
-@Injectable()
-export class ProjectsEffects {
-  private actions$ = inject(Actions);
-  private svc = inject(ProjectsService);
-  private router = inject(Router);
-
-  loadList$ = createEffect(() =>
-    this.actions$.pipe(
+export const loadList$ = createEffect(
+  (actions$ = inject(Actions), svc = inject(ProjectsService)) =>
+    actions$.pipe(
       ofType(ProjectsActions.loadList),
       switchMap(() =>
-        this.svc.list().pipe(
+        svc.list().pipe(
           map((r) => ProjectsActions.loadListSuccess({ projects: r.projects })),
           catchError((e) => of(ProjectsActions.loadListFailure({ error: errMsg(e) }))),
         ),
       ),
     ),
-  );
+  { functional: true },
+);
 
-  create$ = createEffect(() =>
-    this.actions$.pipe(
+export const create$ = createEffect(
+  (actions$ = inject(Actions), svc = inject(ProjectsService)) =>
+    actions$.pipe(
       ofType(ProjectsActions.create),
       switchMap(({ name }) =>
-        this.svc.create(name).pipe(
+        svc.create(name).pipe(
           map((r) => ProjectsActions.createSuccess({ project: r.project })),
           catchError((e) => of(ProjectsActions.createFailure({ error: errMsg(e) }))),
         ),
       ),
     ),
-  );
+  { functional: true },
+);
 
-  createSuccessNavigate$ = createEffect(
-    () =>
-      this.actions$.pipe(
-        ofType(ProjectsActions.createSuccess),
-        tap(({ project }) => this.router.navigate(['/projects', project.id, 'config'])),
-      ),
-    { dispatch: false },
-  );
+export const createSuccessNavigate$ = createEffect(
+  (actions$ = inject(Actions), router = inject(Router)) =>
+    actions$.pipe(
+      ofType(ProjectsActions.createSuccess),
+      tap(({ project }) => router.navigate(['/projects', project.id, 'config'])),
+    ),
+  { functional: true, dispatch: false },
+);
 
-  loadDetails$ = createEffect(() =>
-    this.actions$.pipe(
+export const loadDetails$ = createEffect(
+  (actions$ = inject(Actions), svc = inject(ProjectsService)) =>
+    actions$.pipe(
       ofType(ProjectsActions.loadDetails),
       switchMap(({ projectId }) =>
-        this.svc.get(projectId).pipe(
+        svc.get(projectId).pipe(
           map((details) => ProjectsActions.loadDetailsSuccess({ details })),
           catchError((e) => of(ProjectsActions.loadDetailsFailure({ error: errMsg(e) }))),
         ),
       ),
     ),
-  );
+  { functional: true },
+);
 
-  deleteProject$ = createEffect(() =>
-    this.actions$.pipe(
+export const deleteProject$ = createEffect(
+  (actions$ = inject(Actions), svc = inject(ProjectsService)) =>
+    actions$.pipe(
       ofType(ProjectsActions.deleteProject),
       switchMap(({ projectId }) =>
-        this.svc.delete(projectId).pipe(
+        svc.delete(projectId).pipe(
           map(() => ProjectsActions.deleteProjectSuccess({ projectId })),
           catchError((e) => of(ProjectsActions.deleteProjectFailure({ error: errMsg(e) }))),
         ),
       ),
     ),
-  );
+  { functional: true },
+);
 
-  addDirectory$ = createEffect(() =>
-    this.actions$.pipe(
+export const addDirectory$ = createEffect(
+  (actions$ = inject(Actions), svc = inject(ProjectsService)) =>
+    actions$.pipe(
       ofType(ProjectsActions.addDirectory),
       switchMap(({ projectId, path }) =>
-        this.svc.addDirectory(projectId, path).pipe(
+        svc.addDirectory(projectId, path).pipe(
           map((r) => ProjectsActions.addDirectorySuccess({ projectId, directory: r.directory })),
           catchError((e) => of(ProjectsActions.addDirectoryFailure({ error: errMsg(e) }))),
         ),
       ),
     ),
-  );
+  { functional: true },
+);
 
-  removeDirectory$ = createEffect(() =>
-    this.actions$.pipe(
+export const removeDirectory$ = createEffect(
+  (actions$ = inject(Actions), svc = inject(ProjectsService)) =>
+    actions$.pipe(
       ofType(ProjectsActions.removeDirectory),
       switchMap(({ projectId, directoryId }) =>
-        this.svc.removeDirectory(projectId, directoryId).pipe(
+        svc.removeDirectory(projectId, directoryId).pipe(
           map(() => ProjectsActions.removeDirectorySuccess({ projectId, directoryId })),
           catchError((e) => of(ProjectsActions.removeDirectoryFailure({ error: errMsg(e) }))),
         ),
       ),
     ),
-  );
+  { functional: true },
+);
 
-  addRepo$ = createEffect(() =>
-    this.actions$.pipe(
+export const addRepo$ = createEffect(
+  (actions$ = inject(Actions), svc = inject(ProjectsService)) =>
+    actions$.pipe(
       ofType(ProjectsActions.addRepo),
       switchMap(({ projectId, path }) =>
-        this.svc.addRepo(projectId, path).pipe(
+        svc.addRepo(projectId, path).pipe(
           map((r) => ProjectsActions.addRepoSuccess({ projectId, repo: r.repo })),
           catchError((e) => of(ProjectsActions.addRepoFailure({ error: errMsg(e) }))),
         ),
       ),
     ),
-  );
+  { functional: true },
+);
 
-  removeRepo$ = createEffect(() =>
-    this.actions$.pipe(
+export const removeRepo$ = createEffect(
+  (actions$ = inject(Actions), svc = inject(ProjectsService)) =>
+    actions$.pipe(
       ofType(ProjectsActions.removeRepo),
       switchMap(({ projectId, repoId }) =>
-        this.svc.removeRepo(projectId, repoId).pipe(
+        svc.removeRepo(projectId, repoId).pipe(
           map(() => ProjectsActions.removeRepoSuccess({ projectId, repoId })),
           catchError((e) => of(ProjectsActions.removeRepoFailure({ error: errMsg(e) }))),
         ),
       ),
     ),
-  );
+  { functional: true },
+);
 
-  addBrowserProfile$ = createEffect(() =>
-    this.actions$.pipe(
+export const addBrowserProfile$ = createEffect(
+  (actions$ = inject(Actions), svc = inject(ProjectsService)) =>
+    actions$.pipe(
       ofType(ProjectsActions.addBrowserProfile),
       switchMap(({ projectId, name, path }) =>
-        this.svc.addBrowserProfile(projectId, name, path).pipe(
+        svc.addBrowserProfile(projectId, name, path).pipe(
           map((profile) => ProjectsActions.addBrowserProfileSuccess({ projectId, profile })),
           catchError((e) => of(ProjectsActions.addBrowserProfileFailure({ error: errMsg(e) }))),
         ),
       ),
     ),
-  );
+  { functional: true },
+);
 
-  removeBrowserProfile$ = createEffect(() =>
-    this.actions$.pipe(
+export const removeBrowserProfile$ = createEffect(
+  (actions$ = inject(Actions), svc = inject(ProjectsService)) =>
+    actions$.pipe(
       ofType(ProjectsActions.removeBrowserProfile),
       switchMap(({ projectId, projectBrowserProfileId }) =>
-        this.svc.removeBrowserProfile(projectId, projectBrowserProfileId).pipe(
+        svc.removeBrowserProfile(projectId, projectBrowserProfileId).pipe(
           map(() =>
             ProjectsActions.removeBrowserProfileSuccess({ projectId, projectBrowserProfileId }),
           ),
@@ -148,13 +161,15 @@ export class ProjectsEffects {
         ),
       ),
     ),
-  );
+  { functional: true },
+);
 
-  addUrlRule$ = createEffect(() =>
-    this.actions$.pipe(
+export const addUrlRule$ = createEffect(
+  (actions$ = inject(Actions), svc = inject(ProjectsService)) =>
+    actions$.pipe(
       ofType(ProjectsActions.addUrlRule),
       switchMap(({ projectId, projectBrowserProfileId, pattern, match_type }) =>
-        this.svc.addUrlRule(projectId, projectBrowserProfileId, pattern, match_type).pipe(
+        svc.addUrlRule(projectId, projectBrowserProfileId, pattern, match_type).pipe(
           map((r) =>
             ProjectsActions.addUrlRuleSuccess({
               projectId,
@@ -166,13 +181,15 @@ export class ProjectsEffects {
         ),
       ),
     ),
-  );
+  { functional: true },
+);
 
-  removeUrlRule$ = createEffect(() =>
-    this.actions$.pipe(
+export const removeUrlRule$ = createEffect(
+  (actions$ = inject(Actions), svc = inject(ProjectsService)) =>
+    actions$.pipe(
       ofType(ProjectsActions.removeUrlRule),
       switchMap(({ projectId, projectBrowserProfileId, urlRuleId }) =>
-        this.svc.removeUrlRule(projectId, urlRuleId).pipe(
+        svc.removeUrlRule(projectId, urlRuleId).pipe(
           map(() =>
             ProjectsActions.removeUrlRuleSuccess({
               projectId,
@@ -184,25 +201,29 @@ export class ProjectsEffects {
         ),
       ),
     ),
-  );
+  { functional: true },
+);
 
-  loadLogs$ = createEffect(() =>
-    this.actions$.pipe(
+export const loadLogs$ = createEffect(
+  (actions$ = inject(Actions), svc = inject(ProjectsService)) =>
+    actions$.pipe(
       ofType(ProjectsActions.loadLogs),
       switchMap(({ projectId, filters }) =>
-        this.svc.logs(projectId, filters).pipe(
+        svc.logs(projectId, filters).pipe(
           map((response) => ProjectsActions.loadLogsSuccess({ response })),
           catchError((e) => of(ProjectsActions.loadLogsFailure({ error: errMsg(e) }))),
         ),
       ),
     ),
-  );
+  { functional: true },
+);
 
-  deleteLogAttribution$ = createEffect(() =>
-    this.actions$.pipe(
+export const deleteLogAttribution$ = createEffect(
+  (actions$ = inject(Actions), svc = inject(ProjectsService)) =>
+    actions$.pipe(
       ofType(ProjectsActions.deleteLogAttribution),
       switchMap(({ projectId, id, kind }) =>
-        this.svc.deleteLogAttribution(projectId, id, kind).pipe(
+        svc.deleteLogAttribution(projectId, id, kind).pipe(
           map(() => ProjectsActions.deleteLogAttributionSuccess({ id, kind })),
           catchError((e) =>
             of(ProjectsActions.deleteLogAttributionFailure({ error: errMsg(e) })),
@@ -210,5 +231,5 @@ export class ProjectsEffects {
         ),
       ),
     ),
-  );
-}
+  { functional: true },
+);

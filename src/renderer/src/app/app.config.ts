@@ -6,7 +6,7 @@ import { provideRouterStore, routerReducer } from '@ngrx/router-store';
 
 import { routes } from './app.routes';
 import { projectsFeature } from './projects/projects.reducer';
-import { ProjectsEffects } from './projects/projects.effects';
+import * as projectsEffects from './projects/projects.effects';
 import { providePrimeNG } from 'primeng/config';
 import Aura from '@primeuix/themes/aura';
 
@@ -20,6 +20,6 @@ export const appConfig: ApplicationConfig = {
     provideStore({ router: routerReducer }),
     provideState(projectsFeature),
     provideRouterStore(),
-    provideEffects(ProjectsEffects),
+    provideEffects(projectsEffects),
   ],
 };
