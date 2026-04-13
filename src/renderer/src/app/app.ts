@@ -64,9 +64,17 @@ export class App implements OnInit {
     this.sidebarCollapsed.update((isCollapsed) => !isCollapsed);
   }
 
-  pt: MenuPassThrough<Menu> = {
-    root: {
-      className: 'border-0',
-    }
-  }
+  pt = computed<MenuPassThrough<Menu>>(() => {
+
+    const collapsed = this.sidebarCollapsed();
+
+    return {
+      root: {
+        className: 'border-0',
+      },
+      itemLabel: {
+        className: collapsed ? 'opacity-0 whitespace-nowrap overflow-hidden transition-opacity duration-150' : 'whitespace-nowrap overflow-hidden transition-opacity duration-150',
+      },
+    };
+  });
 }
