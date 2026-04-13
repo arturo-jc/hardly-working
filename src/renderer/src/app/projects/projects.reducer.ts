@@ -8,6 +8,7 @@ export type ProjectsState = {
   current: ProjectDetails | null;
   logs: LogsResponse | null;
   logFilters: LogFilters;
+  createDialogOpen: boolean;
   loading: boolean;
   error: string | null;
 };
@@ -17,6 +18,7 @@ const initialState: ProjectsState = {
   current: null,
   logs: null,
   logFilters: { page: 1, pageSize: 50 },
+  createDialogOpen: false,
   loading: false,
   error: null,
 };
@@ -35,10 +37,13 @@ export const projectsFeature = createFeature({
     on(ProjectsActions.fetchProjectsFailure, (s, { error }) => ({ ...s, loading: false, error })),
 
     // ── Create ──
+    on(ProjectsActions.createDialogOpened, (s) => ({ ...s, createDialogOpen: true, error: null })),
+    on(ProjectsActions.createDialogClosed, (s) => ({ ...s, createDialogOpen: false })),
     on(ProjectsActions.createTriggered, (s) => ({ ...s, loading: true, error: null })),
     on(ProjectsActions.createSuccess, (s, { project }) => ({
       ...s,
       loading: false,
+      createDialogOpen: false,
       list: [project, ...s.list],
     })),
     on(ProjectsActions.createFailure, (s, { error }) => ({ ...s, loading: false, error })),

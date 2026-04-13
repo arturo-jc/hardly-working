@@ -1,7 +1,7 @@
 <section class="p-6 max-w-3xl mx-auto">
   <header class="flex items-center justify-between mb-6">
     <h1 class="text-2xl font-semibold">Projects</h1>
-    <a pButton routerLink="/projects/new"> New project </a>
+    <button pButton (click)="onNewProject()">New project</button>
   </header>
 
   @if (loading()) {

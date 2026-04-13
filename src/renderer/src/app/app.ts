@@ -5,6 +5,7 @@ import { Store } from '@ngrx/store';
 
 import { ProjectsActions } from './projects/projects.actions';
 import { projectsFeature } from './projects/projects.reducer';
+import { CreateProject } from './projects/create-project/create-project';
 import { Menu, MenuModule, MenuPassThrough } from 'primeng/menu';
 import { ButtonModule } from 'primeng/button';
 
@@ -14,13 +15,13 @@ import { ButtonModule } from 'primeng/button';
     RouterOutlet,
     MenuModule,
     ButtonModule,
+    CreateProject,
   ],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
 export class App implements OnInit {
   private store = inject(Store);
-
   projects = this.store.selectSignal(projectsFeature.selectList);
   loading = this.store.selectSignal(projectsFeature.selectLoading);
   sidebarCollapsed = signal(false);
@@ -37,7 +38,7 @@ export class App implements OnInit {
       {
         label: 'New Project',
         icon: 'pi pi-plus',
-        routerLink: ['/projects', 'new'],
+        command: () => this.store.dispatch(ProjectsActions.createDialogOpened()),
       },
     ];
 

@@ -1,8 +1,7 @@
-import { Component, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, effect, inject } from '@angular/core';
 import { ReactiveFormsModule, FormControl, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { Store } from '@ngrx/store';
+import { DialogModule } from 'primeng/dialog';
 
 import { ProjectsActions } from '../projects.actions';
 import { projectsFeature } from '../projects.reducer';
@@ -13,9 +12,8 @@ import { InputTextModule } from 'primeng/inputtext';
   selector: 'app-create-project',
   standalone: true,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
-    RouterLink,
+    DialogModule,
     ButtonModule,
     InputTextModule,
   ],
@@ -26,8 +24,23 @@ export class CreateProject {
 
   name = new FormControl('', { nonNullable: true, validators: [Validators.required] });
 
+  visible = this.store.selectSignal(projectsFeature.selectCreateDialogOpen);
   loading = this.store.selectSignal(projectsFeature.selectLoading);
   error = this.store.selectSignal(projectsFeature.selectError);
+
+  constructor() {
+    effect(() => {
+      if (this.visible()) {
+        this.name.reset();
+      }
+    });
+  }
+
+  onVisibleChange(visible: boolean) {
+    if (!visible) {
+      this.store.dispatch(ProjectsActions.createDialogClosed());
+    }
+  }
 
   onCreate() {
     if (this.name.invalid) return;

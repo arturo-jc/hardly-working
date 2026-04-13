@@ -19,7 +19,6 @@ import { ButtonModule } from 'primeng/button';
 })
 export class Projects implements OnInit {
   private store = inject(Store);
-
   projects = this.store.selectSignal(projectsFeature.selectList);
   loading = this.store.selectSignal(projectsFeature.selectLoading);
   error = this.store.selectSignal(projectsFeature.selectError);
@@ -28,6 +27,10 @@ export class Projects implements OnInit {
     if (!this.loading() && this.projects().length === 0) {
       this.store.dispatch(ProjectsActions.fetchProjectsTriggered());
     }
+  }
+
+  onNewProject() {
+    this.store.dispatch(ProjectsActions.createDialogOpened());
   }
 
   onDelete(projectId: number, name: string) {

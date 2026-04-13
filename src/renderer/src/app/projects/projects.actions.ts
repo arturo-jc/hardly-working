@@ -22,6 +22,8 @@ export const ProjectsActions = createActionGroup({
     'Fetch Projects Failure': props<{ error: string }>(),
 
     // Create
+    'Create Dialog Opened': emptyProps(),
+    'Create Dialog Closed': emptyProps(),
     'Create Triggered': props<{ name: string }>(),
     'Create Success': props<{ project: Project }>(),
     'Create Failure': props<{ error: string }>(),

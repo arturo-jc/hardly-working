@@ -17,7 +17,6 @@ import { restartFileWatcher } from '../services/file-watcher.service';
 import { restartGitWatcher } from '../services/git-watcher.service';
 
 const URL_MATCH_TYPES = ['exact', 'prefix', 'contains', 'regex', 'domain'] as const;
-type UrlMatchType = (typeof URL_MATCH_TYPES)[number];
 
 function isValidDirectory(path: string): boolean {
   try {
