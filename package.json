@@ -16,6 +16,7 @@
     "@primeuix/themes": "^2.0.3",
     "better-sqlite3": "^11.7.0",
     "chokidar": "^4.0.3",
+    "primeicons": "^7.0.0",
     "primeng": "^21.1.5",
     "tailwindcss-primeui": "^0.6.1"
   },
