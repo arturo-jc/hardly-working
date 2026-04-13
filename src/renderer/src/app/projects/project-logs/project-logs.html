@@ -1,19 +1,19 @@
 <section class="p-6 max-w-5xl mx-auto">
   <header class="mb-4">
-    <a routerLink="/projects" class="text-sm text-blue-600 hover:underline"
+    <a routerLink="/projects" class="text-sm text-primary hover:underline"
       >&larr; Projects</a
     >
     <h1 class="text-2xl font-semibold mt-2">
       Logs
       @if (current(); as c) {
-        <span class="text-base font-normal text-gray-500"
+        <span class="text-base font-normal text-muted-color"
           >/ {{ c.project.name }}</span
         >
       }
     </h1>
     <a
       [routerLink]="['/projects', projectId, 'config']"
-      class="text-sm text-blue-600 hover:underline"
+      class="text-sm text-primary hover:underline"
     >
       Edit project config
     </a>
@@ -54,14 +54,14 @@
   </form>
 
   @if (loading()) {
-    <p class="text-sm text-gray-500">Loading…</p>
+    <p class="text-sm text-muted-color">Loading…</p>
   }
   @if (error(); as e) {
     <p class="text-sm text-red-600 mb-3">{{ e }}</p>
   }
 
   @if (logs(); as l) {
-    <div class="text-xs text-gray-500 mb-2">
+    <div class="text-xs text-muted-color mb-2">
       {{ l.total }} total · page {{ l.page }} ({{ l.pageSize }} per page)
     </div>
 
@@ -80,7 +80,7 @@
       </ng-template>
       <ng-template #body let-row>
         <tr>
-          <td class="whitespace-nowrap text-xs text-gray-600">
+          <td class="whitespace-nowrap text-xs text-muted-color">
             {{ row.time }}
           </td>
           <td class="text-xs">{{ row.kind }}</td>
@@ -94,16 +94,16 @@
                 <a
                   [href]="row.url"
                   target="_blank"
-                  class="text-blue-600 hover:underline"
+                  class="text-primary hover:underline"
                 >
                   {{ row.name || row.url }}
                 </a>
-                <span class="text-gray-500"> ({{ row.browserProfile }})</span>
+                <span class="text-muted-color"> ({{ row.browserProfile }})</span>
               }
               @case ("commit") {
                 <span class="font-mono">{{ row.hash?.slice(0, 8) }}</span>
                 {{ row.message }}
-                <span class="text-gray-500"> — {{ row.repo }}</span>
+                <span class="text-muted-color"> — {{ row.repo }}</span>
               }
             }
           </td>
@@ -120,7 +120,7 @@
       </ng-template>
       <ng-template #emptymessage>
         <tr>
-          <td colspan="4" class="px-3 py-4 text-center text-sm text-gray-500">
+          <td colspan="4" class="px-3 py-4 text-center text-sm text-muted-color">
             No logs.
           </td>
         </tr>
@@ -137,7 +137,7 @@
         [outlined]="true"
         class="text-sm"
       ></button>
-      <span class="text-xs text-gray-500">
+      <span class="text-xs text-muted-color">
         Showing {{ (l.page - 1) * l.pageSize + 1 }}–{{
           (l.page - 1) * l.pageSize + l.rows.length
         }}

@@ -1,12 +1,12 @@
 <section class="p-6 max-w-3xl mx-auto">
   <header class="mb-4">
-    <a routerLink="/projects" class="text-sm text-blue-600 hover:underline"
+    <a routerLink="/projects" class="text-sm text-primary hover:underline"
       >&larr; Projects</a
     >
   </header>
 
   @if (loading() && !current()) {
-    <p class="text-sm text-gray-500">Loading…</p>
+    <p class="text-sm text-muted-color">Loading…</p>
   }
   @if (error(); as e) {
     <p class="text-sm text-red-600 mb-3">{{ e }}</p>
@@ -23,11 +23,11 @@
     <!-- Directories -->
     <section class="mb-8">
       <h2 class="text-lg font-medium mb-2">Directories</h2>
-      <p class="text-xs text-gray-500 mb-2">
+      <p class="text-xs text-muted-color mb-2">
         Watched filesystem paths. File changes here are attributed to this
         project.
       </p>
-      <ul class="border rounded divide-y mb-3">
+      <ul class="border border-surface rounded divide-y mb-3">
         @for (d of c.directories; track d.id) {
           <li class="flex items-center justify-between px-3 py-2 text-sm">
             <code>{{ d.path }}</code>
@@ -38,7 +38,7 @@
           </li>
         }
         @if (c.directories.length === 0) {
-          <li class="px-3 py-2 text-sm text-gray-500">No directories yet.</li>
+          <li class="px-3 py-2 text-sm text-muted-color">No directories yet.</li>
         }
       </ul>
       <div class="flex gap-2">
@@ -59,10 +59,10 @@
     <!-- Repos -->
     <section class="mb-8">
       <h2 class="text-lg font-medium mb-2">Git repos</h2>
-      <p class="text-xs text-gray-500 mb-2">
+      <p class="text-xs text-muted-color mb-2">
         Repos whose commits will be attributed to this project.
       </p>
-      <ul class="border rounded divide-y mb-3">
+      <ul class="border border-surface rounded divide-y mb-3">
         @for (r of c.repos; track r.id) {
           <li class="flex items-center justify-between px-3 py-2 text-sm">
             <code>{{ r.path }}</code>
@@ -73,7 +73,7 @@
           </li>
         }
         @if (c.repos.length === 0) {
-          <li class="px-3 py-2 text-sm text-gray-500">No repos yet.</li>
+          <li class="px-3 py-2 text-sm text-muted-color">No repos yet.</li>
         }
       </ul>
       <div class="flex gap-2">
@@ -94,17 +94,17 @@
     <!-- Browser profiles -->
     <section class="mb-8">
       <h2 class="text-lg font-medium mb-2">Browser profiles</h2>
-      <p class="text-xs text-gray-500 mb-2">
+      <p class="text-xs text-muted-color mb-2">
         Chrome profile paths plus URL rules that decide which visits attribute
         here.
       </p>
-      <ul class="border rounded divide-y mb-3">
+      <ul class="border border-surface rounded divide-y mb-3">
         @for (p of c.browser_profiles; track p.id) {
           <li class="px-3 py-2 text-sm">
             <div class="flex items-center justify-between">
               <div>
                 <div class="font-medium">{{ p.browser_profile.name }}</div>
-                <code class="text-xs text-gray-500">{{
+                <code class="text-xs text-muted-color">{{
                   p.browser_profile.path
                 }}</code>
               </div>
@@ -115,7 +115,7 @@
             </div>
 
             <div class="mt-2 ml-4">
-              <div class="text-xs text-gray-600 mb-1">URL rules</div>
+              <div class="text-xs text-muted-color mb-1">URL rules</div>
               <ul class="space-y-1">
                 @for (r of p.url_rules; track r.id) {
                   <li class="flex items-center justify-between text-xs">
@@ -130,7 +130,7 @@
                   </li>
                 }
                 @if (p.url_rules.length === 0) {
-                  <li class="text-xs text-gray-400">
+                  <li class="text-xs text-surface-400">
                     no rules — nothing will attribute
                   </li>
                 }
@@ -139,7 +139,7 @@
                 <select
                   [value]="urlRuleDraftFor(p.id).match_type"
                   (change)="setDraftMatchType(p.id, $any($event.target).value)"
-                  class="border rounded px-2 py-1 text-xs"
+                  class="border border-surface rounded px-2 py-1 text-xs"
                 >
                   <option value="contains">contains</option>
                   <option value="exact">exact</option>
@@ -163,7 +163,7 @@
           </li>
         }
         @if (c.browser_profiles.length === 0) {
-          <li class="px-3 py-2 text-sm text-gray-500">
+          <li class="px-3 py-2 text-sm text-muted-color">
             No browser profiles yet.
           </li>
         }

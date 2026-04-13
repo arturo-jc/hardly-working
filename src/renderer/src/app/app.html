@@ -1,19 +1,25 @@
-<div class="flex h-full overflow-hidden bg-white text-slate-900">
+<div class="flex h-full overflow-hidden bg-surface-10 text-color">
   <aside
-    class="flex h-full shrink-0 flex-col border-r border-slate-200 bg-slate-50 transition-[width] duration-150"
+    class="flex h-full shrink-0 flex-col border-r border-surface bg-surface-900 transition-[width] duration-150"
     [class.w-16]="sidebarCollapsed()"
     [class.w-64]="!sidebarCollapsed()"
   >
-    <header class="flex h-12 items-center border-b border-slate-200 px-2">
+    <header class="flex h-12 items-center border-b border-surface px-2">
       <button
         type="button"
-        class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded border border-slate-300 text-slate-600 hover:bg-slate-100"
+        class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded border border-surface-600 text-muted-color hover:bg-surface-600"
         (click)="toggleSidebar()"
-        [attr.aria-label]="sidebarCollapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
+        [attr.aria-label]="
+          sidebarCollapsed() ? 'Expand sidebar' : 'Collapse sidebar'
+        "
         [style.cursor]="sidebarCollapsed() ? 'e-resize' : 'w-resize'"
       >
         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M4 6H20M4 12H20M4 18H20" stroke="currentColor" stroke-width="2" />
+          <path
+            d="M4 6H20M4 12H20M4 18H20"
+            stroke="currentColor"
+            stroke-width="2"
+          />
         </svg>
       </button>
       <span
@@ -30,12 +36,14 @@
         <li>
           <a
             routerLink="/projects"
-            routerLinkActive="bg-slate-200 text-slate-900"
+            routerLinkActive="bg-surface-600 text-color"
             [routerLinkActiveOptions]="{ exact: true }"
-            class="flex h-9 items-center rounded px-2 text-sm text-slate-700 hover:bg-slate-100"
+            class="flex h-9 items-center rounded px-2 text-sm text-surface-500 hover:bg-surface-500"
             title="Projects"
           >
-            <span class="inline-flex w-8 shrink-0 justify-center text-base">P</span>
+            <span class="inline-flex w-8 shrink-0 justify-center text-base"
+              >P</span
+            >
             @if (!sidebarCollapsed()) {
               <span class="min-w-0 truncate">Projects</span>
             }
@@ -44,11 +52,13 @@
         <li>
           <a
             routerLink="/projects/new"
-            routerLinkActive="bg-slate-200 text-slate-900"
-            class="flex h-9 items-center rounded px-2 text-sm text-slate-700 hover:bg-slate-100"
+            routerLinkActive="bg-surface-600 text-color"
+            class="flex h-9 items-center rounded px-2 text-sm text-surface-500 hover:bg-surface-500"
             title="New project"
           >
-            <span class="inline-flex w-8 shrink-0 justify-center text-base">+</span>
+            <span class="inline-flex w-8 shrink-0 justify-center text-base"
+              >+</span
+            >
             @if (!sidebarCollapsed()) {
               <span class="min-w-0 truncate">New project</span>
             }
@@ -57,21 +67,23 @@
       </ul>
 
       @if (!sidebarCollapsed()) {
-        <section class="mt-4 border-t border-slate-200 pt-3">
-          <h2 class="px-2 pb-1 text-xs font-medium text-slate-500">Projects</h2>
+        <section class="mt-4 border-t border-surface pt-3">
+          <h2 class="px-2 pb-1 text-xs font-medium text-muted-color">
+            Projects
+          </h2>
 
           @if (loading() && projects().length === 0) {
-            <p class="px-2 text-xs text-slate-500">Loading...</p>
+            <p class="px-2 text-xs text-muted-color">Loading...</p>
           } @else if (projects().length === 0) {
-            <p class="px-2 text-xs text-slate-500">No projects yet</p>
+            <p class="px-2 text-xs text-muted-color">No projects yet</p>
           } @else {
             <ul class="space-y-1">
               @for (project of projects(); track project.id) {
                 <li>
                   <a
                     [routerLink]="['/projects', project.id, 'config']"
-                    routerLinkActive="bg-slate-200 text-slate-900"
-                    class="block rounded px-2 py-1.5 text-sm text-slate-700 hover:bg-slate-100"
+                    routerLinkActive="bg-surface-600 text-color"
+                    class="block rounded px-2 py-1.5 text-sm text-surface-500 hover:bg-surface-500"
                     [title]="project.name"
                   >
                     <span class="block truncate">{{ project.name }}</span>
