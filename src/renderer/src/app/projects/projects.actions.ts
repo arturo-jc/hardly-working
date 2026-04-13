@@ -11,7 +11,7 @@ import type {
   UrlMatchType,
   UrlRule,
   LogKind,
-} from './projects.service';
+} from '@shared/ipc';
 
 export const ProjectsActions = createActionGroup({
   source: 'Projects',

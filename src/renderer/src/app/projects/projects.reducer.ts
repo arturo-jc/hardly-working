@@ -1,7 +1,7 @@
 import { createFeature, createReducer, on } from '@ngrx/store';
 
 import { ProjectsActions } from './projects.actions';
-import type { LogFilters, LogsResponse, Project, ProjectDetails } from './projects.service';
+import type { LogFilters, LogsResponse, Project, ProjectDetails } from '@shared/ipc';
 
 export type ProjectsState = {
   list: Project[];

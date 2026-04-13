@@ -11,7 +11,7 @@ import { TableModule } from 'primeng/table';
 
 import { ProjectsActions } from '../projects.actions';
 import { projectsFeature } from '../projects.reducer';
-import type { LogFilters, LogKind } from '../projects.service';
+import type { LogFilters, LogKind } from '@shared/ipc';
 
 @Component({
   selector: 'app-project-logs',

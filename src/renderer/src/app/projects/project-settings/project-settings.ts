@@ -6,7 +6,7 @@ import { Store } from '@ngrx/store';
 
 import { ProjectsActions } from '../projects.actions';
 import { projectsFeature } from '../projects.reducer';
-import type { UrlMatchType } from '../projects.service';
+import type { UrlMatchType } from '@shared/ipc';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 
