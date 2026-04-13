@@ -7,12 +7,20 @@ import { Store } from '@ngrx/store';
 import { ProjectsActions } from '../projects.actions';
 import { projectsFeature } from '../projects.reducer';
 import type { UrlMatchType } from '../projects.service';
+import { ButtonModule } from 'primeng/button';
+import { InputTextModule } from 'primeng/inputtext';
 
 @Component({
   selector: 'app-project-settings',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
-  templateUrl: './project.settings.html',
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    RouterLink,
+    ButtonModule,
+    InputTextModule,
+  ],
+  templateUrl: './project-settings.html',
 })
 export class ProjectSettings implements OnInit {
   private store = inject(Store);

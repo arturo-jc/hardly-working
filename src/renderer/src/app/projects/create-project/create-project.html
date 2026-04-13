@@ -1,14 +1,16 @@
 <section class="p-6 max-w-md mx-auto">
   <header class="mb-4">
-    <a routerLink="/projects" class="text-sm text-blue-600 hover:underline">&larr; Projects</a>
+    <a routerLink="/projects" class="text-sm text-blue-600 hover:underline"
+      >&larr; Projects</a
+    >
     <h1 class="text-2xl font-semibold mt-2">New project</h1>
   </header>
 
   <label class="block text-sm font-medium mb-1">Name</label>
   <input
     type="text"
+    pInputText
     [formControl]="name"
-    class="w-full border rounded px-3 py-2 mb-3"
     placeholder="My side project"
   />
 
@@ -16,11 +18,9 @@
     <p class="text-sm text-red-600 mb-3">{{ e }}</p>
   }
 
-  <button
-    (click)="onCreate()"
+  <p-button
+    (onClick)="onCreate()"
     [disabled]="name.invalid || loading()"
-    class="px-4 py-2 rounded bg-blue-600 text-white disabled:opacity-50 hover:bg-blue-700"
-  >
-    Create project
-  </button>
+    label="Create project"
+  ></p-button>
 </section>

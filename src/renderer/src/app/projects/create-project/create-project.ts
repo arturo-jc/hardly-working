@@ -6,12 +6,20 @@ import { Store } from '@ngrx/store';
 
 import { ProjectsActions } from '../projects.actions';
 import { projectsFeature } from '../projects.reducer';
+import { ButtonModule } from 'primeng/button';
+import { InputTextModule } from 'primeng/inputtext';
 
 @Component({
   selector: 'app-create-project',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
-  templateUrl: './create.project.html',
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    RouterLink,
+    ButtonModule,
+    InputTextModule,
+  ],
+  templateUrl: './create-project.html',
 })
 export class CreateProject {
   private store = inject(Store);

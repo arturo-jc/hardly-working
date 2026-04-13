@@ -5,11 +5,16 @@ import { Store } from '@ngrx/store';
 
 import { ProjectsActions } from '../projects.actions';
 import { projectsFeature } from '../projects.reducer';
+import { ButtonModule } from 'primeng/button';
 
 @Component({
   selector: 'app-projects',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [
+    CommonModule,
+    RouterLink,
+    ButtonModule,
+  ],
   templateUrl: './projects.html',
 })
 export class Projects implements OnInit {

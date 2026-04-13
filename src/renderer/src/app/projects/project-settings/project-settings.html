@@ -1,6 +1,8 @@
 <section class="p-6 max-w-3xl mx-auto">
   <header class="mb-4">
-    <a routerLink="/projects" class="text-sm text-blue-600 hover:underline">&larr; Projects</a>
+    <a routerLink="/projects" class="text-sm text-blue-600 hover:underline"
+      >&larr; Projects</a
+    >
   </header>
 
   @if (loading() && !current()) {
@@ -13,10 +15,7 @@
   @if (current(); as c) {
     <div class="flex items-center justify-between mb-6">
       <h1 class="text-2xl font-semibold">{{ c.project.name }}</h1>
-      <a
-        [routerLink]="['/projects', c.project.id, 'logs']"
-        class="text-sm px-3 py-1.5 rounded border hover:bg-gray-50"
-      >
+      <a pButton [routerLink]="['/projects', c.project.id, 'logs']">
         View logs
       </a>
     </div>
@@ -25,18 +24,17 @@
     <section class="mb-8">
       <h2 class="text-lg font-medium mb-2">Directories</h2>
       <p class="text-xs text-gray-500 mb-2">
-        Watched filesystem paths. File changes here are attributed to this project.
+        Watched filesystem paths. File changes here are attributed to this
+        project.
       </p>
       <ul class="border rounded divide-y mb-3">
         @for (d of c.directories; track d.id) {
           <li class="flex items-center justify-between px-3 py-2 text-sm">
             <code>{{ d.path }}</code>
-            <button
-              (click)="removeDirectory(c.project.id, d.id)"
-              class="text-red-600 hover:underline"
-            >
-              remove
-            </button>
+            <p-button
+              (onClick)="removeDirectory(c.project.id, d.id)"
+              label="remove"
+            ></p-button>
           </li>
         }
         @if (c.directories.length === 0) {
@@ -45,17 +43,16 @@
       </ul>
       <div class="flex gap-2">
         <input
+          type="text"
+          pInputText
           [formControl]="newDirectoryPath"
           placeholder="/absolute/path/to/dir"
-          class="flex-1 border rounded px-3 py-1.5 text-sm"
         />
-        <button
-          (click)="addDirectory(c.project.id)"
+        <p-button
+          (onClick)="addDirectory(c.project.id)"
           [disabled]="newDirectoryPath.invalid"
-          class="px-3 py-1.5 rounded bg-blue-600 text-white text-sm disabled:opacity-50 hover:bg-blue-700"
-        >
-          Add
-        </button>
+          label="Add"
+        ></p-button>
       </div>
     </section>
 
@@ -69,12 +66,10 @@
         @for (r of c.repos; track r.id) {
           <li class="flex items-center justify-between px-3 py-2 text-sm">
             <code>{{ r.path }}</code>
-            <button
-              (click)="removeRepo(c.project.id, r.id)"
-              class="text-red-600 hover:underline"
-            >
-              remove
-            </button>
+            <p-button
+              (onClick)="removeRepo(c.project.id, r.id)"
+              label="remove"
+            ></p-button>
           </li>
         }
         @if (c.repos.length === 0) {
@@ -83,17 +78,16 @@
       </ul>
       <div class="flex gap-2">
         <input
+          type="text"
+          pInputText
           [formControl]="newRepoPath"
           placeholder="/absolute/path/to/repo"
-          class="flex-1 border rounded px-3 py-1.5 text-sm"
         />
-        <button
-          (click)="addRepo(c.project.id)"
+        <p-button
+          (onClick)="addRepo(c.project.id)"
           [disabled]="newRepoPath.invalid"
-          class="px-3 py-1.5 rounded bg-blue-600 text-white text-sm disabled:opacity-50 hover:bg-blue-700"
-        >
-          Add
-        </button>
+          label="Add"
+        ></p-button>
       </div>
     </section>
 
@@ -101,7 +95,8 @@
     <section class="mb-8">
       <h2 class="text-lg font-medium mb-2">Browser profiles</h2>
       <p class="text-xs text-gray-500 mb-2">
-        Chrome profile paths plus URL rules that decide which visits attribute here.
+        Chrome profile paths plus URL rules that decide which visits attribute
+        here.
       </p>
       <ul class="border rounded divide-y mb-3">
         @for (p of c.browser_profiles; track p.id) {
@@ -109,14 +104,14 @@
             <div class="flex items-center justify-between">
               <div>
                 <div class="font-medium">{{ p.browser_profile.name }}</div>
-                <code class="text-xs text-gray-500">{{ p.browser_profile.path }}</code>
+                <code class="text-xs text-gray-500">{{
+                  p.browser_profile.path
+                }}</code>
               </div>
-              <button
-                (click)="removeBrowserProfile(c.project.id, p.id)"
-                class="text-red-600 hover:underline"
-              >
-                remove
-              </button>
+              <p-button
+                (onClick)="removeBrowserProfile(c.project.id, p.id)"
+                label="remove"
+              ></p-button>
             </div>
 
             <div class="mt-2 ml-4">
@@ -128,16 +123,16 @@
                       ><span class="font-mono">{{ r.match_type }}</span> :
                       <code>{{ r.pattern }}</code></span
                     >
-                    <button
+                    <p-button
                       (click)="removeUrlRule(c.project.id, p.id, r.id)"
-                      class="text-red-600 hover:underline"
-                    >
-                      remove
-                    </button>
+                      label="remove"
+                    ></p-button>
                   </li>
                 }
                 @if (p.url_rules.length === 0) {
-                  <li class="text-xs text-gray-400">no rules — nothing will attribute</li>
+                  <li class="text-xs text-gray-400">
+                    no rules — nothing will attribute
+                  </li>
                 }
               </ul>
               <div class="flex gap-2 mt-2">
@@ -153,43 +148,44 @@
                   <option value="regex">regex</option>
                 </select>
                 <input
+                  type="text"
+                  pInputText
                   [value]="urlRuleDraftFor(p.id).pattern"
                   (input)="setDraftPattern(p.id, $any($event.target).value)"
                   placeholder="pattern"
-                  class="flex-1 border rounded px-2 py-1 text-xs"
                 />
-                <button
-                  (click)="addUrlRule(c.project.id, p.id)"
-                  class="px-2 py-1 rounded bg-blue-600 text-white text-xs hover:bg-blue-700"
-                >
-                  Add rule
-                </button>
+                <p-button
+                  (onClick)="addUrlRule(c.project.id, p.id)"
+                  label="Add rule"
+                ></p-button>
               </div>
             </div>
           </li>
         }
         @if (c.browser_profiles.length === 0) {
-          <li class="px-3 py-2 text-sm text-gray-500">No browser profiles yet.</li>
+          <li class="px-3 py-2 text-sm text-gray-500">
+            No browser profiles yet.
+          </li>
         }
       </ul>
       <div [formGroup]="newBrowserProfile" class="flex gap-2">
         <input
+          type="text"
+          pInputText
           formControlName="name"
           placeholder="Profile name (e.g. Work)"
-          class="w-32 border rounded px-3 py-1.5 text-sm"
         />
         <input
+          type="text"
+          pInputText
           formControlName="path"
           placeholder="/path/to/Chrome/Profile"
-          class="flex-1 border rounded px-3 py-1.5 text-sm"
         />
-        <button
-          (click)="addBrowserProfile(c.project.id)"
+        <p-button
+          (onClick)="addBrowserProfile(c.project.id)"
           [disabled]="newBrowserProfile.invalid"
-          class="px-3 py-1.5 rounded bg-blue-600 text-white text-sm disabled:opacity-50 hover:bg-blue-700"
-        >
-          Add
-        </button>
+          label="Add"
+        ></p-button>
       </div>
     </section>
   }

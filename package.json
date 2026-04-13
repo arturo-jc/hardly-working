@@ -13,8 +13,11 @@
     "postinstall": "electron-builder install-app-deps"
   },
   "dependencies": {
+    "@primeuix/themes": "^2.0.3",
     "better-sqlite3": "^11.7.0",
-    "chokidar": "^4.0.3"
+    "chokidar": "^4.0.3",
+    "primeng": "^21.1.5",
+    "tailwindcss-primeui": "^0.6.1"
   },
   "devDependencies": {
     "@analogjs/vite-plugin-angular": "^2.4.5",
