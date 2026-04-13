@@ -26,13 +26,13 @@ export class Projects implements OnInit {
 
   ngOnInit() {
     if (!this.loading() && this.projects().length === 0) {
-      this.store.dispatch(ProjectsActions.loadList());
+      this.store.dispatch(ProjectsActions.fetchProjectsTriggered());
     }
   }
 
   onDelete(projectId: number, name: string) {
     if (confirm(`Delete project "${name}"? Attribution rows will be removed; raw events stay.`)) {
-      this.store.dispatch(ProjectsActions.deleteProject({ projectId }));
+      this.store.dispatch(ProjectsActions.deleteProjectTriggered({ projectId }));
     }
   }
 }

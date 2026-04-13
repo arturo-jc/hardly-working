@@ -10,14 +10,14 @@ function errMsg(e: unknown): string {
   return String(e);
 }
 
-export const loadList$ = createEffect(
+export const fetchProjects$ = createEffect(
   (actions$ = inject(Actions)) =>
     actions$.pipe(
-      ofType(ProjectsActions.loadList),
+      ofType(ProjectsActions.fetchProjectsTriggered),
       switchMap(() =>
         from(window.api.projects.list()).pipe(
-          map((r) => ProjectsActions.loadListSuccess({ projects: r.projects })),
-          catchError((e) => of(ProjectsActions.loadListFailure({ error: errMsg(e) }))),
+          map((r) => ProjectsActions.fetchProjectsSuccess({ projects: r.projects })),
+          catchError((e) => of(ProjectsActions.fetchProjectsFailure({ error: errMsg(e) }))),
         ),
       ),
     ),
@@ -27,7 +27,7 @@ export const loadList$ = createEffect(
 export const create$ = createEffect(
   (actions$ = inject(Actions)) =>
     actions$.pipe(
-      ofType(ProjectsActions.create),
+      ofType(ProjectsActions.createTriggered),
       switchMap(({ name }) =>
         from(window.api.projects.create(name)).pipe(
           map((r) => ProjectsActions.createSuccess({ project: r.project })),
@@ -47,14 +47,14 @@ export const createSuccessNavigate$ = createEffect(
   { functional: true, dispatch: false },
 );
 
-export const loadDetails$ = createEffect(
+export const fetchProjectConfigs$ = createEffect(
   (actions$ = inject(Actions)) =>
     actions$.pipe(
-      ofType(ProjectsActions.loadDetails),
+      ofType(ProjectsActions.fetchProjectConfigsTriggered),
       switchMap(({ projectId }) =>
         from(window.api.projects.get(projectId)).pipe(
-          map((details) => ProjectsActions.loadDetailsSuccess({ details })),
-          catchError((e) => of(ProjectsActions.loadDetailsFailure({ error: errMsg(e) }))),
+          map((details) => ProjectsActions.fetchProjectConfigsSuccess({ details })),
+          catchError((e) => of(ProjectsActions.fetchProjectConfigsFailure({ error: errMsg(e) }))),
         ),
       ),
     ),
@@ -64,7 +64,7 @@ export const loadDetails$ = createEffect(
 export const deleteProject$ = createEffect(
   (actions$ = inject(Actions)) =>
     actions$.pipe(
-      ofType(ProjectsActions.deleteProject),
+      ofType(ProjectsActions.deleteProjectTriggered),
       switchMap(({ projectId }) =>
         from(window.api.projects.delete(projectId)).pipe(
           map(() => ProjectsActions.deleteProjectSuccess({ projectId })),
@@ -78,7 +78,7 @@ export const deleteProject$ = createEffect(
 export const addDirectory$ = createEffect(
   (actions$ = inject(Actions)) =>
     actions$.pipe(
-      ofType(ProjectsActions.addDirectory),
+      ofType(ProjectsActions.addDirectoryTriggered),
       switchMap(({ projectId, path }) =>
         from(window.api.directories.add(projectId, path)).pipe(
           map((r) => ProjectsActions.addDirectorySuccess({ projectId, directory: r.directory })),
@@ -92,7 +92,7 @@ export const addDirectory$ = createEffect(
 export const removeDirectory$ = createEffect(
   (actions$ = inject(Actions)) =>
     actions$.pipe(
-      ofType(ProjectsActions.removeDirectory),
+      ofType(ProjectsActions.removeDirectoryTriggered),
       switchMap(({ projectId, directoryId }) =>
         from(window.api.directories.remove(projectId, directoryId)).pipe(
           map(() => ProjectsActions.removeDirectorySuccess({ projectId, directoryId })),
@@ -106,7 +106,7 @@ export const removeDirectory$ = createEffect(
 export const addRepo$ = createEffect(
   (actions$ = inject(Actions)) =>
     actions$.pipe(
-      ofType(ProjectsActions.addRepo),
+      ofType(ProjectsActions.addRepoTriggered),
       switchMap(({ projectId, path }) =>
         from(window.api.repos.add(projectId, path)).pipe(
           map((r) => ProjectsActions.addRepoSuccess({ projectId, repo: r.repo })),
@@ -120,7 +120,7 @@ export const addRepo$ = createEffect(
 export const removeRepo$ = createEffect(
   (actions$ = inject(Actions)) =>
     actions$.pipe(
-      ofType(ProjectsActions.removeRepo),
+      ofType(ProjectsActions.removeRepoTriggered),
       switchMap(({ projectId, repoId }) =>
         from(window.api.repos.remove(projectId, repoId)).pipe(
           map(() => ProjectsActions.removeRepoSuccess({ projectId, repoId })),
@@ -134,7 +134,7 @@ export const removeRepo$ = createEffect(
 export const addBrowserProfile$ = createEffect(
   (actions$ = inject(Actions)) =>
     actions$.pipe(
-      ofType(ProjectsActions.addBrowserProfile),
+      ofType(ProjectsActions.addBrowserProfileTriggered),
       switchMap(({ projectId, name, path }) =>
         from(window.api.browserProfiles.add(projectId, name, path)).pipe(
           map((profile) => ProjectsActions.addBrowserProfileSuccess({ projectId, profile })),
@@ -148,7 +148,7 @@ export const addBrowserProfile$ = createEffect(
 export const removeBrowserProfile$ = createEffect(
   (actions$ = inject(Actions)) =>
     actions$.pipe(
-      ofType(ProjectsActions.removeBrowserProfile),
+      ofType(ProjectsActions.removeBrowserProfileTriggered),
       switchMap(({ projectId, projectBrowserProfileId }) =>
         from(window.api.browserProfiles.remove(projectId, projectBrowserProfileId)).pipe(
           map(() =>
@@ -166,7 +166,7 @@ export const removeBrowserProfile$ = createEffect(
 export const addUrlRule$ = createEffect(
   (actions$ = inject(Actions)) =>
     actions$.pipe(
-      ofType(ProjectsActions.addUrlRule),
+      ofType(ProjectsActions.addUrlRuleTriggered),
       switchMap(({ projectId, projectBrowserProfileId, pattern, match_type }) =>
         from(window.api.urlRules.add(projectId, projectBrowserProfileId, pattern, match_type)).pipe(
           map((r) =>
@@ -186,7 +186,7 @@ export const addUrlRule$ = createEffect(
 export const removeUrlRule$ = createEffect(
   (actions$ = inject(Actions)) =>
     actions$.pipe(
-      ofType(ProjectsActions.removeUrlRule),
+      ofType(ProjectsActions.removeUrlRuleTriggered),
       switchMap(({ projectId, projectBrowserProfileId, urlRuleId }) =>
         from(window.api.urlRules.remove(projectId, urlRuleId)).pipe(
           map(() =>
@@ -203,14 +203,14 @@ export const removeUrlRule$ = createEffect(
   { functional: true },
 );
 
-export const loadLogs$ = createEffect(
+export const fetchProjectLogs$ = createEffect(
   (actions$ = inject(Actions)) =>
     actions$.pipe(
-      ofType(ProjectsActions.loadLogs),
+      ofType(ProjectsActions.fetchProjectLogsTriggered),
       switchMap(({ projectId, filters }) =>
         from(window.api.logs.query(projectId, filters)).pipe(
-          map((response) => ProjectsActions.loadLogsSuccess({ response })),
-          catchError((e) => of(ProjectsActions.loadLogsFailure({ error: errMsg(e) }))),
+          map((response) => ProjectsActions.fetchProjectLogsSuccess({ response })),
+          catchError((e) => of(ProjectsActions.fetchProjectLogsFailure({ error: errMsg(e) }))),
         ),
       ),
     ),
@@ -220,7 +220,7 @@ export const loadLogs$ = createEffect(
 export const deleteLogAttribution$ = createEffect(
   (actions$ = inject(Actions)) =>
     actions$.pipe(
-      ofType(ProjectsActions.deleteLogAttribution),
+      ofType(ProjectsActions.deleteLogAttributionTriggered),
       switchMap(({ projectId, id, kind }) =>
         from(window.api.logs.deleteAttribution(projectId, id, kind)).pipe(
           map(() => ProjectsActions.deleteLogAttributionSuccess({ id, kind })),

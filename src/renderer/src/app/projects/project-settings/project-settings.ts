@@ -44,7 +44,7 @@ export class ProjectSettings implements OnInit {
 
   ngOnInit() {
     const id = Number(this.route.snapshot.paramMap.get('projectId'));
-    this.store.dispatch(ProjectsActions.loadDetails({ projectId: id }));
+    this.store.dispatch(ProjectsActions.fetchProjectConfigsTriggered({ projectId: id }));
   }
 
   urlRuleDraftFor(pbpId: number) {
@@ -67,37 +67,37 @@ export class ProjectSettings implements OnInit {
   addDirectory(projectId: number) {
     const path = this.newDirectoryPath.value.trim();
     if (!path) return;
-    this.store.dispatch(ProjectsActions.addDirectory({ projectId, path }));
+    this.store.dispatch(ProjectsActions.addDirectoryTriggered({ projectId, path }));
     this.newDirectoryPath.reset('');
   }
 
   removeDirectory(projectId: number, directoryId: number) {
-    this.store.dispatch(ProjectsActions.removeDirectory({ projectId, directoryId }));
+    this.store.dispatch(ProjectsActions.removeDirectoryTriggered({ projectId, directoryId }));
   }
 
   addRepo(projectId: number) {
     const path = this.newRepoPath.value.trim();
     if (!path) return;
-    this.store.dispatch(ProjectsActions.addRepo({ projectId, path }));
+    this.store.dispatch(ProjectsActions.addRepoTriggered({ projectId, path }));
     this.newRepoPath.reset('');
   }
 
   removeRepo(projectId: number, repoId: number) {
-    this.store.dispatch(ProjectsActions.removeRepo({ projectId, repoId }));
+    this.store.dispatch(ProjectsActions.removeRepoTriggered({ projectId, repoId }));
   }
 
   addBrowserProfile(projectId: number) {
     const { name, path } = this.newBrowserProfile.getRawValue();
     if (!name.trim() || !path.trim()) return;
     this.store.dispatch(
-      ProjectsActions.addBrowserProfile({ projectId, name: name.trim(), path: path.trim() }),
+      ProjectsActions.addBrowserProfileTriggered({ projectId, name: name.trim(), path: path.trim() }),
     );
     this.newBrowserProfile.reset({ name: '', path: '' });
   }
 
   removeBrowserProfile(projectId: number, projectBrowserProfileId: number) {
     this.store.dispatch(
-      ProjectsActions.removeBrowserProfile({ projectId, projectBrowserProfileId }),
+      ProjectsActions.removeBrowserProfileTriggered({ projectId, projectBrowserProfileId }),
     );
   }
 
@@ -105,7 +105,7 @@ export class ProjectSettings implements OnInit {
     const draft = this.urlRuleDraftFor(projectBrowserProfileId);
     if (!draft.pattern.trim()) return;
     this.store.dispatch(
-      ProjectsActions.addUrlRule({
+      ProjectsActions.addUrlRuleTriggered({
         projectId,
         projectBrowserProfileId,
         pattern: draft.pattern.trim(),
@@ -117,7 +117,7 @@ export class ProjectSettings implements OnInit {
 
   removeUrlRule(projectId: number, projectBrowserProfileId: number, urlRuleId: number) {
     this.store.dispatch(
-      ProjectsActions.removeUrlRule({ projectId, projectBrowserProfileId, urlRuleId }),
+      ProjectsActions.removeUrlRuleTriggered({ projectId, projectBrowserProfileId, urlRuleId }),
     );
   }
 }

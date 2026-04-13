@@ -31,6 +31,6 @@ export class CreateProject {
 
   onCreate() {
     if (this.name.invalid) return;
-    this.store.dispatch(ProjectsActions.create({ name: this.name.value.trim() }));
+    this.store.dispatch(ProjectsActions.createTriggered({ name: this.name.value.trim() }));
   }
 }

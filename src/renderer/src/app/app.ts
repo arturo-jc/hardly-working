@@ -57,7 +57,7 @@ export class App implements OnInit {
   });
 
   ngOnInit() {
-    this.store.dispatch(ProjectsActions.loadList());
+    this.store.dispatch(ProjectsActions.fetchProjectsTriggered());
   }
 
   toggleSidebar() {

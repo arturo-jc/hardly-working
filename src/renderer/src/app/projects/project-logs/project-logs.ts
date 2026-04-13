@@ -47,7 +47,7 @@ export class ProjectLogs implements OnInit {
   ngOnInit() {
     this.projectId = Number(this.route.snapshot.paramMap.get('projectId'));
     if (this.current()?.project.id !== this.projectId) {
-      this.store.dispatch(ProjectsActions.loadDetails({ projectId: this.projectId }));
+      this.store.dispatch(ProjectsActions.fetchProjectConfigsTriggered({ projectId: this.projectId }));
     }
     this.dispatchLoad(1);
   }
@@ -71,7 +71,7 @@ export class ProjectLogs implements OnInit {
 
   onDelete(id: number, kind: LogKind) {
     this.store.dispatch(
-      ProjectsActions.deleteLogAttribution({ projectId: this.projectId, id, kind }),
+      ProjectsActions.deleteLogAttributionTriggered({ projectId: this.projectId, id, kind }),
     );
   }
 
@@ -84,6 +84,6 @@ export class ProjectLogs implements OnInit {
       page,
       pageSize: Number(v.pageSize) || 50,
     };
-    this.store.dispatch(ProjectsActions.loadLogs({ projectId: this.projectId, filters }));
+    this.store.dispatch(ProjectsActions.fetchProjectLogsTriggered({ projectId: this.projectId, filters }));
   }
 }

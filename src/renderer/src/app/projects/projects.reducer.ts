@@ -26,16 +26,16 @@ export const projectsFeature = createFeature({
   reducer: createReducer(
     initialState,
     // ── List ──
-    on(ProjectsActions.loadList, (s) => ({ ...s, loading: true, error: null })),
-    on(ProjectsActions.loadListSuccess, (s, { projects }) => ({
+    on(ProjectsActions.fetchProjectsTriggered, (s) => ({ ...s, loading: true, error: null })),
+    on(ProjectsActions.fetchProjectsSuccess, (s, { projects }) => ({
       ...s,
       loading: false,
       list: projects,
     })),
-    on(ProjectsActions.loadListFailure, (s, { error }) => ({ ...s, loading: false, error })),
+    on(ProjectsActions.fetchProjectsFailure, (s, { error }) => ({ ...s, loading: false, error })),
 
     // ── Create ──
-    on(ProjectsActions.create, (s) => ({ ...s, loading: true, error: null })),
+    on(ProjectsActions.createTriggered, (s) => ({ ...s, loading: true, error: null })),
     on(ProjectsActions.createSuccess, (s, { project }) => ({
       ...s,
       loading: false,
@@ -44,16 +44,16 @@ export const projectsFeature = createFeature({
     on(ProjectsActions.createFailure, (s, { error }) => ({ ...s, loading: false, error })),
 
     // ── Details ──
-    on(ProjectsActions.loadDetails, (s) => ({ ...s, loading: true, error: null, current: null })),
-    on(ProjectsActions.loadDetailsSuccess, (s, { details }) => ({
+    on(ProjectsActions.fetchProjectConfigsTriggered, (s) => ({ ...s, loading: true, error: null, current: null })),
+    on(ProjectsActions.fetchProjectConfigsSuccess, (s, { details }) => ({
       ...s,
       loading: false,
       current: details,
     })),
-    on(ProjectsActions.loadDetailsFailure, (s, { error }) => ({ ...s, loading: false, error })),
+    on(ProjectsActions.fetchProjectConfigsFailure, (s, { error }) => ({ ...s, loading: false, error })),
 
     // ── Delete project ──
-    on(ProjectsActions.deleteProject, (s) => ({ ...s, loading: true, error: null })),
+    on(ProjectsActions.deleteProjectTriggered, (s) => ({ ...s, loading: true, error: null })),
     on(ProjectsActions.deleteProjectSuccess, (s, { projectId }) => ({
       ...s,
       loading: false,
@@ -166,18 +166,18 @@ export const projectsFeature = createFeature({
     on(ProjectsActions.removeUrlRuleFailure, (s, { error }) => ({ ...s, error })),
 
     // ── Logs ──
-    on(ProjectsActions.loadLogs, (s, { filters }) => ({
+    on(ProjectsActions.fetchProjectLogsTriggered, (s, { filters }) => ({
       ...s,
       loading: true,
       error: null,
       logFilters: filters,
     })),
-    on(ProjectsActions.loadLogsSuccess, (s, { response }) => ({
+    on(ProjectsActions.fetchProjectLogsSuccess, (s, { response }) => ({
       ...s,
       loading: false,
       logs: response,
     })),
-    on(ProjectsActions.loadLogsFailure, (s, { error }) => ({ ...s, loading: false, error })),
+    on(ProjectsActions.fetchProjectLogsFailure, (s, { error }) => ({ ...s, loading: false, error })),
 
     on(ProjectsActions.deleteLogAttributionSuccess, (s, { id, kind }) => {
       if (!s.logs) return s;

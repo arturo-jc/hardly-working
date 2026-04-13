@@ -17,49 +17,49 @@ export const ProjectsActions = createActionGroup({
   source: 'Projects',
   events: {
     // List
-    'Load List': emptyProps(),
-    'Load List Success': props<{ projects: Project[] }>(),
-    'Load List Failure': props<{ error: string }>(),
+    'Fetch Projects Triggered': emptyProps(),
+    'Fetch Projects Success': props<{ projects: Project[] }>(),
+    'Fetch Projects Failure': props<{ error: string }>(),
 
     // Create
-    Create: props<{ name: string }>(),
+    'Create Triggered': props<{ name: string }>(),
     'Create Success': props<{ project: Project }>(),
     'Create Failure': props<{ error: string }>(),
 
     // Details
-    'Load Details': props<{ projectId: number }>(),
-    'Load Details Success': props<{ details: ProjectDetails }>(),
-    'Load Details Failure': props<{ error: string }>(),
+    'Fetch Project Configs Triggered': props<{ projectId: number }>(),
+    'Fetch Project Configs Success': props<{ details: ProjectDetails }>(),
+    'Fetch Project Configs Failure': props<{ error: string }>(),
 
     // Delete project
-    'Delete Project': props<{ projectId: number }>(),
+    'Delete Project Triggered': props<{ projectId: number }>(),
     'Delete Project Success': props<{ projectId: number }>(),
     'Delete Project Failure': props<{ error: string }>(),
 
     // Directories
-    'Add Directory': props<{ projectId: number; path: string }>(),
+    'Add Directory Triggered': props<{ projectId: number; path: string }>(),
     'Add Directory Success': props<{ projectId: number; directory: Directory }>(),
     'Add Directory Failure': props<{ error: string }>(),
-    'Remove Directory': props<{ projectId: number; directoryId: number }>(),
+    'Remove Directory Triggered': props<{ projectId: number; directoryId: number }>(),
     'Remove Directory Success': props<{ projectId: number; directoryId: number }>(),
     'Remove Directory Failure': props<{ error: string }>(),
 
     // Repos
-    'Add Repo': props<{ projectId: number; path: string }>(),
+    'Add Repo Triggered': props<{ projectId: number; path: string }>(),
     'Add Repo Success': props<{ projectId: number; repo: Repo }>(),
     'Add Repo Failure': props<{ error: string }>(),
-    'Remove Repo': props<{ projectId: number; repoId: number }>(),
+    'Remove Repo Triggered': props<{ projectId: number; repoId: number }>(),
     'Remove Repo Success': props<{ projectId: number; repoId: number }>(),
     'Remove Repo Failure': props<{ error: string }>(),
 
     // Browser profiles
-    'Add Browser Profile': props<{ projectId: number; name: string; path: string }>(),
+    'Add Browser Profile Triggered': props<{ projectId: number; name: string; path: string }>(),
     'Add Browser Profile Success': props<{
       projectId: number;
       profile: ProjectBrowserProfile;
     }>(),
     'Add Browser Profile Failure': props<{ error: string }>(),
-    'Remove Browser Profile': props<{
+    'Remove Browser Profile Triggered': props<{
       projectId: number;
       projectBrowserProfileId: number;
     }>(),
@@ -70,7 +70,7 @@ export const ProjectsActions = createActionGroup({
     'Remove Browser Profile Failure': props<{ error: string }>(),
 
     // URL rules
-    'Add Url Rule': props<{
+    'Add Url Rule Triggered': props<{
       projectId: number;
       projectBrowserProfileId: number;
       pattern: string;
@@ -82,7 +82,7 @@ export const ProjectsActions = createActionGroup({
       url_rule: UrlRule;
     }>(),
     'Add Url Rule Failure': props<{ error: string }>(),
-    'Remove Url Rule': props<{
+    'Remove Url Rule Triggered': props<{
       projectId: number;
       projectBrowserProfileId: number;
       urlRuleId: number;
@@ -95,11 +95,11 @@ export const ProjectsActions = createActionGroup({
     'Remove Url Rule Failure': props<{ error: string }>(),
 
     // Logs
-    'Load Logs': props<{ projectId: number; filters: LogFilters }>(),
-    'Load Logs Success': props<{ response: LogsResponse }>(),
-    'Load Logs Failure': props<{ error: string }>(),
+    'Fetch Project Logs Triggered': props<{ projectId: number; filters: LogFilters }>(),
+    'Fetch Project Logs Success': props<{ response: LogsResponse }>(),
+    'Fetch Project Logs Failure': props<{ error: string }>(),
 
-    'Delete Log Attribution': props<{ projectId: number; id: number; kind: LogKind }>(),
+    'Delete Log Attribution Triggered': props<{ projectId: number; id: number; kind: LogKind }>(),
     'Delete Log Attribution Success': props<{ id: number; kind: LogKind }>(),
     'Delete Log Attribution Failure': props<{ error: string }>(),
   },
