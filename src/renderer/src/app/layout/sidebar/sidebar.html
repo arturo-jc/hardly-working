@@ -16,13 +16,12 @@
       [options]="projects()"
       [ngModel]="project.id"
       (ngModelChange)="onProjectChange($event)"
-      [dt]="selectDt()"
       [pt]="selectPt()"
       optionLabel="name"
       optionValue="id"
       appendTo="body"
       [pTooltip]="collapsed() ? project.name : null"
-      tooltipPosition="right"
+      [tooltipOptions]="{ tooltipPosition: 'right', appendTo: 'body' }"
     >
       <ng-template #selectedItem let-selectedOption>
         @if (!collapsed()) {

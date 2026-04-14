@@ -10,7 +10,6 @@ import { getRouterSelectors } from '@ngrx/router-store';
 
 import { ProjectsActions } from '../../projects/projects.actions';
 import { projectsFeature } from '../../projects/projects.reducer';
-import { SelectDesignTokens } from '@primeuix/themes/types/select';
 import { Tooltip } from 'primeng/tooltip';
 
 const { selectRouteParam } = getRouterSelectors();
@@ -130,37 +129,19 @@ export class Sidebar {
     };
   });
 
-  selectDt = computed<SelectDesignTokens>(() => {
-
-    if (this.collapsed()) {
-      return {
-        root: {
-          background: '{surface-900}',
-          borderColor: '{surface-900}'
-        },
-      }
+  selectPt = computed<SelectPassThrough<Select>>(() => {
+    const collapsed = this.collapsed();
+    const rootStyle: Record<string, string> = {
+      background: 'var(--p-surface-900)',
+    };
+    if (collapsed) {
+      rootStyle['borderColor'] = 'var(--p-surface-900)';
     }
 
     return {
-      root: {
-        background: '{surface-900}',
-      }
-    }
-  });
-
-  selectPt = computed<SelectPassThrough<Select>>(() => {
-
-    if (this.collapsed()) {
-      return {
-        dropdown: {
-          style: {
-            display: 'none',
-          },
-        }
-      };
-    }
-
-    return {};
+      root: { style: rootStyle },
+      ...(collapsed ? { dropdown: { style: { display: 'none' } } } : {}),
+    };
   });
 
 }
