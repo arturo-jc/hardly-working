@@ -22,10 +22,8 @@ const api: ElectronApi = {
       ipcRenderer.invoke(IPC.REPOS_REMOVE, projectId, repoId),
   },
   browserProfiles: {
-    add: (projectId, name, path) =>
-      ipcRenderer.invoke(IPC.BROWSER_PROFILES_ADD, projectId, name, path),
-    remove: (projectId, pbpId) =>
-      ipcRenderer.invoke(IPC.BROWSER_PROFILES_REMOVE, projectId, pbpId),
+    list: () => ipcRenderer.invoke(IPC.BROWSER_PROFILES_LIST),
+    discover: () => ipcRenderer.invoke(IPC.BROWSER_PROFILES_DISCOVER),
   },
   urlRules: {
     add: (projectId, pbpId, pattern, matchType) =>

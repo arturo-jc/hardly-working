@@ -105,8 +105,8 @@ export const IPC = {
   REPOS_ADD: 'repos:add',
   REPOS_REMOVE: 'repos:remove',
 
-  BROWSER_PROFILES_ADD: 'browser-profiles:add',
-  BROWSER_PROFILES_REMOVE: 'browser-profiles:remove',
+  BROWSER_PROFILES_LIST: 'browser-profiles:list',
+  BROWSER_PROFILES_DISCOVER: 'browser-profiles:discover',
 
   URL_RULES_ADD: 'url-rules:add',
   URL_RULES_REMOVE: 'url-rules:remove',
@@ -133,8 +133,8 @@ export type ElectronApi = {
     remove(projectId: number, repoId: number): Promise<{ deleted: number }>;
   };
   browserProfiles: {
-    add(projectId: number, name: string, path: string): Promise<ProjectBrowserProfile>;
-    remove(projectId: number, projectBrowserProfileId: number): Promise<{ deleted: number }>;
+    list(): Promise<{ browser_profiles: BrowserProfile[] }>;
+    discover(): Promise<{ browser_profiles: BrowserProfile[] }>;
   };
   urlRules: {
     add(

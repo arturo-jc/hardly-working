@@ -19,6 +19,7 @@ import {
   startBrowserWatcher,
   stopBrowserWatcher,
 } from './services/browser-watcher.service';
+import { discoverBrowserProfiles } from './services/browser-profile-discovery.service';
 
 const log = createLogger('main');
 
@@ -46,6 +47,8 @@ app.whenReady().then(async () => {
   initFileWatcher(watcherLog);
   initGitWatcher(watcherLog);
   initBrowserWatcher(watcherLog);
+
+  discoverBrowserProfiles(watcherLog);
 
   await startFileWatcher();
   await startGitWatcher();

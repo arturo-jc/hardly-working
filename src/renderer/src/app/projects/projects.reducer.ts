@@ -1,11 +1,12 @@
 import { createFeature, createReducer, on } from '@ngrx/store';
 
 import { ProjectsActions } from './projects.actions';
-import type { LogFilters, LogsResponse, ProjectDetails, Project } from '@shared/ipc';
+import type { BrowserProfile, LogFilters, LogsResponse, ProjectDetails, Project } from '@shared/ipc';
 
 export type ProjectsState = {
   list: Project[];
   details: Record<number, ProjectDetails>;
+  browserProfiles: BrowserProfile[];
   logs: LogsResponse | null;
   logFilters: LogFilters;
   createDialogOpen: boolean;
@@ -18,6 +19,7 @@ export type ProjectsState = {
 const initialState: ProjectsState = {
   list: [],
   details: {},
+  browserProfiles: [],
   logs: null,
   logFilters: { page: 1, pageSize: 50 },
   createDialogOpen: false,
@@ -130,40 +132,17 @@ export const projectsFeature = createFeature({
     }),
     on(ProjectsActions.removeRepoFailure, (s, { error }) => ({ ...s, error })),
 
-    // ── Browser profiles ──
-    on(ProjectsActions.addBrowserProfileSuccess, (s, { projectId, profile }) => {
-      const current = s.details[projectId];
-      if (!current) return s;
-      if (current.browser_profiles.some((p) => p.id === profile.id)) return s;
-      return {
-        ...s,
-        details: {
-          ...s.details,
-          [projectId]: {
-            ...current,
-            browser_profiles: [...current.browser_profiles, profile],
-          },
-        },
-      };
-    }),
-    on(ProjectsActions.addBrowserProfileFailure, (s, { error }) => ({ ...s, error })),
-    on(ProjectsActions.removeBrowserProfileSuccess, (s, { projectId, projectBrowserProfileId }) => {
-      const current = s.details[projectId];
-      if (!current) return s;
-      return {
-        ...s,
-        details: {
-          ...s.details,
-          [projectId]: {
-            ...current,
-            browser_profiles: current.browser_profiles.filter(
-              (p) => p.id !== projectBrowserProfileId,
-            ),
-          },
-        },
-      };
-    }),
-    on(ProjectsActions.removeBrowserProfileFailure, (s, { error }) => ({ ...s, error })),
+    // ── Browser profiles (discovered) ──
+    on(ProjectsActions.fetchBrowserProfilesSuccess, (s, { browser_profiles }) => ({
+      ...s,
+      browserProfiles: browser_profiles,
+    })),
+    on(ProjectsActions.fetchBrowserProfilesFailure, (s, { error }) => ({ ...s, error })),
+    on(ProjectsActions.discoverBrowserProfilesSuccess, (s, { browser_profiles }) => ({
+      ...s,
+      browserProfiles: browser_profiles,
+    })),
+    on(ProjectsActions.discoverBrowserProfilesFailure, (s, { error }) => ({ ...s, error })),
 
     // ── URL rules ──
     on(

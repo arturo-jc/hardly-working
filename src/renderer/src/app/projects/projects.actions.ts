@@ -1,11 +1,11 @@
 import { createActionGroup, emptyProps, props } from '@ngrx/store';
 
 import type {
+  BrowserProfile,
   Directory,
   LogFilters,
   LogsResponse,
   Project,
-  ProjectBrowserProfile,
   ProjectDetails,
   Repo,
   UrlMatchType,
@@ -54,22 +54,13 @@ export const ProjectsActions = createActionGroup({
     'Remove Repo Success': props<{ projectId: number; repoId: number }>(),
     'Remove Repo Failure': props<{ error: string }>(),
 
-    // Browser profiles
-    'Add Browser Profile Triggered': props<{ projectId: number; name: string; path: string }>(),
-    'Add Browser Profile Success': props<{
-      projectId: number;
-      profile: ProjectBrowserProfile;
-    }>(),
-    'Add Browser Profile Failure': props<{ error: string }>(),
-    'Remove Browser Profile Triggered': props<{
-      projectId: number;
-      projectBrowserProfileId: number;
-    }>(),
-    'Remove Browser Profile Success': props<{
-      projectId: number;
-      projectBrowserProfileId: number;
-    }>(),
-    'Remove Browser Profile Failure': props<{ error: string }>(),
+    // Browser profiles (discovered)
+    'Fetch Browser Profiles Triggered': emptyProps(),
+    'Fetch Browser Profiles Success': props<{ browser_profiles: BrowserProfile[] }>(),
+    'Fetch Browser Profiles Failure': props<{ error: string }>(),
+    'Discover Browser Profiles Triggered': emptyProps(),
+    'Discover Browser Profiles Success': props<{ browser_profiles: BrowserProfile[] }>(),
+    'Discover Browser Profiles Failure': props<{ error: string }>(),
 
     // URL rules
     'Add Url Rule Triggered': props<{

@@ -12,6 +12,7 @@ import {
   type UrlRuleRow,
 } from '../db';
 import { IPC, type LogKind } from '../../shared/ipc';
+import { discoverBrowserProfiles } from '../services/browser-profile-discovery.service';
 import { restartBrowserWatcher } from '../services/browser-watcher.service';
 import { restartFileWatcher } from '../services/file-watcher.service';
 import { restartGitWatcher } from '../services/git-watcher.service';
@@ -29,11 +30,6 @@ function isValidDirectory(path: string): boolean {
 function isValidRepo(path: string): boolean {
   if (!isValidDirectory(path)) return false;
   return existsSync(join(path, '.git'));
-}
-
-function isValidBrowserProfile(path: string): boolean {
-  if (!isValidDirectory(path)) return false;
-  return existsSync(join(path, 'History'));
 }
 
 function bumpProjectUpdated(projectId: number): void {
@@ -232,64 +228,20 @@ ipcMain.handle(IPC.REPOS_REMOVE, async (_event, projectId: number, repoId: numbe
 
 // ── browser profiles ──
 
-ipcMain.handle(
-  IPC.BROWSER_PROFILES_ADD,
-  async (_event, projectId: number, name: string, path: string) => {
-    const trimmedName = name?.trim();
-    const trimmedPath = path?.trim();
-    if (!trimmedName) throw new Error('name is required');
-    if (!trimmedPath) throw new Error('path is required');
-    if (!getProject(projectId)) throw new Error('project not found');
-    if (!isValidBrowserProfile(trimmedPath)) {
-      throw new Error('path is not a Chrome profile directory (no History file found)');
-    }
+function listBrowserProfiles(): BrowserProfileRow[] {
+  return db
+    .prepare<[], BrowserProfileRow>(`SELECT * FROM browser_profiles ORDER BY name`)
+    .all();
+}
 
-    const result = db.transaction(() => {
-      db.prepare(`INSERT OR IGNORE INTO browser_profiles (name, path) VALUES (?, ?)`).run(
-        trimmedName,
-        trimmedPath,
-      );
-      const bp = db
-        .prepare<[string], BrowserProfileRow>(`SELECT * FROM browser_profiles WHERE path = ?`)
-        .get(trimmedPath)!;
-      db.prepare(
-        `INSERT OR IGNORE INTO project_browser_profiles (project_id, browser_profile_id)
-         VALUES (?, ?)`,
-      ).run(projectId, bp.id);
-      const pbp = db
-        .prepare<[number, number], ProjectBrowserProfileRow>(
-          `SELECT * FROM project_browser_profiles
-            WHERE project_id = ? AND browser_profile_id = ?`,
-        )
-        .get(projectId, bp.id)!;
-      return { browser_profile: bp, project_browser_profile: pbp };
-    })();
+ipcMain.handle(IPC.BROWSER_PROFILES_LIST, () => {
+  return { browser_profiles: listBrowserProfiles() };
+});
 
-    bumpProjectUpdated(projectId);
-    await restartBrowserWatcher();
-    return {
-      id: result.project_browser_profile.id,
-      browser_profile: result.browser_profile,
-      url_rules: [] as UrlRuleRow[],
-    };
-  },
-);
-
-ipcMain.handle(
-  IPC.BROWSER_PROFILES_REMOVE,
-  async (_event, projectId: number, pbpId: number) => {
-    const del = db
-      .prepare(
-        `DELETE FROM project_browser_profiles WHERE id = ? AND project_id = ?`,
-      )
-      .run(pbpId, projectId);
-
-    if (del.changes === 0) throw new Error('project_browser_profile not found');
-    bumpProjectUpdated(projectId);
-    await restartBrowserWatcher();
-    return { deleted: del.changes };
-  },
-);
+ipcMain.handle(IPC.BROWSER_PROFILES_DISCOVER, () => {
+  discoverBrowserProfiles();
+  return { browser_profiles: listBrowserProfiles() };
+});
 
 // ── url rules ──
 

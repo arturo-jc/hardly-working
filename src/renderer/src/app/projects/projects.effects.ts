@@ -136,31 +136,39 @@ export const removeRepo$ = createEffect(
   { functional: true },
 );
 
-export const addBrowserProfile$ = createEffect(
+export const fetchBrowserProfiles$ = createEffect(
   (actions$ = inject(Actions)) =>
     actions$.pipe(
-      ofType(ProjectsActions.addBrowserProfileTriggered),
-      switchMap(({ projectId, name, path }) =>
-        from(window.api.browserProfiles.add(projectId, name, path)).pipe(
-          map((profile) => ProjectsActions.addBrowserProfileSuccess({ projectId, profile })),
-          catchError((e) => of(ProjectsActions.addBrowserProfileFailure({ error: errMsg(e) }))),
+      ofType(ProjectsActions.fetchBrowserProfilesTriggered),
+      switchMap(() =>
+        from(window.api.browserProfiles.list()).pipe(
+          map((r) =>
+            ProjectsActions.fetchBrowserProfilesSuccess({
+              browser_profiles: r.browser_profiles,
+            }),
+          ),
+          catchError((e) =>
+            of(ProjectsActions.fetchBrowserProfilesFailure({ error: errMsg(e) })),
+          ),
         ),
       ),
     ),
   { functional: true },
 );
 
-export const removeBrowserProfile$ = createEffect(
+export const discoverBrowserProfiles$ = createEffect(
   (actions$ = inject(Actions)) =>
     actions$.pipe(
-      ofType(ProjectsActions.removeBrowserProfileTriggered),
-      switchMap(({ projectId, projectBrowserProfileId }) =>
-        from(window.api.browserProfiles.remove(projectId, projectBrowserProfileId)).pipe(
-          map(() =>
-            ProjectsActions.removeBrowserProfileSuccess({ projectId, projectBrowserProfileId }),
+      ofType(ProjectsActions.discoverBrowserProfilesTriggered),
+      switchMap(() =>
+        from(window.api.browserProfiles.discover()).pipe(
+          map((r) =>
+            ProjectsActions.discoverBrowserProfilesSuccess({
+              browser_profiles: r.browser_profiles,
+            }),
           ),
           catchError((e) =>
-            of(ProjectsActions.removeBrowserProfileFailure({ error: errMsg(e) })),
+            of(ProjectsActions.discoverBrowserProfilesFailure({ error: errMsg(e) })),
           ),
         ),
       ),

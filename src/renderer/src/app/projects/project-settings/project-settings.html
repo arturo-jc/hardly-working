@@ -91,102 +91,31 @@
       </div>
     </section>
 
-    <!-- Browser profiles -->
+    <!-- Discovered browser profiles (preview) -->
     <section class="mb-8">
-      <h2 class="text-lg font-medium mb-2">Browser profiles</h2>
+      <div class="flex items-center justify-between mb-2">
+        <h2 class="text-lg font-medium">Discovered browser profiles</h2>
+        <p-button
+          (onClick)="rescanBrowserProfiles()"
+          label="Rescan"
+        ></p-button>
+      </div>
       <p class="text-xs text-muted-color mb-2">
-        Chrome profile paths plus URL rules that decide which visits attribute
-        here.
+        Chrome profiles auto-detected on this machine. Linking UI coming soon.
       </p>
-      <ul class="border border-surface rounded divide-y mb-3">
-        @for (p of c.browser_profiles; track p.id) {
+      <ul class="border border-surface rounded divide-y">
+        @for (bp of browserProfiles(); track bp.id) {
           <li class="px-3 py-2 text-sm">
-            <div class="flex items-center justify-between">
-              <div>
-                <div class="font-medium">{{ p.browser_profile.name }}</div>
-                <code class="text-xs text-muted-color">{{
-                  p.browser_profile.path
-                }}</code>
-              </div>
-              <p-button
-                (onClick)="removeBrowserProfile(c.project.id, p.id)"
-                label="remove"
-              ></p-button>
-            </div>
-
-            <div class="mt-2 ml-4">
-              <div class="text-xs text-muted-color mb-1">URL rules</div>
-              <ul class="space-y-1">
-                @for (r of p.url_rules; track r.id) {
-                  <li class="flex items-center justify-between text-xs">
-                    <span
-                      ><span class="font-mono">{{ r.match_type }}</span> :
-                      <code>{{ r.pattern }}</code></span
-                    >
-                    <p-button
-                      (click)="removeUrlRule(c.project.id, p.id, r.id)"
-                      label="remove"
-                    ></p-button>
-                  </li>
-                }
-                @if (p.url_rules.length === 0) {
-                  <li class="text-xs text-surface-400">
-                    no rules — nothing will attribute
-                  </li>
-                }
-              </ul>
-              <div class="flex gap-2 mt-2">
-                <select
-                  [value]="urlRuleDraftFor(p.id).match_type"
-                  (change)="setDraftMatchType(p.id, $any($event.target).value)"
-                  class="border border-surface rounded px-2 py-1 text-xs"
-                >
-                  <option value="contains">contains</option>
-                  <option value="exact">exact</option>
-                  <option value="prefix">prefix</option>
-                  <option value="domain">domain</option>
-                  <option value="regex">regex</option>
-                </select>
-                <input
-                  type="text"
-                  pInputText
-                  [value]="urlRuleDraftFor(p.id).pattern"
-                  (input)="setDraftPattern(p.id, $any($event.target).value)"
-                  placeholder="pattern"
-                />
-                <p-button
-                  (onClick)="addUrlRule(c.project.id, p.id)"
-                  label="Add rule"
-                ></p-button>
-              </div>
-            </div>
+            <div class="font-medium">{{ bp.name }}</div>
+            <code class="text-xs text-muted-color">{{ bp.path }}</code>
           </li>
         }
-        @if (c.browser_profiles.length === 0) {
+        @if (browserProfiles().length === 0) {
           <li class="px-3 py-2 text-sm text-muted-color">
-            No browser profiles yet.
+            No profiles found.
           </li>
         }
       </ul>
-      <div [formGroup]="newBrowserProfile" class="flex gap-2">
-        <input
-          type="text"
-          pInputText
-          formControlName="name"
-          placeholder="Profile name (e.g. Work)"
-        />
-        <input
-          type="text"
-          pInputText
-          formControlName="path"
-          placeholder="/path/to/Chrome/Profile"
-        />
-        <p-button
-          (onClick)="addBrowserProfile(c.project.id)"
-          [disabled]="newBrowserProfile.invalid"
-          label="Add"
-        ></p-button>
-      </div>
     </section>
   }
 </section>
