@@ -69,6 +69,13 @@ export class Sidebar {
             routerLink: ['/projects', project.id, 'logs'],
             ...tooltip('Logs'),
           },
+          {
+            label: 'Projects',
+            icon: 'pi pi-folder',
+            routerLink: ['/projects'],
+            routerLinkActiveOptions: { exact: true },
+            ...tooltip('Projects'),
+          },
         ],
       }];
     }
