@@ -24,6 +24,7 @@ const { selectRouteParam } = getRouterSelectors();
     Tooltip,
   ],
   templateUrl: './sidebar.html',
+  styleUrl: './sidebar.scss',
 })
 export class Sidebar {
   private store = inject(Store);
@@ -69,8 +70,8 @@ export class Sidebar {
             ...tooltip('Logs'),
           },
           {
-            label: 'Projects',
-            icon: 'pi pi-folder',
+            label: 'All Projects',
+            icon: 'pi pi-arrow-up',
             routerLink: ['/projects'],
             routerLinkActiveOptions: { exact: true },
             ...tooltip('Projects'),
@@ -141,6 +142,7 @@ export class Sidebar {
     return {
       root: { style: rootStyle },
       ...(collapsed ? { dropdown: { style: { display: 'none' } } } : {}),
+      ...(collapsed ? { label: { style: { color: 'var(--p-menu-item-icon-color)'} } } : {})
     };
   });
 

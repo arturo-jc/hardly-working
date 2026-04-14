@@ -12,7 +12,8 @@
 
   @if (activeProject(); as project) {
     <p-select
-      class="mx-2 mt-2"
+      class="mx-1 mt-2"
+      [class.menu-item-select]="collapsed()"
       [options]="projects()"
       [ngModel]="project.id"
       (ngModelChange)="onProjectChange($event)"

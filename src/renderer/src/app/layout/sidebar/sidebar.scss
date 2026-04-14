@@ -1,0 +1,5 @@
+.menu-item-select{
+  &:hover {
+    background-color: var(--p-menu-item-focus-background) !important;
+  }
+}
