@@ -19,33 +19,30 @@
     </a>
   </header>
 
-  <form
-    [formGroup]="filterForm"
-    (ngSubmit)="applyFilters()"
-    class="grid grid-cols-4 gap-2 mb-4"
-  >
+  <div [formGroup]="filterForm" class="flex gap-2 mb-4 items-start">
     <p-multiselect
       formControlName="kinds"
       [options]="kindOptions"
       placeholder="all kinds"
-      styleClass="w-full text-sm"
+      styleClass="flex-1 text-sm"
     />
     <p-datepicker
-      formControlName="start"
+      formControlName="dateRange"
+      selectionMode="range"
       [showTime]="true"
       [showIcon]="true"
-      placeholder="Start"
-      styleClass="w-full text-sm"
+      placeholder="Date range"
+      styleClass="flex-1 text-sm"
     />
-    <p-datepicker
-      formControlName="end"
-      [showTime]="true"
-      [showIcon]="true"
-      placeholder="End"
-      styleClass="w-full text-sm"
+    <p-button
+      icon="pi pi-filter-slash"
+      severity="secondary"
+      [outlined]="true"
+      [text]="true"
+      (onClick)="resetFilters()"
+      pTooltip="Reset filters"
     />
-    <p-button type="submit" label="Apply"></p-button>
-  </form>
+  </div>
 
   @if (loading()) {
     <p class="text-sm text-muted-color">Loading…</p>
@@ -76,7 +73,7 @@
       <ng-template pTemplate="body" let-row>
         <tr>
           <td class="whitespace-nowrap text-xs text-muted-color">
-            {{ row.time }}
+            {{ row.time | date: "MMM d, y h:mm a" }}
           </td>
           <td class="text-xs">{{ row.kind }}</td>
           <td class="text-xs">
