@@ -16,10 +16,21 @@
       [options]="projects()"
       [ngModel]="project.id"
       (ngModelChange)="onProjectChange($event)"
+      [dt]="selectDt()"
+      [pt]="selectPt()"
       optionLabel="name"
       optionValue="id"
-    />
+      [pTooltip]="collapsed() ? project.name : null"
+    >
+      <ng-template #selectedItem let-selectedOption>
+        @if (!collapsed()) {
+          {{ selectedOption.name }}
+        } @else {
+          {{ selectedOption.name[0] }}
+        }
+      </ng-template>
+    </p-select>
   }
 
-  <p-menu [model]="menuItems()" [pt]="pt()" />
+  <p-menu [model]="menuItems()" [pt]="menuPt()" />
 </aside>

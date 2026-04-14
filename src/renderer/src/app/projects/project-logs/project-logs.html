@@ -62,7 +62,7 @@
       [rowsPerPageOptions]="rowsPerPageOptions"
       (onLazyLoad)="onLazyLoad($event)"
     >
-      <ng-template pTemplate="header">
+      <ng-template #header>
         <tr>
           <th>Time</th>
           <th>Kind</th>
@@ -70,7 +70,7 @@
           <th></th>
         </tr>
       </ng-template>
-      <ng-template pTemplate="body" let-row>
+      <ng-template #body let-row>
         <tr>
           <td class="whitespace-nowrap text-xs text-muted-color">
             {{ row.time | date: "MMM d, y h:mm a" }}
@@ -112,7 +112,7 @@
           </td>
         </tr>
       </ng-template>
-      <ng-template pTemplate="emptymessage">
+      <ng-template #emptymessage>
         <tr>
           <td
             colspan="4"

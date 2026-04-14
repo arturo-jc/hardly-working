@@ -5,17 +5,25 @@ import { MenuItem } from 'primeng/api';
 import { Store } from '@ngrx/store';
 import { Menu, MenuModule, MenuPassThrough } from 'primeng/menu';
 import { ButtonModule } from 'primeng/button';
-import { Select } from 'primeng/select';
+import { Select, SelectModule, SelectPassThrough } from 'primeng/select';
 import { getRouterSelectors } from '@ngrx/router-store';
 
 import { ProjectsActions } from '../../projects/projects.actions';
 import { projectsFeature } from '../../projects/projects.reducer';
+import { SelectDesignTokens } from '@primeuix/themes/types/select';
+import { Tooltip } from 'primeng/tooltip';
 
 const { selectRouteParam } = getRouterSelectors();
 
 @Component({
   selector: 'app-sidebar',
-  imports: [FormsModule, MenuModule, ButtonModule, Select],
+  imports: [
+    FormsModule,
+    MenuModule,
+    ButtonModule,
+    SelectModule,
+    Tooltip,
+  ],
   templateUrl: './sidebar.html',
 })
 export class Sidebar {
@@ -97,7 +105,7 @@ export class Sidebar {
     this.collapsed.update((v) => !v);
   }
 
-  pt = computed<MenuPassThrough<Menu>>(() => {
+  menuPt = computed<MenuPassThrough<Menu>>(() => {
     const collapsed = this.collapsed();
 
     return {
@@ -114,4 +122,38 @@ export class Sidebar {
       }
     };
   });
+
+  selectDt = computed<SelectDesignTokens>(() => {
+
+    if (this.collapsed()) {
+      return {
+        root: {
+          background: '{surface-900}',
+          borderColor: '{surface-900}'
+        },
+      }
+    }
+
+    return {
+      root: {
+        background: '{surface-900}',
+      }
+    }
+  });
+
+  selectPt = computed<SelectPassThrough<Select>>(() => {
+
+    if (this.collapsed()) {
+      return {
+        dropdown: {
+          style: {
+            display: 'none',
+          },
+        }
+      };
+    }
+
+    return {};
+  });
+
 }
