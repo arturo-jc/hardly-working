@@ -1,14 +1,17 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { ReactiveFormsModule, FormControl, FormGroup, Validators } from '@angular/forms';
 import { Store } from '@ngrx/store';
+import { getRouterSelectors } from '@ngrx/router-store';
 
 import { ProjectsActions } from '../projects.actions';
 import { projectsFeature } from '../projects.reducer';
 import type { UrlMatchType } from '@shared/ipc';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
+
+const { selectRouteParam } = getRouterSelectors();
 
 @Component({
   selector: 'app-project-settings',
@@ -22,13 +25,18 @@ import { InputTextModule } from 'primeng/inputtext';
   ],
   templateUrl: './project-settings.html',
 })
-export class ProjectSettings implements OnInit {
+export class ProjectSettings {
   private store = inject(Store);
-  private route = inject(ActivatedRoute);
 
-  current = this.store.selectSignal(projectsFeature.selectCurrent);
-  loading = this.store.selectSignal(projectsFeature.selectLoading);
-  error = this.store.selectSignal(projectsFeature.selectError);
+  private projectIdParam = this.store.selectSignal(selectRouteParam('projectId'));
+  private detailsMap = this.store.selectSignal(projectsFeature.selectDetails);
+  private loadingMap = this.store.selectSignal(projectsFeature.selectLoadingMap);
+  private errorMap = this.store.selectSignal(projectsFeature.selectErrorMap);
+
+  projectId = computed(() => Number(this.projectIdParam()));
+  current = computed(() => this.detailsMap()[this.projectId()] ?? null);
+  loading = computed(() => this.loadingMap()[this.projectId()] ?? false);
+  error = computed(() => this.errorMap()[this.projectId()] ?? null);
 
   newDirectoryPath = new FormControl('', {
     nonNullable: true,
@@ -41,11 +49,6 @@ export class ProjectSettings implements OnInit {
   });
 
   private urlRuleDrafts = new Map<number, { pattern: string; match_type: UrlMatchType }>();
-
-  ngOnInit() {
-    const id = Number(this.route.snapshot.paramMap.get('projectId'));
-    this.store.dispatch(ProjectsActions.fetchProjectConfigsTriggered({ projectId: id }));
-  }
 
   urlRuleDraftFor(pbpId: number) {
     let draft = this.urlRuleDrafts.get(pbpId);

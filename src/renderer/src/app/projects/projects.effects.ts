@@ -1,9 +1,14 @@
 import { inject } from '@angular/core';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { Router } from '@angular/router';
-import { catchError, from, map, of, switchMap, tap } from 'rxjs';
+import { Store } from '@ngrx/store';
+import { getRouterSelectors, routerNavigatedAction } from '@ngrx/router-store';
+import { concatLatestFrom } from '@ngrx/operators';
+import { catchError, filter, from, map, of, switchMap, tap } from 'rxjs';
 
 import { ProjectsActions } from './projects.actions';
+
+const { selectRouteParam, selectUrl } = getRouterSelectors();
 
 function errMsg(e: unknown): string {
   if (typeof e === 'object' && e && 'message' in e) return String((e as { message: unknown }).message);
@@ -54,7 +59,7 @@ export const fetchProjectConfigs$ = createEffect(
       switchMap(({ projectId }) =>
         from(window.api.projects.get(projectId)).pipe(
           map((details) => ProjectsActions.fetchProjectConfigsSuccess({ details })),
-          catchError((e) => of(ProjectsActions.fetchProjectConfigsFailure({ error: errMsg(e) }))),
+          catchError((e) => of(ProjectsActions.fetchProjectConfigsFailure({ projectId, error: errMsg(e) }))),
         ),
       ),
     ),
@@ -229,6 +234,33 @@ export const deleteLogAttribution$ = createEffect(
           ),
         ),
       ),
+    ),
+  { functional: true },
+);
+
+// ── Route-driven fetches ──
+
+export const fetchConfigsOnNavigate$ = createEffect(
+  (actions$ = inject(Actions), store = inject(Store)) =>
+    actions$.pipe(
+      ofType(routerNavigatedAction),
+      concatLatestFrom(() => store.select(selectRouteParam('projectId'))),
+      filter(([, id]) => id != null),
+      map(([, id]) => ProjectsActions.fetchProjectConfigsTriggered({ projectId: Number(id) })),
+    ),
+  { functional: true },
+);
+
+export const fetchLogsOnNavigate$ = createEffect(
+  (actions$ = inject(Actions), store = inject(Store)) =>
+    actions$.pipe(
+      ofType(routerNavigatedAction),
+      concatLatestFrom(() => [
+        store.select(selectRouteParam('projectId')),
+        store.select(selectUrl),
+      ]),
+      filter(([, id, url]) => id != null && /\/logs$/.test(url ?? '')),
+      map(([, id]) => ProjectsActions.fetchProjectLogsTriggered({ projectId: Number(id), filters: { page: 1, pageSize: 50 } })),
     ),
   { functional: true },
 );

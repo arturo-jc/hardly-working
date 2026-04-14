@@ -5,12 +5,21 @@
 >
   <p-button
     (onClick)="toggle()"
-    [attr.aria-label]="
-      collapsed() ? 'Expand sidebar' : 'Collapse sidebar'
-    "
+    [attr.aria-label]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
     [style.cursor]="collapsed() ? 'e-resize' : 'w-resize'"
     icon="pi pi-bars"
   ></p-button>
+
+  @if (activeProject(); as project) {
+    <p-select
+      class="mx-2 mt-2"
+      [options]="projects()"
+      [ngModel]="project.id"
+      (ngModelChange)="onProjectChange($event)"
+      optionLabel="name"
+      optionValue="id"
+    />
+  }
 
   <p-menu [model]="menuItems()" [pt]="pt()" />
 </aside>

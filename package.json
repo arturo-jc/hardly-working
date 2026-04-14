@@ -13,6 +13,7 @@
     "postinstall": "electron-builder install-app-deps"
   },
   "dependencies": {
+    "@ngrx/operators": "^21.1.0",
     "@primeuix/themes": "^2.0.3",
     "better-sqlite3": "^11.7.0",
     "chokidar": "^4.0.3",

@@ -1,6 +1,6 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { ReactiveFormsModule, FormControl, FormGroup } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { ButtonModule } from 'primeng/button';
@@ -8,10 +8,13 @@ import { Select } from 'primeng/select';
 import { DatePicker } from 'primeng/datepicker';
 import { InputNumber } from 'primeng/inputnumber';
 import { TableModule } from 'primeng/table';
+import { getRouterSelectors } from '@ngrx/router-store';
 
 import { ProjectsActions } from '../projects.actions';
 import { projectsFeature } from '../projects.reducer';
 import type { LogFilters, LogKind } from '@shared/ipc';
+
+const { selectRouteParam } = getRouterSelectors();
 
 @Component({
   selector: 'app-project-logs',
@@ -19,11 +22,14 @@ import type { LogFilters, LogKind } from '@shared/ipc';
   imports: [CommonModule, ReactiveFormsModule, RouterLink, ButtonModule, Select, DatePicker, InputNumber, TableModule],
   templateUrl: './project-logs.html',
 })
-export class ProjectLogs implements OnInit {
+export class ProjectLogs {
   private store = inject(Store);
-  private route = inject(ActivatedRoute);
 
-  projectId = 0;
+  private projectIdParam = this.store.selectSignal(selectRouteParam('projectId'));
+  private detailsMap = this.store.selectSignal(projectsFeature.selectDetails);
+
+  projectId = computed(() => Number(this.projectIdParam()));
+  current = computed(() => this.detailsMap()[this.projectId()] ?? null);
 
   kindOptions = [
     { label: 'file_change', value: 'file_change' },
@@ -31,7 +37,6 @@ export class ProjectLogs implements OnInit {
     { label: 'commit', value: 'commit' },
   ];
 
-  current = this.store.selectSignal(projectsFeature.selectCurrent);
   logs = this.store.selectSignal(projectsFeature.selectLogs);
   filters = this.store.selectSignal(projectsFeature.selectLogFilters);
   loading = this.store.selectSignal(projectsFeature.selectLoading);
@@ -43,14 +48,6 @@ export class ProjectLogs implements OnInit {
     end: new FormControl<Date | null>(null),
     pageSize: new FormControl<number>(50, { nonNullable: true }),
   });
-
-  ngOnInit() {
-    this.projectId = Number(this.route.snapshot.paramMap.get('projectId'));
-    if (this.current()?.project.id !== this.projectId) {
-      this.store.dispatch(ProjectsActions.fetchProjectConfigsTriggered({ projectId: this.projectId }));
-    }
-    this.dispatchLoad(1);
-  }
 
   applyFilters() {
     this.dispatchLoad(1);
@@ -71,7 +68,7 @@ export class ProjectLogs implements OnInit {
 
   onDelete(id: number, kind: LogKind) {
     this.store.dispatch(
-      ProjectsActions.deleteLogAttributionTriggered({ projectId: this.projectId, id, kind }),
+      ProjectsActions.deleteLogAttributionTriggered({ projectId: this.projectId(), id, kind }),
     );
   }
 
@@ -84,6 +81,6 @@ export class ProjectLogs implements OnInit {
       page,
       pageSize: Number(v.pageSize) || 50,
     };
-    this.store.dispatch(ProjectsActions.fetchProjectLogsTriggered({ projectId: this.projectId, filters }));
+    this.store.dispatch(ProjectsActions.fetchProjectLogsTriggered({ projectId: this.projectId(), filters }));
   }
 }

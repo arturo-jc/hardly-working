@@ -31,7 +31,7 @@ export const ProjectsActions = createActionGroup({
     // Details
     'Fetch Project Configs Triggered': props<{ projectId: number }>(),
     'Fetch Project Configs Success': props<{ details: ProjectDetails }>(),
-    'Fetch Project Configs Failure': props<{ error: string }>(),
+    'Fetch Project Configs Failure': props<{ projectId: number; error: string }>(),
 
     // Delete project
     'Delete Project Triggered': props<{ projectId: number }>(),

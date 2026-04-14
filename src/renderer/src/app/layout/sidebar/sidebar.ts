@@ -1,8 +1,11 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { MenuItem } from 'primeng/api';
 import { Store } from '@ngrx/store';
 import { Menu, MenuModule, MenuPassThrough } from 'primeng/menu';
 import { ButtonModule } from 'primeng/button';
+import { Select } from 'primeng/select';
 import { getRouterSelectors } from '@ngrx/router-store';
 
 import { ProjectsActions } from '../../projects/projects.actions';
@@ -12,12 +15,13 @@ const { selectRouteParam } = getRouterSelectors();
 
 @Component({
   selector: 'app-sidebar',
-  imports: [MenuModule, ButtonModule],
+  imports: [FormsModule, MenuModule, ButtonModule, Select],
   templateUrl: './sidebar.html',
 })
 export class Sidebar {
   private store = inject(Store);
-  private projects = this.store.selectSignal(projectsFeature.selectList);
+  private router = inject(Router);
+  projects = this.store.selectSignal(projectsFeature.selectList);
   private projectIdParam = this.store.selectSignal(selectRouteParam('projectId'));
 
   activeProject = computed(() => {
@@ -80,6 +84,15 @@ export class Sidebar {
     }];
   });
 
+  onProjectChange(projectId: number) {
+    const currentId = this.activeProject()?.id;
+    if (!currentId) return;
+    const url = this.router.url;
+    const prefix = `/projects/${currentId}`;
+    const suffix = url.startsWith(prefix) ? url.slice(prefix.length) : '';
+    this.router.navigateByUrl(`/projects/${projectId}${suffix}`);
+  }
+
   toggle() {
     this.collapsed.update((v) => !v);
   }
@@ -96,6 +109,9 @@ export class Sidebar {
           ? 'opacity-0 whitespace-nowrap overflow-hidden transition-opacity duration-150'
           : 'whitespace-nowrap overflow-hidden transition-opacity duration-150',
       },
+      submenuLabel: {
+        className: 'hidden',
+      }
     };
   });
 }
