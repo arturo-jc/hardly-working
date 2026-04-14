@@ -63,11 +63,9 @@
       [totalRecords]="l.total"
       [first]="(l.page - 1) * l.pageSize"
       [rowsPerPageOptions]="rowsPerPageOptions"
-      [tableStyle]="{ 'min-width': '100%' }"
-      styleClass="p-datatable-sm"
       (onLazyLoad)="onLazyLoad($event)"
     >
-      <ng-template #header>
+      <ng-template pTemplate="header">
         <tr>
           <th>Time</th>
           <th>Kind</th>
@@ -75,7 +73,7 @@
           <th></th>
         </tr>
       </ng-template>
-      <ng-template #body let-row>
+      <ng-template pTemplate="body" let-row>
         <tr>
           <td class="whitespace-nowrap text-xs text-muted-color">
             {{ row.time }}
@@ -95,7 +93,9 @@
                 >
                   {{ row.name || row.url }}
                 </a>
-                <span class="text-muted-color"> ({{ row.browserProfile }})</span>
+                <span class="text-muted-color">
+                  ({{ row.browserProfile }})</span
+                >
               }
               @case ("commit") {
                 <span class="font-mono">{{ row.hash?.slice(0, 8) }}</span>
@@ -115,9 +115,12 @@
           </td>
         </tr>
       </ng-template>
-      <ng-template #emptymessage>
+      <ng-template pTemplate="emptymessage">
         <tr>
-          <td colspan="4" class="px-3 py-4 text-center text-sm text-muted-color">
+          <td
+            colspan="4"
+            class="px-3 py-4 text-center text-sm text-muted-color"
+          >
             No logs.
           </td>
         </tr>
