@@ -358,14 +358,15 @@ ipcMain.handle(
   (
     _event,
     projectId: number,
-    filters: { kind?: LogKind; start?: string; end?: string; page?: number; pageSize?: number },
+    filters: { kinds?: LogKind[]; start?: string; end?: string; page?: number; pageSize?: number },
   ) => {
     if (!getProject(projectId)) throw new Error('project not found');
 
     const q = filters ?? {};
-    const wantFile = !q.kind || q.kind === 'file_change';
-    const wantVisit = !q.kind || q.kind === 'website_visit';
-    const wantCommit = !q.kind || q.kind === 'commit';
+    const hasFilter = q.kinds && q.kinds.length > 0;
+    const wantFile = !hasFilter || q.kinds!.includes('file_change');
+    const wantVisit = !hasFilter || q.kinds!.includes('website_visit');
+    const wantCommit = !hasFilter || q.kinds!.includes('commit');
 
     const parts: string[] = [];
     const params: unknown[] = [];

@@ -84,7 +84,7 @@ export type LogsResponse = {
 };
 
 export type LogFilters = {
-  kind?: LogKind;
+  kinds?: LogKind[];
   start?: string;
   end?: string;
   page?: number;

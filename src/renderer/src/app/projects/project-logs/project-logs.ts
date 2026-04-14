@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { ReactiveFormsModule, FormControl, FormGroup } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { ButtonModule } from 'primeng/button';
-import { Select } from 'primeng/select';
+import { MultiSelect } from 'primeng/multiselect';
 import { DatePicker } from 'primeng/datepicker';
 import { TableModule, TableLazyLoadEvent } from 'primeng/table';
 import { getRouterSelectors } from '@ngrx/router-store';
@@ -18,7 +18,7 @@ const { selectRouteParam } = getRouterSelectors();
 @Component({
   selector: 'app-project-logs',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink, ButtonModule, Select, DatePicker, TableModule],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, ButtonModule, MultiSelect, DatePicker, TableModule],
   templateUrl: './project-logs.html',
 })
 export class ProjectLogs {
@@ -44,7 +44,7 @@ export class ProjectLogs {
   error = this.store.selectSignal(projectsFeature.selectError);
 
   filterForm = new FormGroup({
-    kind: new FormControl<'' | LogKind>('', { nonNullable: true }),
+    kinds: new FormControl<LogKind[]>([], { nonNullable: true }),
     start: new FormControl<Date | null>(null),
     end: new FormControl<Date | null>(null),
   });
@@ -68,7 +68,7 @@ export class ProjectLogs {
   private dispatchLoad(page: number, pageSize: number) {
     const v = this.filterForm.getRawValue();
     const filters: LogFilters = {
-      kind: v.kind === '' ? undefined : v.kind,
+      kinds: v.kinds.length > 0 ? v.kinds : undefined,
       start: v.start ? v.start.toISOString() : undefined,
       end: v.end ? v.end.toISOString() : undefined,
       page,

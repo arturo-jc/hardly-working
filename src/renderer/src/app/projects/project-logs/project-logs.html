@@ -24,8 +24,8 @@
     (ngSubmit)="applyFilters()"
     class="grid grid-cols-4 gap-2 mb-4"
   >
-    <p-select
-      formControlName="kind"
+    <p-multiselect
+      formControlName="kinds"
       [options]="kindOptions"
       placeholder="all kinds"
       styleClass="w-full text-sm"
