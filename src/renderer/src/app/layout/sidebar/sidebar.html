@@ -20,7 +20,9 @@
       [pt]="selectPt()"
       optionLabel="name"
       optionValue="id"
+      appendTo="body"
       [pTooltip]="collapsed() ? project.name : null"
+      tooltipPosition="right"
     >
       <ng-template #selectedItem let-selectedOption>
         @if (!collapsed()) {
