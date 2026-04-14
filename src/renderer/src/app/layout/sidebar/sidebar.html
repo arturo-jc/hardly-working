@@ -1,0 +1,16 @@
+<aside
+  class="flex h-full shrink-0 flex-col border-r border-surface bg-surface-900 transition-[width] duration-150"
+  [class.w-13]="collapsed()"
+  [class.w-64]="!collapsed()"
+>
+  <p-button
+    (onClick)="toggle()"
+    [attr.aria-label]="
+      collapsed() ? 'Expand sidebar' : 'Collapse sidebar'
+    "
+    [style.cursor]="collapsed() ? 'e-resize' : 'w-resize'"
+    icon="pi pi-bars"
+  ></p-button>
+
+  <p-menu [model]="menuItems()" [pt]="pt()" />
+</aside>

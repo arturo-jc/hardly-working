@@ -15,3 +15,7 @@ app-root {
   display: block;
   height: 100%;
 }
+
+.p-menu-item-link-active {
+  background: var(--p-surface-800);
+}
