@@ -6,8 +6,7 @@ import { Store } from '@ngrx/store';
 import { ButtonModule } from 'primeng/button';
 import { Select } from 'primeng/select';
 import { DatePicker } from 'primeng/datepicker';
-import { InputNumber } from 'primeng/inputnumber';
-import { TableModule } from 'primeng/table';
+import { TableModule, TableLazyLoadEvent } from 'primeng/table';
 import { getRouterSelectors } from '@ngrx/router-store';
 
 import { ProjectsActions } from '../projects.actions';
@@ -19,7 +18,7 @@ const { selectRouteParam } = getRouterSelectors();
 @Component({
   selector: 'app-project-logs',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink, ButtonModule, Select, DatePicker, InputNumber, TableModule],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, ButtonModule, Select, DatePicker, TableModule],
   templateUrl: './project-logs.html',
 })
 export class ProjectLogs {
@@ -37,6 +36,8 @@ export class ProjectLogs {
     { label: 'commit', value: 'commit' },
   ];
 
+  rowsPerPageOptions = [25, 50, 100, 250, 500];
+
   logs = this.store.selectSignal(projectsFeature.selectLogs);
   filters = this.store.selectSignal(projectsFeature.selectLogFilters);
   loading = this.store.selectSignal(projectsFeature.selectLoading);
@@ -46,24 +47,16 @@ export class ProjectLogs {
     kind: new FormControl<'' | LogKind>('', { nonNullable: true }),
     start: new FormControl<Date | null>(null),
     end: new FormControl<Date | null>(null),
-    pageSize: new FormControl<number>(50, { nonNullable: true }),
   });
 
   applyFilters() {
-    this.dispatchLoad(1);
+    this.dispatchLoad(1, this.logs()?.pageSize ?? 50);
   }
 
-  prevPage() {
-    const cur = this.logs();
-    if (!cur || cur.page <= 1) return;
-    this.dispatchLoad(cur.page - 1);
-  }
-
-  nextPage() {
-    const cur = this.logs();
-    if (!cur) return;
-    if (cur.page * cur.pageSize >= cur.total) return;
-    this.dispatchLoad(cur.page + 1);
+  onLazyLoad(event: TableLazyLoadEvent) {
+    const rows = event.rows ?? 50;
+    const page = Math.floor((event.first ?? 0) / rows) + 1;
+    this.dispatchLoad(page, rows);
   }
 
   onDelete(id: number, kind: LogKind) {
@@ -72,14 +65,14 @@ export class ProjectLogs {
     );
   }
 
-  private dispatchLoad(page: number) {
+  private dispatchLoad(page: number, pageSize: number) {
     const v = this.filterForm.getRawValue();
     const filters: LogFilters = {
       kind: v.kind === '' ? undefined : v.kind,
       start: v.start ? v.start.toISOString() : undefined,
       end: v.end ? v.end.toISOString() : undefined,
       page,
-      pageSize: Number(v.pageSize) || 50,
+      pageSize,
     };
     this.store.dispatch(ProjectsActions.fetchProjectLogsTriggered({ projectId: this.projectId(), filters }));
   }
