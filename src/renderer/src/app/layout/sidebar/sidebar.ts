@@ -31,6 +31,9 @@ export class Sidebar {
 
   menuItems = computed<MenuItem[]>(() => {
     const project = this.activeProject();
+    const collapsed = this.collapsed();
+    const tooltip = (label: string) =>
+      collapsed ? { tooltipOptions: { tooltipLabel: label, tooltipPosition: 'right' as const } } : {};
 
     if (project) {
       return [{
@@ -40,16 +43,19 @@ export class Sidebar {
             icon: 'pi pi-objects-column',
             routerLink: ['/projects', project.id],
             routerLinkActiveOptions: { exact: true },
+            ...tooltip('Dashboard'),
           },
           {
             label: 'Settings',
             icon: 'pi pi-cog',
             routerLink: ['/projects', project.id, 'config'],
+            ...tooltip('Settings'),
           },
           {
             label: 'Logs',
             icon: 'pi pi-list',
             routerLink: ['/projects', project.id, 'logs'],
+            ...tooltip('Logs'),
           },
         ],
       }];
@@ -62,11 +68,13 @@ export class Sidebar {
           icon: 'pi pi-folder',
           routerLink: ['/projects'],
           routerLinkActiveOptions: { exact: true },
+          ...tooltip('Projects'),
         },
         {
           label: 'New Project',
           icon: 'pi pi-plus',
           command: () => this.store.dispatch(ProjectsActions.createDialogOpened()),
+          ...tooltip('New Project'),
         },
       ],
     }];
