@@ -58,16 +58,16 @@ export class Sidebar {
             ...tooltip('Dashboard'),
           },
           {
-            label: 'Settings',
-            icon: 'pi pi-cog',
-            routerLink: ['/projects', project.id, 'config'],
-            ...tooltip('Settings'),
-          },
-          {
             label: 'Logs',
             icon: 'pi pi-list',
             routerLink: ['/projects', project.id, 'logs'],
             ...tooltip('Logs'),
+          },
+          {
+            label: 'Settings',
+            icon: 'pi pi-cog',
+            routerLink: ['/projects', project.id, 'config'],
+            ...tooltip('Settings'),
           },
           {
             label: 'All Projects',
