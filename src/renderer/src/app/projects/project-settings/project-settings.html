@@ -1,132 +1,167 @@
-<section class="p-6 max-w-3xl mx-auto">
-  <header class="mb-4">
-    <a routerLink="/projects" class="text-sm text-primary hover:underline"
-      >&larr; Projects</a
-    >
-  </header>
-
+<section class="max-w-4xl mx-auto p-6">
   @if (loading() && !current()) {
     <p class="text-sm text-muted-color">Loading…</p>
   }
   @if (error(); as e) {
-    <p class="text-sm text-red-600 mb-3">{{ e }}</p>
+    <p class="mb-3 text-sm text-red-600">{{ e }}</p>
   }
 
   @if (current(); as c) {
-    <div class="flex items-center justify-between mb-6">
-      <h1 class="text-2xl font-semibold">Project settings</h1>
-      <a pButton [routerLink]="['/projects', c.project.id, 'logs']">
-        View logs
-      </a>
-    </div>
-
-    <!-- Name -->
-    <section class="mb-6">
-      <label class="block text-sm font-medium mb-1">Name</label>
-      <input
-        type="text"
-        pInputText
-        [ngModel]="draftName()"
-        (ngModelChange)="draftName.set($event)"
-      />
-    </section>
-
-    <!-- Paths -->
-    <section class="mb-6">
-      <h2 class="text-lg font-medium mb-1">Paths</h2>
-      <p class="text-xs text-muted-color mb-2">
-        Directories to watch. If a path is inside a git repo, commits touching
-        it will also be attributed here.
-      </p>
-      <p-autocomplete
-        #pathsAutoComplete
-        [ngModel]="draftPaths()"
-        (ngModelChange)="draftPaths.set($event)"
-        [suggestions]="pathSuggestions()"
-        (completeMethod)="completePaths($event)"
-        (onInputKeydown)="onPathsInputKeydown($event, pathsAutoComplete)"
-        (onBlur)="onPathsBlur($event, pathsAutoComplete)"
-        multiple
-        fluid
-        placeholder="/absolute/path"
-        [typeahead]="true"
-        [addOnBlur]="false"
-      >
-        <ng-template #item let-path>
-          <span class="inline-flex items-center gap-2">
-            <i class="pi pi-folder"></i>
-            <span>{{ path }}</span>
-          </span>
-        </ng-template>
-      </p-autocomplete>
-    </section>
-
-    <!-- Browser profiles -->
-    <section class="mb-6">
-      <div class="flex items-center justify-between mb-1">
-        <h2 class="text-lg font-medium">Browser profiles</h2>
-        <p-button (onClick)="rescanBrowserProfiles()" label="Rescan"></p-button>
+    <!-- General -->
+    <section class="mb-10">
+      <h2 class="text-xl font-semibold">General</h2>
+      <hr class="my-3 border-surface" />
+      <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div>
+          <div class="font-medium">Name</div>
+          <p class="mt-1 text-xs text-muted-color">
+            The display name for this project.
+          </p>
+        </div>
+        <div>
+          <input
+            type="text"
+            pInputText
+            class="w-full"
+            [ngModel]="draftName()"
+            (ngModelChange)="draftName.set($event)"
+          />
+        </div>
       </div>
-      <p class="text-xs text-muted-color mb-2">
+    </section>
+
+    <!-- File Changes -->
+    <section class="mb-10">
+      <h2 class="text-xl font-semibold">File Changes</h2>
+      <hr class="my-3 border-surface" />
+      <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div>
+          <div class="font-medium">Paths</div>
+          <p class="mt-1 text-xs text-muted-color">
+            Directories to watch. If a path is inside a git repo, commits
+            touching it will also be attributed here.
+          </p>
+        </div>
+        <div>
+          <p-autocomplete
+            #pathsAutoComplete
+            [ngModel]="draftPaths()"
+            (ngModelChange)="draftPaths.set($event)"
+            [suggestions]="pathSuggestions()"
+            (completeMethod)="completePaths($event)"
+            (onInputKeydown)="onPathsInputKeydown($event, pathsAutoComplete)"
+            (onBlur)="onPathsBlur($event, pathsAutoComplete)"
+            multiple
+            fluid
+            placeholder="/absolute/path"
+            [typeahead]="true"
+            [addOnBlur]="false"
+          >
+            <ng-template #item let-path>
+              <span class="inline-flex items-center gap-2">
+                <i class="pi pi-folder"></i>
+                <span>{{ path }}</span>
+              </span>
+            </ng-template>
+          </p-autocomplete>
+        </div>
+      </div>
+    </section>
+
+    <!-- Browser History -->
+    <section class="mb-10">
+      <div class="flex items-center justify-between">
+        <h2 class="text-xl font-semibold">Browser History</h2>
+        <div>
+          <p-button
+            (onClick)="browserMenu.toggle($event)"
+            icon="pi pi-ellipsis-h"
+            [outlined]="true"
+            severity="secondary"
+            aria-label="Browser history options"
+          ></p-button>
+          <p-menu
+            #browserMenu
+            [model]="browserMenuItems"
+            [popup]="true"
+            appendTo="body"
+          ></p-menu>
+        </div>
+      </div>
+      <hr class="my-3 border-surface" />
+
+      <p class="mb-3 text-xs text-muted-color">
         Select which profiles to track for this project, and optionally add URL
         rules that decide which visits attribute here.
       </p>
-      <ul>
-        @for (bp of allBrowserProfiles(); track bp.id) {
-          <li class="py-2 border-b border-surface">
-            <label class="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                [checked]="isProfileSelected(bp.id)"
-                (change)="toggleProfile(bp.id)"
-              />
-              <span class="font-medium">{{ bp.name }}</span>
-              <code class="text-xs text-muted-color">{{ bp.path }}</code>
-            </label>
 
-            @if (isProfileSelected(bp.id)) {
-              <div class="ml-6 mt-2">
-                <div class="text-xs text-muted-color mb-1">URL rules</div>
-                @for (r of rulesFor(bp.id); track $index) {
-                  <div class="flex gap-2 items-center mb-1">
-                    <select
-                      [value]="r.match_type"
-                      (change)="
-                        setRuleMatchType(
-                          bp.id,
-                          $index,
-                          $any($event.target).value
-                        )
-                      "
-                      class="border border-surface rounded px-2 py-1 text-xs"
-                    >
-                      <option value="contains">contains</option>
-                      <option value="exact">exact</option>
-                      <option value="prefix">prefix</option>
-                      <option value="domain">domain</option>
-                      <option value="regex">regex</option>
-                    </select>
-                    <input
-                      type="text"
-                      pInputText
-                      [value]="r.pattern"
-                      (input)="
-                        setRulePattern(bp.id, $index, $any($event.target).value)
-                      "
-                      placeholder="pattern"
-                    />
-                    <p-button
-                      (onClick)="removeRule(bp.id, $index)"
-                      label="remove"
-                    ></p-button>
-                  </div>
-                }
-                <p-button
-                  (onClick)="addRule(bp.id)"
-                  label="Add rule"
-                ></p-button>
-              </div>
-            }
+      <ul class="flex flex-col gap-3">
+        @for (bp of allBrowserProfiles(); track bp.id) {
+          <li
+            class="grid grid-cols-[auto_1fr] items-start gap-3 rounded-md border border-surface bg-surface-900 p-4"
+          >
+            <p-checkbox
+              [binary]="true"
+              [ngModel]="isProfileSelected(bp.id)"
+              (ngModelChange)="toggleProfile(bp.id)"
+              [inputId]="'profile-' + bp.id"
+              [ariaLabel]="bp.name"
+            ></p-checkbox>
+            <div class="flex flex-col gap-2">
+              <label
+                [for]="'profile-' + bp.id"
+                class="inline-flex h-5 items-center font-medium"
+                >{{ bp.name }}</label
+              >
+
+              @if (isProfileSelected(bp.id)) {
+                <div>
+                  <div class="mb-1 text-xs text-muted-color">URL rules</div>
+                  @for (r of rulesFor(bp.id); track $index) {
+                    <div class="mb-1 flex items-center gap-2">
+                      <select
+                        [value]="r.match_type"
+                        (change)="
+                          setRuleMatchType(
+                            bp.id,
+                            $index,
+                            $any($event.target).value
+                          )
+                        "
+                        class="rounded border border-surface px-2 py-1 text-xs"
+                      >
+                        <option value="contains">contains</option>
+                        <option value="exact">exact</option>
+                        <option value="prefix">prefix</option>
+                        <option value="domain">domain</option>
+                        <option value="regex">regex</option>
+                      </select>
+                      <input
+                        type="text"
+                        pInputText
+                        [value]="r.pattern"
+                        (input)="
+                          setRulePattern(
+                            bp.id,
+                            $index,
+                            $any($event.target).value
+                          )
+                        "
+                        placeholder="pattern"
+                      />
+                      <p-button
+                        (onClick)="removeRule(bp.id, $index)"
+                        label="remove"
+                      ></p-button>
+                    </div>
+                  }
+                  <p-button
+                    (onClick)="addRule(bp.id)"
+                    label="Add rule"
+                  ></p-button>
+                </div>
+              }
+            </div>
           </li>
         }
         @if (allBrowserProfiles().length === 0) {

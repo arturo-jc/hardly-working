@@ -1,6 +1,5 @@
 import { Component, computed, effect, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { getRouterSelectors } from '@ngrx/router-store';
@@ -13,6 +12,9 @@ import type {
 } from '@shared/ipc';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
+import { MenuModule } from 'primeng/menu';
+import { CheckboxModule } from 'primeng/checkbox';
+import { MenuItem } from 'primeng/api';
 import {
   AutoComplete,
   AutoCompleteCompleteEvent,
@@ -32,9 +34,10 @@ type DraftProfile = {
   imports: [
     CommonModule,
     FormsModule,
-    RouterLink,
     ButtonModule,
     InputTextModule,
+    MenuModule,
+    CheckboxModule,
     AutoCompleteModule,
   ],
   templateUrl: './project-settings.html',
@@ -60,6 +63,14 @@ export class ProjectSettings implements OnInit {
   draftPaths = signal<string[]>([]);
   draftProfiles = signal<DraftProfile[]>([]);
   pathSuggestions = signal<string[]>([]);
+
+  browserMenuItems: MenuItem[] = [
+    {
+      label: 'Refresh',
+      icon: 'pi pi-sync',
+      command: () => this.rescanBrowserProfiles(),
+    },
+  ];
 
   constructor() {
     effect(() => {
