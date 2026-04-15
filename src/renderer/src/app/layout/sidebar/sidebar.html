@@ -10,29 +10,26 @@
     icon="pi pi-bars"
   ></p-button>
 
-  @if (activeProject(); as project) {
-    <p-select
-      class="mx-1 mt-2"
-      [class.menu-item-select]="collapsed()"
-      [options]="projects()"
-      [ngModel]="project.id"
-      (ngModelChange)="onProjectChange($event)"
-      [pt]="selectPt()"
-      optionLabel="name"
-      optionValue="id"
-      appendTo="body"
-      [pTooltip]="collapsed() ? project.name : null"
-      [tooltipOptions]="{ tooltipPosition: 'right', appendTo: 'body' }"
-    >
-      <ng-template #selectedItem let-selectedOption>
-        @if (!collapsed()) {
-          {{ selectedOption.name }}
-        } @else {
-          {{ selectedOption.name[0] }}
-        }
-      </ng-template>
-    </p-select>
-  }
+  <p-treeSelect
+    class="mx-1 mt-2"
+    [class.menu-item-select]="collapsed()"
+    [options]="treeOptions()"
+    [metaKeySelection]="true"
+    [ngModel]="selectedNode()"
+    (onNodeSelect)="onNodeSelect($event.node)"
+    [pt]="selectPt()"
+    appendTo="body"
+    [pTooltip]="collapsed() ? (selectedNode()?.label ?? 'Projects') : null"
+    [tooltipOptions]="{ tooltipPosition: 'right', appendTo: 'body' }"
+  >
+    <ng-template #value let-node>
+      @if (!collapsed()) {
+        {{ node?.label ?? 'Projects' }}
+      } @else {
+        {{ (node?.label ?? 'Projects')[0] }}
+      }
+    </ng-template>
+  </p-treeSelect>
 
   <p-menu [model]="menuItems()" [pt]="menuPt()" />
 </aside>

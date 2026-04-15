@@ -1,18 +1,19 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { MenuItem } from 'primeng/api';
+import { MenuItem, TreeNode } from 'primeng/api';
 import { Store } from '@ngrx/store';
 import { Menu, MenuModule, MenuPassThrough } from 'primeng/menu';
 import { ButtonModule } from 'primeng/button';
-import { Select, SelectModule, SelectPassThrough } from 'primeng/select';
+import { TreeSelect, TreeSelectModule, TreeSelectPassThrough } from 'primeng/treeselect';
 import { getRouterSelectors } from '@ngrx/router-store';
 
 import { ProjectsActions } from '../../projects/projects.actions';
 import { projectsFeature } from '../../projects/projects.reducer';
 import { Tooltip } from 'primeng/tooltip';
+import { icon } from '@primeuix/themes/aura/avatar';
 
-const { selectRouteParam } = getRouterSelectors();
+const { selectRouteParam, selectUrl } = getRouterSelectors();
 
 @Component({
   selector: 'app-sidebar',
@@ -20,7 +21,7 @@ const { selectRouteParam } = getRouterSelectors();
     FormsModule,
     MenuModule,
     ButtonModule,
-    SelectModule,
+    TreeSelectModule,
     Tooltip,
   ],
   templateUrl: './sidebar.html',
@@ -31,12 +32,35 @@ export class Sidebar {
   private router = inject(Router);
   projects = this.store.selectSignal(projectsFeature.selectList);
   private projectIdParam = this.store.selectSignal(selectRouteParam('projectId'));
+  private currentUrl = this.store.selectSignal(selectUrl);
 
   activeProject = computed(() => {
     const idStr = this.projectIdParam();
     if (!idStr) return null;
     const id = Number(idStr);
     return this.projects().find((p) => p.id === id) ?? null;
+  });
+
+  treeOptions = computed<TreeNode[]>(() => [{
+    key: 'root',
+    label: 'Projects',
+    icon: 'pi pi-folder',
+    expanded: true,
+    children: this.projects().map((p) => ({
+      key: String(p.id),
+      label: p.name,
+      icon: 'pi pi-file',
+      data: p,
+    })),
+  }]);
+
+  selectedNode = computed<TreeNode | null>(() => {
+    const url = this.currentUrl() ?? '';
+    if (!url.startsWith('/projects')) return null;
+    const root = this.treeOptions()[0];
+    const idStr = this.projectIdParam();
+    if (!idStr) return root;
+    return root.children?.find((n) => n.key === idStr) ?? root;
   });
 
   collapsed = signal(false);
@@ -69,26 +93,12 @@ export class Sidebar {
             routerLink: ['/projects', project.id, 'config'],
             ...tooltip('Settings'),
           },
-          {
-            label: 'All Projects',
-            icon: 'pi pi-arrow-up',
-            routerLink: ['/projects'],
-            routerLinkActiveOptions: { exact: true },
-            ...tooltip('Projects'),
-          },
         ],
       }];
     }
 
     return [{
       items: [
-        {
-          label: 'Projects',
-          icon: 'pi pi-folder',
-          routerLink: ['/projects'],
-          routerLinkActiveOptions: { exact: true },
-          ...tooltip('Projects'),
-        },
         {
           label: 'New Project',
           icon: 'pi pi-plus',
@@ -99,13 +109,22 @@ export class Sidebar {
     }];
   });
 
-  onProjectChange(projectId: number) {
+  onNodeSelect(node: TreeNode) {
+    if (!node) return;
+    if (node.key === 'root') {
+      this.router.navigateByUrl('/projects');
+      return;
+    }
+    const projectId = Number(node.key);
     const currentId = this.activeProject()?.id;
-    if (!currentId) return;
-    const url = this.router.url;
-    const prefix = `/projects/${currentId}`;
-    const suffix = url.startsWith(prefix) ? url.slice(prefix.length) : '';
-    this.router.navigateByUrl(`/projects/${projectId}${suffix}`);
+    if (currentId) {
+      const url = this.router.url;
+      const prefix = `/projects/${currentId}`;
+      const suffix = url.startsWith(prefix) ? url.slice(prefix.length) : '';
+      this.router.navigateByUrl(`/projects/${projectId}${suffix}`);
+    } else {
+      this.router.navigateByUrl(`/projects/${projectId}`);
+    }
   }
 
   toggle() {
@@ -130,7 +149,7 @@ export class Sidebar {
     };
   });
 
-  selectPt = computed<SelectPassThrough<Select>>(() => {
+  selectPt = computed<TreeSelectPassThrough<TreeSelect>>(() => {
     const collapsed = this.collapsed();
     const rootStyle: Record<string, string> = {
       background: 'var(--p-surface-900)',
@@ -142,7 +161,7 @@ export class Sidebar {
     return {
       root: { style: rootStyle },
       ...(collapsed ? { dropdown: { style: { display: 'none' } } } : {}),
-      ...(collapsed ? { label: { style: { color: 'var(--p-menu-item-icon-color)'} } } : {})
+      ...(collapsed ? { label: { style: { color: 'var(--p-menu-item-icon-color)' } } } : {}),
     };
   });
 
