@@ -9,6 +9,8 @@ const api: ElectronApi = {
     get: (id) => ipcRenderer.invoke(IPC.PROJECTS_GET, id),
     update: (id, patch) => ipcRenderer.invoke(IPC.PROJECTS_UPDATE, id, patch),
     delete: (id) => ipcRenderer.invoke(IPC.PROJECTS_DELETE, id),
+    suggestPaths: (query) =>
+      ipcRenderer.invoke(IPC.PROJECTS_SUGGEST_PATHS, query),
   },
   browserProfiles: {
     list: () => ipcRenderer.invoke(IPC.BROWSER_PROFILES_LIST),

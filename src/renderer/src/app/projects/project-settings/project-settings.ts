@@ -13,7 +13,11 @@ import type {
 } from '@shared/ipc';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
-import { AutoCompleteModule } from 'primeng/autocomplete';
+import {
+  AutoComplete,
+  AutoCompleteCompleteEvent,
+  AutoCompleteModule,
+} from 'primeng/autocomplete';
 
 const { selectRouteParam } = getRouterSelectors();
 
@@ -37,6 +41,7 @@ type DraftProfile = {
 })
 export class ProjectSettings implements OnInit {
   private store = inject(Store);
+  private pathAutocompleteRequestId = 0;
 
   private projectIdParam = this.store.selectSignal(selectRouteParam('projectId'));
   private detailsMap = this.store.selectSignal(projectsFeature.selectDetails);
@@ -85,8 +90,39 @@ export class ProjectSettings implements OnInit {
     this.store.dispatch(ProjectsActions.discoverBrowserProfilesTriggered());
   }
 
-  completePaths(_event: { query: string }) {
-    this.pathSuggestions.set([]);
+  async completePaths(event: AutoCompleteCompleteEvent) {
+    const requestId = ++this.pathAutocompleteRequestId;
+    const query = event.query ?? '';
+
+    if (!query) {
+      this.pathSuggestions.set([]);
+      return;
+    }
+
+    try {
+      const { paths } = await window.api.projects.suggestPaths(query);
+      if (requestId !== this.pathAutocompleteRequestId) return;
+      this.pathSuggestions.set(paths);
+    } catch {
+      if (requestId !== this.pathAutocompleteRequestId) return;
+      this.pathSuggestions.set([]);
+    }
+  }
+
+  onPathsInputKeydown(event: KeyboardEvent, autoComplete: AutoComplete) {
+    if (event.key !== 'Tab') return;
+
+    const firstSuggestion = this.pathSuggestions()[0];
+    if (!firstSuggestion) return;
+
+    event.preventDefault();
+    autoComplete.focusedOptionIndex.set(-1);
+
+    const input = event.target as HTMLInputElement | null;
+    if (!input) return;
+
+    input.value = firstSuggestion;
+    input.setSelectionRange(firstSuggestion.length, firstSuggestion.length);
   }
 
   isProfileSelected(browserProfileId: number): boolean {

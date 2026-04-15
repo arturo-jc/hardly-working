@@ -1,4 +1,6 @@
 import { ipcMain } from 'electron';
+import { readdir } from 'node:fs/promises';
+import { basename, dirname, isAbsolute, join } from 'node:path';
 
 import {
   db,
@@ -23,6 +25,25 @@ function getProject(projectId: number): ProjectRow | undefined {
   return db
     .prepare<[number], ProjectRow>(`SELECT * FROM projects WHERE id = ?`)
     .get(projectId);
+}
+
+function parsePathSuggestionQuery(
+  query: string,
+): { parentDir: string; partialSegment: string } | null {
+  if (!query || !isAbsolute(query)) return null;
+
+  if (query.endsWith('/')) {
+    const trimmed = query.replace(/\/+$/, '');
+    return {
+      parentDir: trimmed === '' ? '/' : trimmed,
+      partialSegment: '',
+    };
+  }
+
+  return {
+    parentDir: dirname(query),
+    partialSegment: basename(query),
+  };
 }
 
 function getProjectDetails(projectId: number) {
@@ -145,6 +166,23 @@ ipcMain.handle(IPC.PROJECTS_DELETE, async (_event, projectId: number) => {
   await restartGitWatcher();
   await restartBrowserWatcher();
   return { deleted: result.changes };
+});
+
+ipcMain.handle(IPC.PROJECTS_SUGGEST_PATHS, async (_event, query: string) => {
+  const parsed = parsePathSuggestionQuery(query);
+  if (!parsed) return { paths: [] };
+
+  try {
+    const entries = await readdir(parsed.parentDir, { withFileTypes: true });
+    const paths = entries
+      .filter((entry) => entry.isDirectory())
+      .filter((entry) => entry.name.startsWith(parsed.partialSegment))
+      .map((entry) => join(parsed.parentDir, entry.name))
+      .sort((a, b) => a.localeCompare(b));
+    return { paths };
+  } catch {
+    return { paths: [] };
+  }
 });
 
 // ── browser profiles ─────────────────────────────────────────────────

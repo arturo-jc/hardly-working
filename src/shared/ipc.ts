@@ -103,6 +103,9 @@ export type UpdateProjectPatch = {
   paths?: string[];
   browserProfiles?: ProjectBrowserProfileInput[];
 };
+export type ProjectPathSuggestionsResponse = {
+  paths: string[];
+};
 
 // ── IPC channel names ───────────────────────────────────────────────────
 
@@ -112,6 +115,7 @@ export const IPC = {
   PROJECTS_GET: 'projects:get',
   PROJECTS_UPDATE: 'projects:update',
   PROJECTS_DELETE: 'projects:delete',
+  PROJECTS_SUGGEST_PATHS: 'projects:suggest-paths',
 
   BROWSER_PROFILES_LIST: 'browser-profiles:list',
   BROWSER_PROFILES_DISCOVER: 'browser-profiles:discover',
@@ -129,6 +133,7 @@ export type ElectronApi = {
     get(projectId: number): Promise<ProjectDetails>;
     update(projectId: number, patch: UpdateProjectPatch): Promise<ProjectDetails>;
     delete(projectId: number): Promise<{ deleted: number }>;
+    suggestPaths(query: string): Promise<ProjectPathSuggestionsResponse>;
   };
   browserProfiles: {
     list(): Promise<{ browser_profiles: BrowserProfile[] }>;
