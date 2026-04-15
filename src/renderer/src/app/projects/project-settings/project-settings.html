@@ -38,27 +38,19 @@
         Directories to watch. If a path is inside a git repo, commits touching
         it will also be attributed here.
       </p>
-      <ul class="mb-2">
-        @for (p of draftPaths(); track p) {
-          <li class="flex items-center justify-between py-1 text-sm">
-            <code>{{ p }}</code>
-            <p-button (onClick)="removePath(p)" label="remove"></p-button>
-          </li>
-        }
-        @if (draftPaths().length === 0) {
-          <li class="py-1 text-sm text-muted-color">No paths.</li>
-        }
-      </ul>
-      <div class="flex gap-2">
-        <input
-          type="text"
-          pInputText
-          [ngModel]="pathInput()"
-          (ngModelChange)="pathInput.set($event)"
-          placeholder="/absolute/path"
-        />
-        <p-button (onClick)="addPath()" label="Add path"></p-button>
-      </div>
+      <p-autocomplete
+        [ngModel]="draftPaths()"
+        (ngModelChange)="draftPaths.set($event)"
+        [suggestions]="pathSuggestions()"
+        (completeMethod)="completePaths($event)"
+        multiple
+        fluid
+        placeholder="/absolute/path"
+        [typeahead]="false"
+        [addOnTab]="true"
+        [addOnBlur]="true"
+      />
+
     </section>
 
     <!-- Browser profiles -->

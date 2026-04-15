@@ -13,6 +13,7 @@ import type {
 } from '@shared/ipc';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
+import { AutoCompleteModule } from 'primeng/autocomplete';
 
 const { selectRouteParam } = getRouterSelectors();
 
@@ -30,6 +31,7 @@ type DraftProfile = {
     RouterLink,
     ButtonModule,
     InputTextModule,
+    AutoCompleteModule,
   ],
   templateUrl: './project-settings.html',
 })
@@ -52,7 +54,7 @@ export class ProjectSettings implements OnInit {
   draftName = signal('');
   draftPaths = signal<string[]>([]);
   draftProfiles = signal<DraftProfile[]>([]);
-  pathInput = signal('');
+  pathSuggestions = signal<string[]>([]);
 
   constructor() {
     effect(() => {
@@ -83,19 +85,8 @@ export class ProjectSettings implements OnInit {
     this.store.dispatch(ProjectsActions.discoverBrowserProfilesTriggered());
   }
 
-  addPath() {
-    const p = this.pathInput().trim();
-    if (!p) return;
-    if (this.draftPaths().includes(p)) {
-      this.pathInput.set('');
-      return;
-    }
-    this.draftPaths.update((list) => [...list, p]);
-    this.pathInput.set('');
-  }
-
-  removePath(path: string) {
-    this.draftPaths.update((list) => list.filter((p) => p !== path));
+  completePaths(_event: { query: string }) {
+    this.pathSuggestions.set([]);
   }
 
   isProfileSelected(browserProfileId: number): boolean {
