@@ -110,6 +110,27 @@ export class ProjectSettings implements OnInit {
   }
 
   onPathsInputKeydown(event: KeyboardEvent, autoComplete: AutoComplete) {
+    if (event.key === 'Enter' || event.key === 'NumpadEnter') {
+      if (autoComplete.focusedOptionIndex() !== -1) {
+        return;
+      }
+
+      const input = event.target as HTMLInputElement | null;
+      const inputValue = input?.value?.trim() ?? '';
+      if (!inputValue) return;
+
+      event.preventDefault();
+      if (!this.draftPaths().includes(inputValue)) {
+        this.draftPaths.update((paths) => [...paths, inputValue]);
+      }
+      if (input) {
+        input.value = '';
+      }
+      this.pathSuggestions.set([]);
+      autoComplete.hide();
+      return;
+    }
+
     if (event.key !== 'Tab') return;
 
     const firstSuggestion = this.pathSuggestions()[0];
@@ -123,6 +144,23 @@ export class ProjectSettings implements OnInit {
 
     input.value = firstSuggestion;
     input.setSelectionRange(firstSuggestion.length, firstSuggestion.length);
+  }
+
+  onPathsBlur(_event: Event, autoComplete: AutoComplete) {
+    const multiInput = autoComplete.multiInputEl?.nativeElement as HTMLInputElement | undefined;
+    const singleInput = autoComplete.inputEL?.nativeElement as HTMLInputElement | undefined;
+    const input = multiInput ?? singleInput;
+    const inputValue = input?.value?.trim() ?? '';
+
+    if (!inputValue) return;
+
+    if (!this.draftPaths().includes(inputValue)) {
+      this.draftPaths.update((paths) => [...paths, inputValue]);
+    }
+    if (input) {
+      input.value = '';
+    }
+    this.pathSuggestions.set([]);
   }
 
   isProfileSelected(browserProfileId: number): boolean {

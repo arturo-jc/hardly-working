@@ -45,13 +45,20 @@
         [suggestions]="pathSuggestions()"
         (completeMethod)="completePaths($event)"
         (onInputKeydown)="onPathsInputKeydown($event, pathsAutoComplete)"
+        (onBlur)="onPathsBlur($event, pathsAutoComplete)"
         multiple
         fluid
         placeholder="/absolute/path"
         [typeahead]="true"
-        [addOnBlur]="true"
-        [autoHighlight]="true"
-      />
+        [addOnBlur]="false"
+      >
+        <ng-template #item let-path>
+          <span class="inline-flex items-center gap-2">
+            <i class="pi pi-folder"></i>
+            <span>{{ path }}</span>
+          </span>
+        </ng-template>
+      </p-autocomplete>
     </section>
 
     <!-- Browser profiles -->
