@@ -71,6 +71,23 @@ export const projectsFeature = createFeature({
       errorMap: { ...s.errorMap, [projectId]: error },
     })),
 
+    // ── Update project ──
+    on(ProjectsActions.updateProjectTriggered, (s, { projectId }) => ({
+      ...s,
+      loadingMap: { ...s.loadingMap, [projectId]: true },
+      errorMap: { ...s.errorMap, [projectId]: null },
+    })),
+    on(ProjectsActions.updateProjectSuccess, (s, { details }) => ({
+      ...s,
+      loadingMap: { ...s.loadingMap, [details.project.id]: false },
+      details: { ...s.details, [details.project.id]: details },
+    })),
+    on(ProjectsActions.updateProjectFailure, (s, { projectId, error }) => ({
+      ...s,
+      loadingMap: { ...s.loadingMap, [projectId]: false },
+      errorMap: { ...s.errorMap, [projectId]: error },
+    })),
+
     // ── Delete project ──
     on(ProjectsActions.deleteProjectTriggered, (s) => ({ ...s, loading: true, error: null })),
     on(ProjectsActions.deleteProjectSuccess, (s, { projectId }) => {
@@ -84,54 +101,6 @@ export const projectsFeature = createFeature({
     }),
     on(ProjectsActions.deleteProjectFailure, (s, { error }) => ({ ...s, loading: false, error })),
 
-    // ── Directories ──
-    on(ProjectsActions.addDirectorySuccess, (s, { projectId, directory }) => {
-      const current = s.details[projectId];
-      if (!current) return s;
-      if (current.directories.some((d) => d.id === directory.id)) return s;
-      return {
-        ...s,
-        details: { ...s.details, [projectId]: { ...current, directories: [...current.directories, directory] } },
-      };
-    }),
-    on(ProjectsActions.addDirectoryFailure, (s, { error }) => ({ ...s, error })),
-    on(ProjectsActions.removeDirectorySuccess, (s, { projectId, directoryId }) => {
-      const current = s.details[projectId];
-      if (!current) return s;
-      return {
-        ...s,
-        details: {
-          ...s.details,
-          [projectId]: {
-            ...current,
-            directories: current.directories.filter((d) => d.id !== directoryId),
-          },
-        },
-      };
-    }),
-    on(ProjectsActions.removeDirectoryFailure, (s, { error }) => ({ ...s, error })),
-
-    // ── Repos ──
-    on(ProjectsActions.addRepoSuccess, (s, { projectId, repo }) => {
-      const current = s.details[projectId];
-      if (!current) return s;
-      if (current.repos.some((r) => r.id === repo.id)) return s;
-      return { ...s, details: { ...s.details, [projectId]: { ...current, repos: [...current.repos, repo] } } };
-    }),
-    on(ProjectsActions.addRepoFailure, (s, { error }) => ({ ...s, error })),
-    on(ProjectsActions.removeRepoSuccess, (s, { projectId, repoId }) => {
-      const current = s.details[projectId];
-      if (!current) return s;
-      return {
-        ...s,
-        details: {
-          ...s.details,
-          [projectId]: { ...current, repos: current.repos.filter((r) => r.id !== repoId) },
-        },
-      };
-    }),
-    on(ProjectsActions.removeRepoFailure, (s, { error }) => ({ ...s, error })),
-
     // ── Browser profiles (discovered) ──
     on(ProjectsActions.fetchBrowserProfilesSuccess, (s, { browser_profiles }) => ({
       ...s,
@@ -143,52 +112,6 @@ export const projectsFeature = createFeature({
       browserProfiles: browser_profiles,
     })),
     on(ProjectsActions.discoverBrowserProfilesFailure, (s, { error }) => ({ ...s, error })),
-
-    // ── URL rules ──
-    on(
-      ProjectsActions.addUrlRuleSuccess,
-      (s, { projectId, projectBrowserProfileId, url_rule }) => {
-        const current = s.details[projectId];
-        if (!current) return s;
-        return {
-          ...s,
-          details: {
-            ...s.details,
-            [projectId]: {
-              ...current,
-              browser_profiles: current.browser_profiles.map((p) =>
-                p.id === projectBrowserProfileId
-                  ? { ...p, url_rules: [...p.url_rules, url_rule] }
-                  : p,
-              ),
-            },
-          },
-        };
-      },
-    ),
-    on(ProjectsActions.addUrlRuleFailure, (s, { error }) => ({ ...s, error })),
-    on(
-      ProjectsActions.removeUrlRuleSuccess,
-      (s, { projectId, projectBrowserProfileId, urlRuleId }) => {
-        const current = s.details[projectId];
-        if (!current) return s;
-        return {
-          ...s,
-          details: {
-            ...s.details,
-            [projectId]: {
-              ...current,
-              browser_profiles: current.browser_profiles.map((p) =>
-                p.id === projectBrowserProfileId
-                  ? { ...p, url_rules: p.url_rules.filter((r) => r.id !== urlRuleId) }
-                  : p,
-              ),
-            },
-          },
-        };
-      },
-    ),
-    on(ProjectsActions.removeUrlRuleFailure, (s, { error }) => ({ ...s, error })),
 
     // ── Logs ──
     on(ProjectsActions.fetchProjectLogsTriggered, (s, { filters }) => ({

@@ -1,6 +1,4 @@
 import { ipcMain } from 'electron';
-import { existsSync, statSync } from 'node:fs';
-import { join } from 'node:path';
 
 import {
   db,
@@ -16,25 +14,10 @@ import { discoverBrowserProfiles } from '../services/browser-profile-discovery.s
 import { restartBrowserWatcher } from '../services/browser-watcher.service';
 import { restartFileWatcher } from '../services/file-watcher.service';
 import { restartGitWatcher } from '../services/git-watcher.service';
-
-const URL_MATCH_TYPES = ['exact', 'prefix', 'contains', 'regex', 'domain'] as const;
-
-function isValidDirectory(path: string): boolean {
-  try {
-    return statSync(path).isDirectory();
-  } catch {
-    return false;
-  }
-}
-
-function isValidRepo(path: string): boolean {
-  if (!isValidDirectory(path)) return false;
-  return existsSync(join(path, '.git'));
-}
-
-function bumpProjectUpdated(projectId: number): void {
-  db.prepare(`UPDATE projects SET last_updated_at = datetime('now') WHERE id = ?`).run(projectId);
-}
+import {
+  updateProject,
+  type UpdateProjectPatch,
+} from '../services/project-update.service';
 
 function getProject(projectId: number): ProjectRow | undefined {
   return db
@@ -117,9 +100,7 @@ function getProjectDetails(projectId: number) {
   return { project, directories, repos, browser_profiles };
 }
 
-// ── Register handlers ───────────────────────────────────────────────────
-
-// ── projects ──
+// ── projects ──────────────────────────────────────────────────────────
 
 ipcMain.handle(IPC.PROJECTS_LIST, () => {
   const projects = db
@@ -142,6 +123,21 @@ ipcMain.handle(IPC.PROJECTS_GET, (_event, projectId: number) => {
   return details;
 });
 
+ipcMain.handle(
+  IPC.PROJECTS_UPDATE,
+  async (_event, projectId: number, patch: UpdateProjectPatch) => {
+    const result = updateProject(projectId, patch);
+
+    if (result.directoriesChanged) await restartFileWatcher();
+    if (result.reposChanged) await restartGitWatcher();
+    if (result.browserProfilesChanged) await restartBrowserWatcher();
+
+    const details = getProjectDetails(projectId);
+    if (!details) throw new Error('project not found');
+    return details;
+  },
+);
+
 ipcMain.handle(IPC.PROJECTS_DELETE, async (_event, projectId: number) => {
   const result = db.prepare(`DELETE FROM projects WHERE id = ?`).run(projectId);
   if (result.changes === 0) throw new Error('project not found');
@@ -151,82 +147,7 @@ ipcMain.handle(IPC.PROJECTS_DELETE, async (_event, projectId: number) => {
   return { deleted: result.changes };
 });
 
-// ── directories ──
-
-ipcMain.handle(IPC.DIRECTORIES_ADD, async (_event, projectId: number, path: string) => {
-  const trimmed = path?.trim();
-  if (!trimmed) throw new Error('path is required');
-  if (!getProject(projectId)) throw new Error('project not found');
-  if (!isValidDirectory(trimmed)) {
-    throw new Error('path is not a directory or does not exist');
-  }
-
-  const directory = db.transaction((p: string): DirectoryRow => {
-    db.prepare(`INSERT OR IGNORE INTO directories (path) VALUES (?)`).run(p);
-    const dir = db
-      .prepare<[string], DirectoryRow>(`SELECT * FROM directories WHERE path = ?`)
-      .get(p)!;
-    db.prepare(
-      `INSERT OR IGNORE INTO project_directories (project_id, directory_id) VALUES (?, ?)`,
-    ).run(projectId, dir.id);
-    return dir;
-  })(trimmed);
-
-  bumpProjectUpdated(projectId);
-  await restartFileWatcher();
-  return { directory };
-});
-
-ipcMain.handle(
-  IPC.DIRECTORIES_REMOVE,
-  async (_event, projectId: number, directoryId: number) => {
-    const del = db
-      .prepare(`DELETE FROM project_directories WHERE project_id = ? AND directory_id = ?`)
-      .run(projectId, directoryId);
-
-    if (del.changes === 0) throw new Error('project_directory not found');
-    bumpProjectUpdated(projectId);
-    await restartFileWatcher();
-    return { deleted: del.changes };
-  },
-);
-
-// ── repos ──
-
-ipcMain.handle(IPC.REPOS_ADD, async (_event, projectId: number, path: string) => {
-  const trimmed = path?.trim();
-  if (!trimmed) throw new Error('path is required');
-  if (!getProject(projectId)) throw new Error('project not found');
-  if (!isValidRepo(trimmed)) {
-    throw new Error('path is not a git repository (no .git directory found)');
-  }
-
-  const repo = db.transaction((p: string): RepoRow => {
-    db.prepare(`INSERT OR IGNORE INTO repos (path) VALUES (?)`).run(p);
-    const r = db.prepare<[string], RepoRow>(`SELECT * FROM repos WHERE path = ?`).get(p)!;
-    db.prepare(
-      `INSERT OR IGNORE INTO project_repos (project_id, repo_id) VALUES (?, ?)`,
-    ).run(projectId, r.id);
-    return r;
-  })(trimmed);
-
-  bumpProjectUpdated(projectId);
-  await restartGitWatcher();
-  return { repo };
-});
-
-ipcMain.handle(IPC.REPOS_REMOVE, async (_event, projectId: number, repoId: number) => {
-  const del = db
-    .prepare(`DELETE FROM project_repos WHERE project_id = ? AND repo_id = ?`)
-    .run(projectId, repoId);
-
-  if (del.changes === 0) throw new Error('project_repo not found');
-  bumpProjectUpdated(projectId);
-  await restartGitWatcher();
-  return { deleted: del.changes };
-});
-
-// ── browser profiles ──
+// ── browser profiles ─────────────────────────────────────────────────
 
 function listBrowserProfiles(): BrowserProfileRow[] {
   return db
@@ -243,60 +164,7 @@ ipcMain.handle(IPC.BROWSER_PROFILES_DISCOVER, () => {
   return { browser_profiles: listBrowserProfiles() };
 });
 
-// ── url rules ──
-
-ipcMain.handle(
-  IPC.URL_RULES_ADD,
-  (
-    _event,
-    projectId: number,
-    pbpId: number,
-    pattern: string,
-    matchType: string,
-  ) => {
-    const trimmedPattern = pattern?.trim();
-    if (!trimmedPattern) throw new Error('pattern is required');
-    if (!matchType || !(URL_MATCH_TYPES as readonly string[]).includes(matchType)) {
-      throw new Error(`match_type must be one of: ${URL_MATCH_TYPES.join(', ')}`);
-    }
-
-    const owns = db
-      .prepare<[number, number], { c: number }>(
-        `SELECT COUNT(*) AS c FROM project_browser_profiles WHERE id = ? AND project_id = ?`,
-      )
-      .get(pbpId, projectId)!;
-    if (owns.c === 0) throw new Error('project_browser_profile not found');
-
-    const result = db
-      .prepare(
-        `INSERT INTO url_rules (project_browser_profile_id, pattern, match_type) VALUES (?, ?, ?)`,
-      )
-      .run(pbpId, trimmedPattern, matchType);
-    const rule = db
-      .prepare<[number], UrlRuleRow>(`SELECT * FROM url_rules WHERE id = ?`)
-      .get(Number(result.lastInsertRowid))!;
-    bumpProjectUpdated(projectId);
-    return { url_rule: rule };
-  },
-);
-
-ipcMain.handle(IPC.URL_RULES_REMOVE, (_event, projectId: number, urlRuleId: number) => {
-  const owns = db
-    .prepare<[number, number], { c: number }>(
-      `SELECT COUNT(*) AS c
-         FROM url_rules ur
-         JOIN project_browser_profiles pbp ON pbp.id = ur.project_browser_profile_id
-        WHERE ur.id = ? AND pbp.project_id = ?`,
-    )
-    .get(urlRuleId, projectId)!;
-  if (owns.c === 0) throw new Error('url_rule not found');
-
-  const del = db.prepare(`DELETE FROM url_rules WHERE id = ?`).run(urlRuleId);
-  bumpProjectUpdated(projectId);
-  return { deleted: del.changes };
-});
-
-// ── logs ──
+// ── logs ─────────────────────────────────────────────────────────────
 
 type UnifiedRow = {
   id: number;

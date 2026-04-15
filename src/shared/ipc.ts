@@ -91,25 +91,30 @@ export type LogFilters = {
   pageSize?: number;
 };
 
+// ── Update payload ──────────────────────────────────────────────────────
+
+export type UrlRuleInput = { pattern: string; match_type: UrlMatchType };
+export type ProjectBrowserProfileInput = {
+  browserProfileId: number;
+  rules: UrlRuleInput[];
+};
+export type UpdateProjectPatch = {
+  name?: string;
+  paths?: string[];
+  browserProfiles?: ProjectBrowserProfileInput[];
+};
+
 // ── IPC channel names ───────────────────────────────────────────────────
 
 export const IPC = {
   PROJECTS_LIST: 'projects:list',
   PROJECTS_CREATE: 'projects:create',
   PROJECTS_GET: 'projects:get',
+  PROJECTS_UPDATE: 'projects:update',
   PROJECTS_DELETE: 'projects:delete',
-
-  DIRECTORIES_ADD: 'directories:add',
-  DIRECTORIES_REMOVE: 'directories:remove',
-
-  REPOS_ADD: 'repos:add',
-  REPOS_REMOVE: 'repos:remove',
 
   BROWSER_PROFILES_LIST: 'browser-profiles:list',
   BROWSER_PROFILES_DISCOVER: 'browser-profiles:discover',
-
-  URL_RULES_ADD: 'url-rules:add',
-  URL_RULES_REMOVE: 'url-rules:remove',
 
   LOGS_QUERY: 'logs:query',
   LOGS_DELETE_ATTRIBUTION: 'logs:delete-attribution',
@@ -122,28 +127,12 @@ export type ElectronApi = {
     list(): Promise<{ projects: Project[] }>;
     create(name: string): Promise<{ project: Project }>;
     get(projectId: number): Promise<ProjectDetails>;
+    update(projectId: number, patch: UpdateProjectPatch): Promise<ProjectDetails>;
     delete(projectId: number): Promise<{ deleted: number }>;
-  };
-  directories: {
-    add(projectId: number, path: string): Promise<{ directory: Directory }>;
-    remove(projectId: number, directoryId: number): Promise<{ deleted: number }>;
-  };
-  repos: {
-    add(projectId: number, path: string): Promise<{ repo: Repo }>;
-    remove(projectId: number, repoId: number): Promise<{ deleted: number }>;
   };
   browserProfiles: {
     list(): Promise<{ browser_profiles: BrowserProfile[] }>;
     discover(): Promise<{ browser_profiles: BrowserProfile[] }>;
-  };
-  urlRules: {
-    add(
-      projectId: number,
-      projectBrowserProfileId: number,
-      pattern: string,
-      matchType: UrlMatchType,
-    ): Promise<{ url_rule: UrlRule }>;
-    remove(projectId: number, urlRuleId: number): Promise<{ deleted: number }>;
   };
   logs: {
     query(projectId: number, filters: LogFilters): Promise<LogsResponse>;

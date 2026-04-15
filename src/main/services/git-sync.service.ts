@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import { join } from 'node:path';
 import { promisify } from 'node:util';
 
 import { db } from '../db';
@@ -24,11 +25,22 @@ const insertCommit = db.prepare(
    VALUES (?, ?, ?, ?, ?, '{}')`,
 );
 
+// Attribute a commit to every project that (a) links this repo AND
+// (b) has at least one linked directory that contains one of the
+// commit's touched file paths. Directories filter commit attribution.
 const insertCommitAttribution = db.prepare(
   `INSERT OR IGNORE INTO project_commits (project_id, commit_id)
-   SELECT pr.project_id, ?
+   SELECT DISTINCT pr.project_id, ?
      FROM project_repos pr
-    WHERE pr.repo_id = ?`,
+    WHERE pr.repo_id = ?
+      AND EXISTS (
+        SELECT 1
+          FROM project_directories pd
+          JOIN directories d ON d.id = pd.directory_id,
+               json_each(?) tf
+         WHERE pd.project_id = pr.project_id
+           AND (tf.value = d.path OR tf.value LIKE d.path || '/%')
+      )`,
 );
 
 async function gitExec(repoPath: string, args: string[]): Promise<string> {
@@ -77,6 +89,33 @@ function parseLog(stdout: string): ParsedCommit[] {
   return out;
 }
 
+function parseNameOnly(stdout: string): Map<string, string[]> {
+  // Output chunks: each starts with a hash line, followed by zero or more
+  // file paths, separated from the next by a blank line.
+  const out = new Map<string, string[]>();
+  const lines = stdout.split('\n');
+  let current: { hash: string; files: string[] } | null = null;
+  const hashRe = /^[0-9a-f]{40}$/;
+  for (const raw of lines) {
+    const line = raw.trimEnd();
+    if (line === '') {
+      if (current) {
+        out.set(current.hash, current.files);
+        current = null;
+      }
+      continue;
+    }
+    if (hashRe.test(line)) {
+      if (current) out.set(current.hash, current.files);
+      current = { hash: line, files: [] };
+    } else if (current) {
+      current.files.push(line);
+    }
+  }
+  if (current) out.set(current.hash, current.files);
+  return out;
+}
+
 export async function syncRepo(repoId: number): Promise<{ imported: number }> {
   const repo = selectRepo.get(repoId);
   if (!repo) return { imported: 0 };
@@ -94,14 +133,19 @@ export async function syncRepo(repoId: number): Promise<{ imported: number }> {
   const range = useCursor ? `${repo.sync_cursor}..HEAD` : 'HEAD';
   const format = `%H${FIELD_SEP}%aI${FIELD_SEP}%s${FIELD_SEP}%b${RECORD_SEP}`;
 
-  let stdout: string;
+  let metaOut: string;
+  let filesOut: string;
   try {
-    stdout = await gitExec(repo.path, ['log', `--pretty=format:${format}`, range]);
+    [metaOut, filesOut] = await Promise.all([
+      gitExec(repo.path, ['log', `--pretty=format:${format}`, range]),
+      gitExec(repo.path, ['log', '--pretty=format:%H', '--name-only', range]),
+    ]);
   } catch {
     return { imported: 0 };
   }
 
-  const parsed = parseLog(stdout);
+  const parsed = parseLog(metaOut);
+  const filesByHash = parseNameOnly(filesOut);
 
   if (parsed.length === 0) {
     updateRepoCursor.run(head, repoId);
@@ -131,7 +175,11 @@ export async function syncRepo(repoId: number): Promise<{ imported: number }> {
         if (!row) continue;
         commitId = row.id;
       }
-      insertCommitAttribution.run(commitId, repoId);
+
+      const files = filesByHash.get(it.hash) ?? [];
+      if (files.length === 0) continue;
+      const absolute = files.map((f) => join(repo.path, f));
+      insertCommitAttribution.run(commitId, repoId, JSON.stringify(absolute));
     }
     return imported;
   });

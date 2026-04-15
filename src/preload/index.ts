@@ -7,29 +7,12 @@ const api: ElectronApi = {
     list: () => ipcRenderer.invoke(IPC.PROJECTS_LIST),
     create: (name) => ipcRenderer.invoke(IPC.PROJECTS_CREATE, name),
     get: (id) => ipcRenderer.invoke(IPC.PROJECTS_GET, id),
+    update: (id, patch) => ipcRenderer.invoke(IPC.PROJECTS_UPDATE, id, patch),
     delete: (id) => ipcRenderer.invoke(IPC.PROJECTS_DELETE, id),
-  },
-  directories: {
-    add: (projectId, path) =>
-      ipcRenderer.invoke(IPC.DIRECTORIES_ADD, projectId, path),
-    remove: (projectId, directoryId) =>
-      ipcRenderer.invoke(IPC.DIRECTORIES_REMOVE, projectId, directoryId),
-  },
-  repos: {
-    add: (projectId, path) =>
-      ipcRenderer.invoke(IPC.REPOS_ADD, projectId, path),
-    remove: (projectId, repoId) =>
-      ipcRenderer.invoke(IPC.REPOS_REMOVE, projectId, repoId),
   },
   browserProfiles: {
     list: () => ipcRenderer.invoke(IPC.BROWSER_PROFILES_LIST),
     discover: () => ipcRenderer.invoke(IPC.BROWSER_PROFILES_DISCOVER),
-  },
-  urlRules: {
-    add: (projectId, pbpId, pattern, matchType) =>
-      ipcRenderer.invoke(IPC.URL_RULES_ADD, projectId, pbpId, pattern, matchType),
-    remove: (projectId, ruleId) =>
-      ipcRenderer.invoke(IPC.URL_RULES_REMOVE, projectId, ruleId),
   },
   logs: {
     query: (projectId, filters) =>

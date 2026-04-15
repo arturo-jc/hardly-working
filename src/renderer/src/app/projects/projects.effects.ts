@@ -66,6 +66,22 @@ export const fetchProjectConfigs$ = createEffect(
   { functional: true },
 );
 
+export const updateProject$ = createEffect(
+  (actions$ = inject(Actions)) =>
+    actions$.pipe(
+      ofType(ProjectsActions.updateProjectTriggered),
+      switchMap(({ projectId, patch }) =>
+        from(window.api.projects.update(projectId, patch)).pipe(
+          map((details) => ProjectsActions.updateProjectSuccess({ details })),
+          catchError((e) =>
+            of(ProjectsActions.updateProjectFailure({ projectId, error: errMsg(e) })),
+          ),
+        ),
+      ),
+    ),
+  { functional: true },
+);
+
 export const deleteProject$ = createEffect(
   (actions$ = inject(Actions)) =>
     actions$.pipe(
@@ -74,62 +90,6 @@ export const deleteProject$ = createEffect(
         from(window.api.projects.delete(projectId)).pipe(
           map(() => ProjectsActions.deleteProjectSuccess({ projectId })),
           catchError((e) => of(ProjectsActions.deleteProjectFailure({ error: errMsg(e) }))),
-        ),
-      ),
-    ),
-  { functional: true },
-);
-
-export const addDirectory$ = createEffect(
-  (actions$ = inject(Actions)) =>
-    actions$.pipe(
-      ofType(ProjectsActions.addDirectoryTriggered),
-      switchMap(({ projectId, path }) =>
-        from(window.api.directories.add(projectId, path)).pipe(
-          map((r) => ProjectsActions.addDirectorySuccess({ projectId, directory: r.directory })),
-          catchError((e) => of(ProjectsActions.addDirectoryFailure({ error: errMsg(e) }))),
-        ),
-      ),
-    ),
-  { functional: true },
-);
-
-export const removeDirectory$ = createEffect(
-  (actions$ = inject(Actions)) =>
-    actions$.pipe(
-      ofType(ProjectsActions.removeDirectoryTriggered),
-      switchMap(({ projectId, directoryId }) =>
-        from(window.api.directories.remove(projectId, directoryId)).pipe(
-          map(() => ProjectsActions.removeDirectorySuccess({ projectId, directoryId })),
-          catchError((e) => of(ProjectsActions.removeDirectoryFailure({ error: errMsg(e) }))),
-        ),
-      ),
-    ),
-  { functional: true },
-);
-
-export const addRepo$ = createEffect(
-  (actions$ = inject(Actions)) =>
-    actions$.pipe(
-      ofType(ProjectsActions.addRepoTriggered),
-      switchMap(({ projectId, path }) =>
-        from(window.api.repos.add(projectId, path)).pipe(
-          map((r) => ProjectsActions.addRepoSuccess({ projectId, repo: r.repo })),
-          catchError((e) => of(ProjectsActions.addRepoFailure({ error: errMsg(e) }))),
-        ),
-      ),
-    ),
-  { functional: true },
-);
-
-export const removeRepo$ = createEffect(
-  (actions$ = inject(Actions)) =>
-    actions$.pipe(
-      ofType(ProjectsActions.removeRepoTriggered),
-      switchMap(({ projectId, repoId }) =>
-        from(window.api.repos.remove(projectId, repoId)).pipe(
-          map(() => ProjectsActions.removeRepoSuccess({ projectId, repoId })),
-          catchError((e) => of(ProjectsActions.removeRepoFailure({ error: errMsg(e) }))),
         ),
       ),
     ),
@@ -170,46 +130,6 @@ export const discoverBrowserProfiles$ = createEffect(
           catchError((e) =>
             of(ProjectsActions.discoverBrowserProfilesFailure({ error: errMsg(e) })),
           ),
-        ),
-      ),
-    ),
-  { functional: true },
-);
-
-export const addUrlRule$ = createEffect(
-  (actions$ = inject(Actions)) =>
-    actions$.pipe(
-      ofType(ProjectsActions.addUrlRuleTriggered),
-      switchMap(({ projectId, projectBrowserProfileId, pattern, match_type }) =>
-        from(window.api.urlRules.add(projectId, projectBrowserProfileId, pattern, match_type)).pipe(
-          map((r) =>
-            ProjectsActions.addUrlRuleSuccess({
-              projectId,
-              projectBrowserProfileId,
-              url_rule: r.url_rule,
-            }),
-          ),
-          catchError((e) => of(ProjectsActions.addUrlRuleFailure({ error: errMsg(e) }))),
-        ),
-      ),
-    ),
-  { functional: true },
-);
-
-export const removeUrlRule$ = createEffect(
-  (actions$ = inject(Actions)) =>
-    actions$.pipe(
-      ofType(ProjectsActions.removeUrlRuleTriggered),
-      switchMap(({ projectId, projectBrowserProfileId, urlRuleId }) =>
-        from(window.api.urlRules.remove(projectId, urlRuleId)).pipe(
-          map(() =>
-            ProjectsActions.removeUrlRuleSuccess({
-              projectId,
-              projectBrowserProfileId,
-              urlRuleId,
-            }),
-          ),
-          catchError((e) => of(ProjectsActions.removeUrlRuleFailure({ error: errMsg(e) }))),
         ),
       ),
     ),

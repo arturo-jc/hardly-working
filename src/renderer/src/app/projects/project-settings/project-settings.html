@@ -14,108 +14,134 @@
 
   @if (current(); as c) {
     <div class="flex items-center justify-between mb-6">
-      <h1 class="text-2xl font-semibold">{{ c.project.name }}</h1>
+      <h1 class="text-2xl font-semibold">Project settings</h1>
       <a pButton [routerLink]="['/projects', c.project.id, 'logs']">
         View logs
       </a>
     </div>
 
-    <!-- Directories -->
-    <section class="mb-8">
-      <h2 class="text-lg font-medium mb-2">Directories</h2>
+    <!-- Name -->
+    <section class="mb-6">
+      <label class="block text-sm font-medium mb-1">Name</label>
+      <input
+        type="text"
+        pInputText
+        [ngModel]="draftName()"
+        (ngModelChange)="draftName.set($event)"
+      />
+    </section>
+
+    <!-- Paths -->
+    <section class="mb-6">
+      <h2 class="text-lg font-medium mb-1">Paths</h2>
       <p class="text-xs text-muted-color mb-2">
-        Watched filesystem paths. File changes here are attributed to this
-        project.
+        Directories to watch. If a path is inside a git repo, commits touching
+        it will also be attributed here.
       </p>
-      <ul class="border border-surface rounded divide-y mb-3">
-        @for (d of c.directories; track d.id) {
-          <li class="flex items-center justify-between px-3 py-2 text-sm">
-            <code>{{ d.path }}</code>
-            <p-button
-              (onClick)="removeDirectory(c.project.id, d.id)"
-              label="remove"
-            ></p-button>
+      <ul class="mb-2">
+        @for (p of draftPaths(); track p) {
+          <li class="flex items-center justify-between py-1 text-sm">
+            <code>{{ p }}</code>
+            <p-button (onClick)="removePath(p)" label="remove"></p-button>
           </li>
         }
-        @if (c.directories.length === 0) {
-          <li class="px-3 py-2 text-sm text-muted-color">No directories yet.</li>
+        @if (draftPaths().length === 0) {
+          <li class="py-1 text-sm text-muted-color">No paths.</li>
         }
       </ul>
       <div class="flex gap-2">
         <input
           type="text"
           pInputText
-          [formControl]="newDirectoryPath"
-          placeholder="/absolute/path/to/dir"
+          [ngModel]="pathInput()"
+          (ngModelChange)="pathInput.set($event)"
+          placeholder="/absolute/path"
         />
-        <p-button
-          (onClick)="addDirectory(c.project.id)"
-          [disabled]="newDirectoryPath.invalid"
-          label="Add"
-        ></p-button>
+        <p-button (onClick)="addPath()" label="Add path"></p-button>
       </div>
     </section>
 
-    <!-- Repos -->
-    <section class="mb-8">
-      <h2 class="text-lg font-medium mb-2">Git repos</h2>
+    <!-- Browser profiles -->
+    <section class="mb-6">
+      <div class="flex items-center justify-between mb-1">
+        <h2 class="text-lg font-medium">Browser profiles</h2>
+        <p-button (onClick)="rescanBrowserProfiles()" label="Rescan"></p-button>
+      </div>
       <p class="text-xs text-muted-color mb-2">
-        Repos whose commits will be attributed to this project.
+        Select which profiles to track for this project, and optionally add URL
+        rules that decide which visits attribute here.
       </p>
-      <ul class="border border-surface rounded divide-y mb-3">
-        @for (r of c.repos; track r.id) {
-          <li class="flex items-center justify-between px-3 py-2 text-sm">
-            <code>{{ r.path }}</code>
-            <p-button
-              (onClick)="removeRepo(c.project.id, r.id)"
-              label="remove"
-            ></p-button>
+      <ul>
+        @for (bp of allBrowserProfiles(); track bp.id) {
+          <li class="py-2 border-b border-surface">
+            <label class="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                [checked]="isProfileSelected(bp.id)"
+                (change)="toggleProfile(bp.id)"
+              />
+              <span class="font-medium">{{ bp.name }}</span>
+              <code class="text-xs text-muted-color">{{ bp.path }}</code>
+            </label>
+
+            @if (isProfileSelected(bp.id)) {
+              <div class="ml-6 mt-2">
+                <div class="text-xs text-muted-color mb-1">URL rules</div>
+                @for (r of rulesFor(bp.id); track $index) {
+                  <div class="flex gap-2 items-center mb-1">
+                    <select
+                      [value]="r.match_type"
+                      (change)="
+                        setRuleMatchType(
+                          bp.id,
+                          $index,
+                          $any($event.target).value
+                        )
+                      "
+                      class="border border-surface rounded px-2 py-1 text-xs"
+                    >
+                      <option value="contains">contains</option>
+                      <option value="exact">exact</option>
+                      <option value="prefix">prefix</option>
+                      <option value="domain">domain</option>
+                      <option value="regex">regex</option>
+                    </select>
+                    <input
+                      type="text"
+                      pInputText
+                      [value]="r.pattern"
+                      (input)="
+                        setRulePattern(
+                          bp.id,
+                          $index,
+                          $any($event.target).value
+                        )
+                      "
+                      placeholder="pattern"
+                    />
+                    <p-button
+                      (onClick)="removeRule(bp.id, $index)"
+                      label="remove"
+                    ></p-button>
+                  </div>
+                }
+                <p-button
+                  (onClick)="addRule(bp.id)"
+                  label="Add rule"
+                ></p-button>
+              </div>
+            }
           </li>
         }
-        @if (c.repos.length === 0) {
-          <li class="px-3 py-2 text-sm text-muted-color">No repos yet.</li>
+        @if (allBrowserProfiles().length === 0) {
+          <li class="py-2 text-sm text-muted-color">No profiles discovered.</li>
         }
       </ul>
-      <div class="flex gap-2">
-        <input
-          type="text"
-          pInputText
-          [formControl]="newRepoPath"
-          placeholder="/absolute/path/to/repo"
-        />
-        <p-button
-          (onClick)="addRepo(c.project.id)"
-          [disabled]="newRepoPath.invalid"
-          label="Add"
-        ></p-button>
-      </div>
     </section>
 
-    <!-- Discovered browser profiles (preview) -->
-    <section class="mb-8">
-      <div class="flex items-center justify-between mb-2">
-        <h2 class="text-lg font-medium">Discovered browser profiles</h2>
-        <p-button
-          (onClick)="rescanBrowserProfiles()"
-          label="Rescan"
-        ></p-button>
-      </div>
-      <p class="text-xs text-muted-color mb-2">
-        Chrome profiles auto-detected on this machine. Linking UI coming soon.
-      </p>
-      <ul class="border border-surface rounded divide-y">
-        @for (bp of browserProfiles(); track bp.id) {
-          <li class="px-3 py-2 text-sm">
-            <div class="font-medium">{{ bp.name }}</div>
-            <code class="text-xs text-muted-color">{{ bp.path }}</code>
-          </li>
-        }
-        @if (browserProfiles().length === 0) {
-          <li class="px-3 py-2 text-sm text-muted-color">
-            No profiles found.
-          </li>
-        }
-      </ul>
-    </section>
+    <!-- Save -->
+    <div class="flex justify-end">
+      <p-button (onClick)="save()" label="Save"></p-button>
+    </div>
   }
 </section>

@@ -1,23 +1,32 @@
-import { Component, computed, inject, OnInit } from '@angular/core';
+import { Component, computed, effect, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { ReactiveFormsModule, FormControl, Validators } from '@angular/forms';
+import { FormsModule } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { getRouterSelectors } from '@ngrx/router-store';
 
 import { ProjectsActions } from '../projects.actions';
 import { projectsFeature } from '../projects.reducer';
+import type {
+  ProjectBrowserProfileInput,
+  UrlMatchType,
+} from '@shared/ipc';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 
 const { selectRouteParam } = getRouterSelectors();
+
+type DraftProfile = {
+  browserProfileId: number;
+  rules: { pattern: string; match_type: UrlMatchType }[];
+};
 
 @Component({
   selector: 'app-project-settings',
   standalone: true,
   imports: [
     CommonModule,
-    ReactiveFormsModule,
+    FormsModule,
     RouterLink,
     ButtonModule,
     InputTextModule,
@@ -37,13 +46,34 @@ export class ProjectSettings implements OnInit {
   loading = computed(() => this.loadingMap()[this.projectId()] ?? false);
   error = computed(() => this.errorMap()[this.projectId()] ?? null);
 
-  browserProfiles = this.store.selectSignal(projectsFeature.selectBrowserProfiles);
+  allBrowserProfiles = this.store.selectSignal(projectsFeature.selectBrowserProfiles);
 
-  newDirectoryPath = new FormControl('', {
-    nonNullable: true,
-    validators: [Validators.required],
-  });
-  newRepoPath = new FormControl('', { nonNullable: true, validators: [Validators.required] });
+  // Local declarative draft state
+  draftName = signal('');
+  draftPaths = signal<string[]>([]);
+  draftProfiles = signal<DraftProfile[]>([]);
+  pathInput = signal('');
+
+  constructor() {
+    effect(() => {
+      const c = this.current();
+      if (!c) return;
+      this.draftName.set(c.project.name);
+      const paths = [
+        ...c.directories.map((d) => d.path),
+      ];
+      this.draftPaths.set(paths);
+      this.draftProfiles.set(
+        c.browser_profiles.map((p) => ({
+          browserProfileId: p.browser_profile.id,
+          rules: p.url_rules.map((r) => ({
+            pattern: r.pattern,
+            match_type: r.match_type,
+          })),
+        })),
+      );
+    });
+  }
 
   ngOnInit() {
     this.store.dispatch(ProjectsActions.fetchBrowserProfilesTriggered());
@@ -53,25 +83,117 @@ export class ProjectSettings implements OnInit {
     this.store.dispatch(ProjectsActions.discoverBrowserProfilesTriggered());
   }
 
-  addDirectory(projectId: number) {
-    const path = this.newDirectoryPath.value.trim();
-    if (!path) return;
-    this.store.dispatch(ProjectsActions.addDirectoryTriggered({ projectId, path }));
-    this.newDirectoryPath.reset('');
+  addPath() {
+    const p = this.pathInput().trim();
+    if (!p) return;
+    if (this.draftPaths().includes(p)) {
+      this.pathInput.set('');
+      return;
+    }
+    this.draftPaths.update((list) => [...list, p]);
+    this.pathInput.set('');
   }
 
-  removeDirectory(projectId: number, directoryId: number) {
-    this.store.dispatch(ProjectsActions.removeDirectoryTriggered({ projectId, directoryId }));
+  removePath(path: string) {
+    this.draftPaths.update((list) => list.filter((p) => p !== path));
   }
 
-  addRepo(projectId: number) {
-    const path = this.newRepoPath.value.trim();
-    if (!path) return;
-    this.store.dispatch(ProjectsActions.addRepoTriggered({ projectId, path }));
-    this.newRepoPath.reset('');
+  isProfileSelected(browserProfileId: number): boolean {
+    return this.draftProfiles().some((p) => p.browserProfileId === browserProfileId);
   }
 
-  removeRepo(projectId: number, repoId: number) {
-    this.store.dispatch(ProjectsActions.removeRepoTriggered({ projectId, repoId }));
+  toggleProfile(browserProfileId: number) {
+    if (this.isProfileSelected(browserProfileId)) {
+      this.draftProfiles.update((list) =>
+        list.filter((p) => p.browserProfileId !== browserProfileId),
+      );
+    } else {
+      this.draftProfiles.update((list) => [
+        ...list,
+        { browserProfileId, rules: [] },
+      ]);
+    }
+  }
+
+  addRule(browserProfileId: number) {
+    this.draftProfiles.update((list) =>
+      list.map((p) =>
+        p.browserProfileId === browserProfileId
+          ? { ...p, rules: [...p.rules, { pattern: '', match_type: 'contains' }] }
+          : p,
+      ),
+    );
+  }
+
+  removeRule(browserProfileId: number, index: number) {
+    this.draftProfiles.update((list) =>
+      list.map((p) =>
+        p.browserProfileId === browserProfileId
+          ? { ...p, rules: p.rules.filter((_, i) => i !== index) }
+          : p,
+      ),
+    );
+  }
+
+  setRulePattern(browserProfileId: number, index: number, value: string) {
+    this.draftProfiles.update((list) =>
+      list.map((p) =>
+        p.browserProfileId === browserProfileId
+          ? {
+              ...p,
+              rules: p.rules.map((r, i) => (i === index ? { ...r, pattern: value } : r)),
+            }
+          : p,
+      ),
+    );
+  }
+
+  setRuleMatchType(browserProfileId: number, index: number, value: UrlMatchType) {
+    this.draftProfiles.update((list) =>
+      list.map((p) =>
+        p.browserProfileId === browserProfileId
+          ? {
+              ...p,
+              rules: p.rules.map((r, i) => (i === index ? { ...r, match_type: value } : r)),
+            }
+          : p,
+      ),
+    );
+  }
+
+  rulesFor(browserProfileId: number) {
+    return (
+      this.draftProfiles().find((p) => p.browserProfileId === browserProfileId)
+        ?.rules ?? []
+    );
+  }
+
+  profileName(browserProfileId: number): string {
+    return (
+      this.allBrowserProfiles().find((bp) => bp.id === browserProfileId)?.name ?? '?'
+    );
+  }
+
+  save() {
+    const projectId = this.projectId();
+    if (!projectId) return;
+    const browserProfiles: ProjectBrowserProfileInput[] = this.draftProfiles().map(
+      (p) => ({
+        browserProfileId: p.browserProfileId,
+        rules: p.rules
+          .filter((r) => r.pattern.trim().length > 0)
+          .map((r) => ({ pattern: r.pattern.trim(), match_type: r.match_type })),
+      }),
+    );
+    this.store.dispatch(
+      ProjectsActions.updateProjectTriggered({
+        projectId,
+        patch: {
+          name: this.draftName().trim(),
+          paths: this.draftPaths(),
+          browserProfiles,
+        },
+      }),
+    );
   }
 }
