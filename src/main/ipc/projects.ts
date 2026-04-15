@@ -173,12 +173,17 @@ ipcMain.handle(IPC.PROJECTS_SUGGEST_PATHS, async (_event, query: string) => {
   if (!parsed) return { paths: [] };
 
   try {
+    const partialSegmentLower = parsed.partialSegment.toLocaleLowerCase();
     const entries = await readdir(parsed.parentDir, { withFileTypes: true });
     const paths = entries
       .filter((entry) => entry.isDirectory())
-      .filter((entry) => entry.name.startsWith(parsed.partialSegment))
+      .filter((entry) => entry.name.toLocaleLowerCase().startsWith(partialSegmentLower))
       .map((entry) => join(parsed.parentDir, entry.name))
-      .sort((a, b) => a.localeCompare(b));
+      .sort(
+        (a, b) =>
+          a.localeCompare(b, undefined, { sensitivity: 'base' }) ||
+          a.localeCompare(b),
+      );
     return { paths };
   } catch {
     return { paths: [] };
