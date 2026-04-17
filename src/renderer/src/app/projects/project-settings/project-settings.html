@@ -100,17 +100,18 @@
           <li
             class="grid grid-cols-1 gap-x-6 gap-y-3 rounded-md border border-surface p-4 md:grid-cols-2"
           >
-            <div class="md:col-span-2">
-              <p-togglebutton
-                [ngModel]="isProfileSelected(bp.id)"
-                (ngModelChange)="toggleProfile(bp.id)"
-                onIcon="pi pi-eye"
-                offIcon="pi pi-eye-slash"
-                [onLabel]="bp.name"
-                [offLabel]="bp.name"
+            <div class="flex items-center gap-1 md:col-span-2">
+              <p-button
+                [text]="true"
                 size="small"
+                [icon]="
+                  isProfileSelected(bp.id) ? 'pi pi-eye' : 'pi pi-eye-slash'
+                "
+                [severity]="isProfileSelected(bp.id) ? 'primary' : 'secondary'"
+                (onClick)="toggleProfile(bp.id)"
                 [ariaLabel]="bp.name"
-              ></p-togglebutton>
+              ></p-button>
+              <span class="font-medium">{{ bp.name }}</span>
             </div>
             <div class="flex flex-col gap-2 md:col-start-2">
               @if (isProfileSelected(bp.id)) {
@@ -131,6 +132,7 @@
                       icon="pi pi-times"
                       size="small"
                       styleClass="!px-4"
+                      [outlined]="true"
                       severity="secondary"
                       (onClick)="removeRule(bp.id, $index)"
                       ariaLabel="Remove rule"
@@ -157,6 +159,8 @@
                   icon="pi pi-plus"
                   size="small"
                   styleClass="!px-4"
+                  [outlined]="true"
+                  severity="secondary"
                   [disabled]="!canCommitAddRule(bp.id)"
                   (onClick)="commitAddRule(bp.id, addGroup)"
                   ariaLabel="Add rule"
