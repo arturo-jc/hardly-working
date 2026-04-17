@@ -157,11 +157,13 @@ export class Sidebar {
 
   selectPt = computed<TreeSelectPassThrough<TreeSelect>>(() => {
     const collapsed = this.collapsed();
-    const rootStyle: Record<string, string> = {
-      background: 'var(--p-surface-900)',
-    };
+
+    const rootStyle: Record<string, string> = {};
+
     if (collapsed) {
-      rootStyle['borderColor'] = 'var(--p-surface-900)';
+      rootStyle['borderColor'] = 'transparent';
+    } else {
+      rootStyle['background'] = 'var(--p-surface-900)';
     }
 
     return {
