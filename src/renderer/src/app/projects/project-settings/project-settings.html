@@ -175,9 +175,36 @@
       </ul>
     </section>
 
+    <!-- Danger Zone -->
+    <section class="mb-10">
+      <h2 class="text-xl font-semibold">Danger Zone</h2>
+      <hr class="my-3 border-surface" />
+      <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div>
+          <div class="font-medium">Delete project</div>
+          <p class="mt-1 text-xs text-muted-color">
+            This action cannot be undone.
+          </p>
+        </div>
+        <div class="flex justify-end">
+          <p-button
+            (onClick)="deleteProject()"
+            label="Delete"
+            severity="danger"
+            size="small"
+            [outlined]="true"
+          ></p-button>
+        </div>
+      </div>
+    </section>
+
     <!-- Save -->
     <div class="flex justify-end">
-      <p-button (onClick)="save()" label="Save"></p-button>
+      <p-button
+        (onClick)="save()"
+        label="Apply changes"
+        icon="pi pi-check"
+      ></p-button>
     </div>
   }
 </section>

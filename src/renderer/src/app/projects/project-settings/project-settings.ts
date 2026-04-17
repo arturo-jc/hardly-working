@@ -305,6 +305,12 @@ export class ProjectSettings implements OnInit {
     );
   }
 
+  deleteProject() {
+    const projectId = this.projectId();
+    if (!projectId) return;
+    this.store.dispatch(ProjectsActions.deleteProjectTriggered({ projectId }));
+  }
+
   save() {
     const projectId = this.projectId();
     if (!projectId) return;
