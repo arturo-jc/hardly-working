@@ -19,3 +19,16 @@ app-root {
 .p-menu-item-link-active {
   background: var(--p-surface-800);
 }
+
+p-table .p-datatable-thead > tr > th:first-child {
+  border-top-left-radius: var(--p-content-border-radius);
+}
+
+p-table .p-datatable-thead > tr > th:last-child {
+  border-top-right-radius: var(--p-content-border-radius);
+}
+
+p-table .p-paginator {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
