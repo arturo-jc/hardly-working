@@ -11,7 +11,6 @@ import { getRouterSelectors } from '@ngrx/router-store';
 import { ProjectsActions } from '../../projects/projects.actions';
 import { projectsFeature } from '../../projects/projects.reducer';
 import { Tooltip } from 'primeng/tooltip';
-import { icon } from '@primeuix/themes/aura/avatar';
 
 const { selectRouteParam, selectUrl } = getRouterSelectors();
 
@@ -99,6 +98,13 @@ export class Sidebar {
 
     return [{
       items: [
+        {
+          label: 'Dashboard',
+          icon: 'pi pi-objects-column',
+          routerLink: ['/projects'],
+          routerLinkActiveOptions: { exact: true },
+          ...tooltip('Dashboard'),
+        },
         {
           label: 'New Project',
           icon: 'pi pi-plus',

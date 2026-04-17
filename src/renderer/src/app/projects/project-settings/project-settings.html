@@ -98,70 +98,66 @@
       <ul class="flex flex-col gap-3">
         @for (bp of allBrowserProfiles(); track bp.id) {
           <li
-            class="grid grid-cols-[auto_1fr] items-start gap-3 rounded-md border border-surface bg-surface-900 p-4"
+            class="grid grid-cols-1 gap-x-6 gap-y-3 rounded-md border border-surface p-4 md:grid-cols-2"
           >
-            <p-checkbox
-              [binary]="true"
-              [ngModel]="isProfileSelected(bp.id)"
-              (ngModelChange)="toggleProfile(bp.id)"
-              [inputId]="'profile-' + bp.id"
-              [ariaLabel]="bp.name"
-            ></p-checkbox>
-            <div class="flex flex-col gap-2">
-              <label
-                [for]="'profile-' + bp.id"
-                class="inline-flex h-5 items-center font-medium"
-                >{{ bp.name }}</label
-              >
-
-              @if (isProfileSelected(bp.id)) {
-                <div>
-                  <div class="mb-1 text-xs text-muted-color">URL rules</div>
-                  @for (r of rulesFor(bp.id); track $index) {
-                    <div class="mb-1 flex items-center gap-2">
-                      <select
-                        [value]="r.match_type"
-                        (change)="
-                          setRuleMatchType(
-                            bp.id,
-                            $index,
-                            $any($event.target).value
-                          )
-                        "
-                        class="rounded border border-surface px-2 py-1 text-xs"
-                      >
-                        <option value="contains">contains</option>
-                        <option value="exact">exact</option>
-                        <option value="prefix">prefix</option>
-                        <option value="domain">domain</option>
-                        <option value="regex">regex</option>
-                      </select>
-                      <input
-                        type="text"
-                        pInputText
-                        [value]="r.pattern"
-                        (input)="
-                          setRulePattern(
-                            bp.id,
-                            $index,
-                            $any($event.target).value
-                          )
-                        "
-                        placeholder="pattern"
-                      />
-                      <p-button
-                        (onClick)="removeRule(bp.id, $index)"
-                        label="remove"
-                      ></p-button>
-                    </div>
-                  }
-                  <p-button
-                    (onClick)="addRule(bp.id)"
-                    label="Add rule"
-                  ></p-button>
-                </div>
-              }
+            <div class="md:col-span-2">
+              <p-togglebutton
+                [ngModel]="isProfileSelected(bp.id)"
+                (ngModelChange)="toggleProfile(bp.id)"
+                onIcon="pi pi-eye"
+                offIcon="pi pi-eye-slash"
+                [onLabel]="bp.name"
+                [offLabel]="bp.name"
+                size="small"
+                [ariaLabel]="bp.name"
+              ></p-togglebutton>
             </div>
+            @if (isProfileSelected(bp.id)) {
+              <div class="md:col-start-2">
+                @for (r of rulesFor(bp.id); track $index) {
+                  <div class="mb-1 flex items-center gap-2">
+                    <select
+                      [value]="r.match_type"
+                      (change)="
+                        setRuleMatchType(
+                          bp.id,
+                          $index,
+                          $any($event.target).value
+                        )
+                      "
+                      class="rounded border border-surface px-2 py-1 text-xs"
+                    >
+                      <option value="contains">contains</option>
+                      <option value="exact">exact</option>
+                      <option value="prefix">prefix</option>
+                      <option value="domain">domain</option>
+                      <option value="regex">regex</option>
+                    </select>
+                    <input
+                      type="text"
+                      pInputText
+                      [value]="r.pattern"
+                      (input)="
+                        setRulePattern(
+                          bp.id,
+                          $index,
+                          $any($event.target).value
+                        )
+                      "
+                      placeholder="pattern"
+                    />
+                    <p-button
+                      (onClick)="removeRule(bp.id, $index)"
+                      label="remove"
+                    ></p-button>
+                  </div>
+                }
+                <p-button
+                  (onClick)="addRule(bp.id)"
+                  label="Add rule"
+                ></p-button>
+              </div>
+            }
           </li>
         }
         @if (allBrowserProfiles().length === 0) {

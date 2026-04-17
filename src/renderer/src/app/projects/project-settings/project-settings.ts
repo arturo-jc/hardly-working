@@ -13,7 +13,7 @@ import type {
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { MenuModule } from 'primeng/menu';
-import { CheckboxModule } from 'primeng/checkbox';
+import { ToggleButtonModule } from 'primeng/togglebutton';
 import { MenuItem } from 'primeng/api';
 import {
   AutoComplete,
@@ -37,7 +37,7 @@ type DraftProfile = {
     ButtonModule,
     InputTextModule,
     MenuModule,
-    CheckboxModule,
+    ToggleButtonModule,
     AutoCompleteModule,
   ],
   templateUrl: './project-settings.html',
