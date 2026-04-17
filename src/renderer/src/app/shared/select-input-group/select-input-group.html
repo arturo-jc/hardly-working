@@ -1,0 +1,22 @@
+<p-inputgroup>
+  <p-select
+    [options]="options()"
+    [(ngModel)]="selectValue"
+    optionLabel="label"
+    optionValue="value"
+    [size]="size()"
+    [disabled]="disabled()"
+    appendTo="body"
+  />
+  <input
+    #textInput
+    pInputText
+    type="text"
+    [ngModel]="textValue()"
+    (ngModelChange)="textValue.set($event)"
+    [placeholder]="placeholder()"
+    [pSize]="size()"
+    [disabled]="disabled()"
+    (keydown.enter)="enter.emit()"
+  />
+</p-inputgroup>

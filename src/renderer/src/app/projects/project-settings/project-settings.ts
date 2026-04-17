@@ -20,13 +20,26 @@ import {
   AutoCompleteCompleteEvent,
   AutoCompleteModule,
 } from 'primeng/autocomplete';
+import { SelectInputGroup } from '../../shared/select-input-group/select-input-group';
 
 const { selectRouteParam } = getRouterSelectors();
+
+const MATCH_TYPE_OPTIONS: { label: string; value: UrlMatchType }[] = [
+  { label: 'contains', value: 'contains' },
+  { label: 'exact', value: 'exact' },
+  { label: 'prefix', value: 'prefix' },
+  { label: 'domain', value: 'domain' },
+  { label: 'regex', value: 'regex' },
+];
 
 type DraftProfile = {
   browserProfileId: number;
   rules: { pattern: string; match_type: UrlMatchType }[];
 };
+
+type AddDraft = { pattern: string; match_type: UrlMatchType };
+
+const EMPTY_ADD_DRAFT: AddDraft = { pattern: '', match_type: 'contains' };
 
 @Component({
   selector: 'app-project-settings',
@@ -39,10 +52,12 @@ type DraftProfile = {
     MenuModule,
     ToggleButtonModule,
     AutoCompleteModule,
+    SelectInputGroup,
   ],
   templateUrl: './project-settings.html',
 })
 export class ProjectSettings implements OnInit {
+  readonly matchTypeOptions = MATCH_TYPE_OPTIONS;
   private store = inject(Store);
   private pathAutocompleteRequestId = 0;
 
@@ -62,6 +77,7 @@ export class ProjectSettings implements OnInit {
   draftName = signal('');
   draftPaths = signal<string[]>([]);
   draftProfiles = signal<DraftProfile[]>([]);
+  addDrafts = signal<Record<number, AddDraft>>({});
   pathSuggestions = signal<string[]>([]);
 
   browserMenuItems: MenuItem[] = [
@@ -183,6 +199,10 @@ export class ProjectSettings implements OnInit {
       this.draftProfiles.update((list) =>
         list.filter((p) => p.browserProfileId !== browserProfileId),
       );
+      this.addDrafts.update((m) => {
+        const { [browserProfileId]: _, ...rest } = m;
+        return rest;
+      });
     } else {
       this.draftProfiles.update((list) => [
         ...list,
@@ -191,14 +211,49 @@ export class ProjectSettings implements OnInit {
     }
   }
 
-  addRule(browserProfileId: number) {
+  addDraftFor(browserProfileId: number): AddDraft {
+    return this.addDrafts()[browserProfileId] ?? EMPTY_ADD_DRAFT;
+  }
+
+  setAddDraftPattern(browserProfileId: number, value: string) {
+    const current = this.addDraftFor(browserProfileId);
+    this.addDrafts.update((m) => ({
+      ...m,
+      [browserProfileId]: { ...current, pattern: value },
+    }));
+  }
+
+  setAddDraftMatchType(browserProfileId: number, value: UrlMatchType) {
+    const current = this.addDraftFor(browserProfileId);
+    this.addDrafts.update((m) => ({
+      ...m,
+      [browserProfileId]: { ...current, match_type: value },
+    }));
+  }
+
+  canCommitAddRule(browserProfileId: number): boolean {
+    return (
+      this.isProfileSelected(browserProfileId) &&
+      this.addDraftFor(browserProfileId).pattern.trim().length > 0
+    );
+  }
+
+  commitAddRule(browserProfileId: number, addGroup: SelectInputGroup<UrlMatchType>) {
+    if (!this.canCommitAddRule(browserProfileId)) return;
+    const draft = this.addDraftFor(browserProfileId);
+    const pattern = draft.pattern.trim();
     this.draftProfiles.update((list) =>
       list.map((p) =>
         p.browserProfileId === browserProfileId
-          ? { ...p, rules: [...p.rules, { pattern: '', match_type: 'contains' }] }
+          ? { ...p, rules: [{ pattern, match_type: draft.match_type }, ...p.rules] }
           : p,
       ),
     );
+    this.addDrafts.update((m) => ({
+      ...m,
+      [browserProfileId]: { pattern: '', match_type: draft.match_type },
+    }));
+    addGroup.focus();
   }
 
   removeRule(browserProfileId: number, index: number) {

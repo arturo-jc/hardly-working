@@ -112,52 +112,57 @@
                 [ariaLabel]="bp.name"
               ></p-togglebutton>
             </div>
-            @if (isProfileSelected(bp.id)) {
-              <div class="md:col-start-2">
+            <div class="flex flex-col gap-2 md:col-start-2">
+              @if (isProfileSelected(bp.id)) {
                 @for (r of rulesFor(bp.id); track $index) {
-                  <div class="mb-1 flex items-center gap-2">
-                    <select
-                      [value]="r.match_type"
-                      (change)="
-                        setRuleMatchType(
-                          bp.id,
-                          $index,
-                          $any($event.target).value
-                        )
+                  <div class="flex items-center gap-2">
+                    <app-select-input-group
+                      class="flex-1"
+                      [options]="matchTypeOptions"
+                      [selectValue]="r.match_type"
+                      (selectValueChange)="
+                        setRuleMatchType(bp.id, $index, $any($event))
                       "
-                      class="rounded border border-surface px-2 py-1 text-xs"
-                    >
-                      <option value="contains">contains</option>
-                      <option value="exact">exact</option>
-                      <option value="prefix">prefix</option>
-                      <option value="domain">domain</option>
-                      <option value="regex">regex</option>
-                    </select>
-                    <input
-                      type="text"
-                      pInputText
-                      [value]="r.pattern"
-                      (input)="
-                        setRulePattern(
-                          bp.id,
-                          $index,
-                          $any($event.target).value
-                        )
-                      "
+                      [textValue]="r.pattern"
+                      (textValueChange)="setRulePattern(bp.id, $index, $event)"
                       placeholder="pattern"
                     />
                     <p-button
+                      icon="pi pi-times"
+                      size="small"
+                      styleClass="!px-4"
+                      severity="secondary"
                       (onClick)="removeRule(bp.id, $index)"
-                      label="remove"
+                      ariaLabel="Remove rule"
                     ></p-button>
                   </div>
                 }
+              }
+              <div class="flex items-center gap-2">
+                <app-select-input-group
+                  #addGroup
+                  class="flex-1"
+                  [options]="matchTypeOptions"
+                  [selectValue]="addDraftFor(bp.id).match_type"
+                  (selectValueChange)="
+                    setAddDraftMatchType(bp.id, $any($event))
+                  "
+                  [textValue]="addDraftFor(bp.id).pattern"
+                  (textValueChange)="setAddDraftPattern(bp.id, $event)"
+                  placeholder="pattern"
+                  [disabled]="!isProfileSelected(bp.id)"
+                  (enter)="commitAddRule(bp.id, addGroup)"
+                />
                 <p-button
-                  (onClick)="addRule(bp.id)"
-                  label="Add rule"
+                  icon="pi pi-plus"
+                  size="small"
+                  styleClass="!px-4"
+                  [disabled]="!canCommitAddRule(bp.id)"
+                  (onClick)="commitAddRule(bp.id, addGroup)"
+                  ariaLabel="Add rule"
                 ></p-button>
               </div>
-            }
+            </div>
           </li>
         }
         @if (allBrowserProfiles().length === 0) {
