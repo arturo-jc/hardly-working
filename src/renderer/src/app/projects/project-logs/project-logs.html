@@ -5,7 +5,14 @@
       [options]="kindOptions"
       display="chip"
       placeholder="All kinds"
-    />
+    >
+      <ng-template #item let-option>
+        <div class="flex items-center gap-2">
+          <i [class]="option.icon"></i>
+          <span>{{ option.label }}</span>
+        </div>
+      </ng-template>
+    </p-multiselect>
     <p-datepicker
       formControlName="dateRange"
       selectionMode="range"

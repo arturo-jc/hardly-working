@@ -35,9 +35,9 @@ export class ProjectLogs implements OnInit {
   current = computed(() => this.detailsMap()[this.projectId()] ?? null);
 
   kindOptions = [
-    { label: 'File change', value: 'file_change' },
-    { label: 'Website visit', value: 'website_visit' },
-    { label: 'Commit', value: 'commit' },
+    { label: 'File change', value: 'file_change', icon: 'pi pi-file-edit' },
+    { label: 'Website visit', value: 'website_visit', icon: 'pi pi-globe' },
+    { label: 'Commit', value: 'commit', icon: 'pi pi-github' },
   ];
 
   rowsPerPageOptions = [25, 50, 100, 250, 500];
