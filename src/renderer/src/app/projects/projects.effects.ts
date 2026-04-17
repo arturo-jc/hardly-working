@@ -150,15 +150,15 @@ export const fetchProjectLogs$ = createEffect(
   { functional: true },
 );
 
-export const deleteLogAttribution$ = createEffect(
+export const deleteLogAttributions$ = createEffect(
   (actions$ = inject(Actions)) =>
     actions$.pipe(
-      ofType(ProjectsActions.deleteLogAttributionTriggered),
-      switchMap(({ projectId, id, kind }) =>
-        from(window.api.logs.deleteAttribution(projectId, id, kind)).pipe(
-          map(() => ProjectsActions.deleteLogAttributionSuccess({ id, kind })),
+      ofType(ProjectsActions.deleteLogAttributionsTriggered),
+      switchMap(({ projectId, items }) =>
+        from(window.api.logs.deleteAttributions(projectId, items)).pipe(
+          map(() => ProjectsActions.deleteLogAttributionsSuccess({ items })),
           catchError((e) =>
-            of(ProjectsActions.deleteLogAttributionFailure({ error: errMsg(e) })),
+            of(ProjectsActions.deleteLogAttributionsFailure({ error: errMsg(e) })),
           ),
         ),
       ),

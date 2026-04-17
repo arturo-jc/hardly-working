@@ -1,8 +1,8 @@
-import { Component, computed, DestroyRef, inject, OnInit } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { ReactiveFormsModule, FormControl, FormGroup } from '@angular/forms';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { debounceTime } from 'rxjs';
 import { Store } from '@ngrx/store';
 import { ButtonModule } from 'primeng/button';
@@ -35,9 +35,9 @@ export class ProjectLogs implements OnInit {
   current = computed(() => this.detailsMap()[this.projectId()] ?? null);
 
   kindOptions = [
-    { label: 'file_change', value: 'file_change' },
-    { label: 'website_visit', value: 'website_visit' },
-    { label: 'commit', value: 'commit' },
+    { label: 'File change', value: 'file_change' },
+    { label: 'Website visit', value: 'website_visit' },
+    { label: 'Commit', value: 'commit' },
   ];
 
   rowsPerPageOptions = [25, 50, 100, 250, 500];
@@ -52,6 +52,16 @@ export class ProjectLogs implements OnInit {
     dateRange: new FormControl<Date[] | null>(null),
   });
 
+  private formValue = toSignal(this.filterForm.valueChanges);
+
+  hasFilters = computed(() => {
+    const v = this.formValue() ?? {};
+    return (v.kinds?.length ?? 0) > 0 || v.dateRange != null;
+  });
+
+  selectedRows = signal<any[]>([]);
+  hasSelection = computed(() => this.selectedRows().length > 0);
+
   ngOnInit() {
     this.filterForm.valueChanges
       .pipe(debounceTime(300), takeUntilDestroyed(this.destroyRef))
@@ -62,16 +72,19 @@ export class ProjectLogs implements OnInit {
     this.filterForm.reset();
   }
 
+  onRemove() {
+    const items = this.selectedRows().map((r) => ({ id: r.id, kind: r.kind }));
+    if (items.length === 0) return;
+    this.store.dispatch(
+      ProjectsActions.deleteLogAttributionsTriggered({ projectId: this.projectId(), items }),
+    );
+    this.selectedRows.set([]);
+  }
+
   onLazyLoad(event: TableLazyLoadEvent) {
     const rows = event.rows ?? 50;
     const page = Math.floor((event.first ?? 0) / rows) + 1;
     this.dispatchLoad(page, rows);
-  }
-
-  onDelete(id: number, kind: LogKind) {
-    this.store.dispatch(
-      ProjectsActions.deleteLogAttributionTriggered({ projectId: this.projectId(), id, kind }),
-    );
   }
 
   private dispatchLoad(page: number, pageSize: number) {

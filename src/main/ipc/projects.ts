@@ -11,7 +11,7 @@ import {
   type RepoRow,
   type UrlRuleRow,
 } from '../db';
-import { IPC, type LogKind } from '../../shared/ipc';
+import { IPC, type LogAttributionRef, type LogKind } from '../../shared/ipc';
 import { discoverBrowserProfiles } from '../services/browser-profile-discovery.service';
 import { restartBrowserWatcher } from '../services/browser-watcher.service';
 import { restartFileWatcher } from '../services/file-watcher.service';
@@ -333,26 +333,28 @@ ipcMain.handle(
 );
 
 ipcMain.handle(
-  IPC.LOGS_DELETE_ATTRIBUTION,
-  (_event, projectId: number, id: number, kind: LogKind) => {
-    let table: string;
-    let column: string;
-    if (kind === 'file_change') {
-      table = 'project_file_changes';
-      column = 'file_change_id';
-    } else if (kind === 'website_visit') {
-      table = 'project_website_visits';
-      column = 'website_visit_id';
-    } else if (kind === 'commit') {
-      table = 'project_commits';
-      column = 'commit_id';
-    } else {
-      throw new Error('invalid kind');
-    }
-
-    const del = db
-      .prepare(`DELETE FROM ${table} WHERE project_id = ? AND ${column} = ?`)
-      .run(projectId, id);
-    return { deleted: del.changes };
+  IPC.LOGS_DELETE_ATTRIBUTIONS,
+  (_event, projectId: number, items: LogAttributionRef[]) => {
+    const stmts = {
+      file_change: db.prepare<[number, number]>(
+        `DELETE FROM project_file_changes WHERE project_id = ? AND file_change_id = ?`,
+      ),
+      website_visit: db.prepare<[number, number]>(
+        `DELETE FROM project_website_visits WHERE project_id = ? AND website_visit_id = ?`,
+      ),
+      commit: db.prepare<[number, number]>(
+        `DELETE FROM project_commits WHERE project_id = ? AND commit_id = ?`,
+      ),
+    } satisfies Record<LogKind, unknown>;
+    const tx = db.transaction((xs: LogAttributionRef[]) => {
+      let deleted = 0;
+      for (const x of xs) {
+        const stmt = stmts[x.kind];
+        if (!stmt) throw new Error('invalid kind');
+        deleted += stmt.run(projectId, x.id).changes;
+      }
+      return deleted;
+    });
+    return { deleted: tx(items) };
   },
 );

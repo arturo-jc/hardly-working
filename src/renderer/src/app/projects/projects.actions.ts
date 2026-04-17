@@ -7,7 +7,7 @@ import type {
   Project,
   ProjectDetails,
   UpdateProjectPatch,
-  LogKind,
+  LogAttributionRef,
 } from '@shared/ipc';
 
 export const ProjectsActions = createActionGroup({
@@ -53,8 +53,8 @@ export const ProjectsActions = createActionGroup({
     'Fetch Project Logs Success': props<{ response: LogsResponse }>(),
     'Fetch Project Logs Failure': props<{ error: string }>(),
 
-    'Delete Log Attribution Triggered': props<{ projectId: number; id: number; kind: LogKind }>(),
-    'Delete Log Attribution Success': props<{ id: number; kind: LogKind }>(),
-    'Delete Log Attribution Failure': props<{ error: string }>(),
+    'Delete Log Attributions Triggered': props<{ projectId: number; items: LogAttributionRef[] }>(),
+    'Delete Log Attributions Success': props<{ items: LogAttributionRef[] }>(),
+    'Delete Log Attributions Failure': props<{ error: string }>(),
   },
 });

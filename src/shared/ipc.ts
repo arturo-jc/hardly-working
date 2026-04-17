@@ -121,8 +121,10 @@ export const IPC = {
   BROWSER_PROFILES_DISCOVER: 'browser-profiles:discover',
 
   LOGS_QUERY: 'logs:query',
-  LOGS_DELETE_ATTRIBUTION: 'logs:delete-attribution',
+  LOGS_DELETE_ATTRIBUTIONS: 'logs:delete-attributions',
 } as const;
+
+export type LogAttributionRef = { id: number; kind: LogKind };
 
 // ── API type (exposed via preload) ──────────────────────────────────────
 
@@ -141,6 +143,6 @@ export type ElectronApi = {
   };
   logs: {
     query(projectId: number, filters: LogFilters): Promise<LogsResponse>;
-    deleteAttribution(projectId: number, id: number, kind: LogKind): Promise<{ deleted: number }>;
+    deleteAttributions(projectId: number, items: LogAttributionRef[]): Promise<{ deleted: number }>;
   };
 };

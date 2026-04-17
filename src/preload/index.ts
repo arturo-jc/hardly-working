@@ -19,8 +19,8 @@ const api: ElectronApi = {
   logs: {
     query: (projectId, filters) =>
       ipcRenderer.invoke(IPC.LOGS_QUERY, projectId, filters),
-    deleteAttribution: (projectId, id, kind) =>
-      ipcRenderer.invoke(IPC.LOGS_DELETE_ATTRIBUTION, projectId, id, kind),
+    deleteAttributions: (projectId, items) =>
+      ipcRenderer.invoke(IPC.LOGS_DELETE_ATTRIBUTIONS, projectId, items),
   },
 };
 

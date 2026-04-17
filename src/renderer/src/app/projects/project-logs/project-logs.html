@@ -1,30 +1,10 @@
 <section class="p-6 max-w-5xl mx-auto">
-  <header class="mb-4">
-    <a routerLink="/projects" class="text-sm text-primary hover:underline"
-      >&larr; Projects</a
-    >
-    <h1 class="text-2xl font-semibold mt-2">
-      Logs
-      @if (current(); as c) {
-        <span class="text-base font-normal text-muted-color"
-          >/ {{ c.project.name }}</span
-        >
-      }
-    </h1>
-    <a
-      [routerLink]="['/projects', projectId(), 'config']"
-      class="text-sm text-primary hover:underline"
-    >
-      Edit project config
-    </a>
-  </header>
-
   <div [formGroup]="filterForm" class="flex gap-2 mb-4 items-start">
     <p-multiselect
       formControlName="kinds"
       [options]="kindOptions"
-      placeholder="all kinds"
-      styleClass="flex-1 text-sm"
+      display="chip"
+      placeholder="All kinds"
     />
     <p-datepicker
       formControlName="dateRange"
@@ -32,23 +12,29 @@
       [showTime]="true"
       [showIcon]="true"
       placeholder="Date range"
-      styleClass="flex-1 text-sm"
     />
     <p-button
+      label="Reset filters"
       icon="pi pi-filter-slash"
       severity="secondary"
       [outlined]="true"
-      [text]="true"
+      [disabled]="!hasFilters()"
       (onClick)="resetFilters()"
-      pTooltip="Reset filters"
+    />
+    <p-button
+      label="Remove"
+      severity="danger"
+      [outlined]="true"
+      [disabled]="!hasSelection()"
+      (onClick)="onRemove()"
     />
   </div>
 
   @if (loading()) {
-    <p class="text-sm text-muted-color">Loading…</p>
+    <p>Loading…</p>
   }
   @if (error(); as e) {
-    <p class="text-sm text-red-600 mb-3">{{ e }}</p>
+    <p class="mb-3">{{ e }}</p>
   }
 
   @if (logs(); as l) {
@@ -60,66 +46,54 @@
       [totalRecords]="l.total"
       [first]="(l.page - 1) * l.pageSize"
       [rowsPerPageOptions]="rowsPerPageOptions"
+      dataKey="id"
+      [selection]="selectedRows()"
+      (selectionChange)="selectedRows.set($event)"
       (onLazyLoad)="onLazyLoad($event)"
     >
       <ng-template #header>
         <tr>
+          <th style="width: 3rem">
+            <p-tableHeaderCheckbox />
+          </th>
           <th>Time</th>
           <th>Kind</th>
           <th>Detail</th>
-          <th></th>
         </tr>
       </ng-template>
       <ng-template #body let-row>
         <tr>
-          <td class="whitespace-nowrap text-xs text-muted-color">
+          <td>
+            <p-tableCheckbox [value]="row" />
+          </td>
+          <td>
             {{ row.time | date: "MMM d, y h:mm a" }}
           </td>
-          <td class="text-xs">{{ row.kind }}</td>
-          <td class="text-xs">
+          <td>{{ row.kind }}</td>
+          <td>
             @switch (row.kind) {
               @case ("file_change") {
-                <span class="font-mono">{{ row.changeType }}</span>
+                <span>{{ row.changeType }}</span>
                 {{ row.filepath }}
               }
               @case ("website_visit") {
-                <a
-                  [href]="row.url"
-                  target="_blank"
-                  class="text-primary hover:underline"
-                >
+                <a [href]="row.url" target="_blank">
                   {{ row.name || row.url }}
                 </a>
-                <span class="text-muted-color">
-                  ({{ row.browserProfile }})</span
-                >
+                <span> ({{ row.browserProfile }})</span>
               }
               @case ("commit") {
-                <span class="font-mono">{{ row.hash?.slice(0, 8) }}</span>
+                <span>{{ row.hash?.slice(0, 8) }}</span>
                 {{ row.message }}
-                <span class="text-muted-color"> — {{ row.repo }}</span>
+                <span> — {{ row.repo }}</span>
               }
             }
-          </td>
-          <td class="text-right">
-            <button
-              (click)="onDelete(row.id, row.kind)"
-              class="text-red-600 hover:underline text-xs"
-              title="Remove from this project's attribution (event stays)"
-            >
-              detach
-            </button>
           </td>
         </tr>
       </ng-template>
       <ng-template #emptymessage>
         <tr>
-          <td
-            colspan="4"
-            class="px-3 py-4 text-center text-sm text-muted-color"
-          >
-            No logs.
-          </td>
+          <td colspan="4" class="px-3 py-4 text-center">No logs.</td>
         </tr>
       </ng-template>
     </p-table>

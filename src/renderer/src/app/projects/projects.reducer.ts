@@ -127,17 +127,18 @@ export const projectsFeature = createFeature({
     })),
     on(ProjectsActions.fetchProjectLogsFailure, (s, { error }) => ({ ...s, loading: false, error })),
 
-    on(ProjectsActions.deleteLogAttributionSuccess, (s, { id, kind }) => {
+    on(ProjectsActions.deleteLogAttributionsSuccess, (s, { items }) => {
       if (!s.logs) return s;
+      const keys = new Set(items.map((i) => `${i.kind}:${i.id}`));
       return {
         ...s,
         logs: {
           ...s.logs,
-          rows: s.logs.rows.filter((r) => !(r.id === id && r.kind === kind)),
-          total: Math.max(0, s.logs.total - 1),
+          rows: s.logs.rows.filter((r) => !keys.has(`${r.kind}:${r.id}`)),
+          total: Math.max(0, s.logs.total - items.length),
         },
       };
     }),
-    on(ProjectsActions.deleteLogAttributionFailure, (s, { error }) => ({ ...s, error })),
+    on(ProjectsActions.deleteLogAttributionsFailure, (s, { error }) => ({ ...s, error })),
   ),
 });
