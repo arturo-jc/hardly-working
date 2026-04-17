@@ -11,7 +11,7 @@ import {
   type RepoRow,
   type UrlRuleRow,
 } from '../db';
-import { IPC, type LogAttributionRef, type LogKind } from '../../shared/ipc';
+import { IPC, type EventAttributionRef, type EventKind } from '../../shared/ipc';
 import { discoverBrowserProfiles } from '../services/browser-profile-discovery.service';
 import { restartBrowserWatcher } from '../services/browser-watcher.service';
 import { restartFileWatcher } from '../services/file-watcher.service';
@@ -207,21 +207,21 @@ ipcMain.handle(IPC.BROWSER_PROFILES_DISCOVER, () => {
   return { browser_profiles: listBrowserProfiles() };
 });
 
-// ── logs ─────────────────────────────────────────────────────────────
+// ── events ───────────────────────────────────────────────────────────
 
 type UnifiedRow = {
   id: number;
-  kind: LogKind;
+  kind: EventKind;
   time: string;
   payload: string;
 };
 
 ipcMain.handle(
-  IPC.LOGS_QUERY,
+  IPC.EVENTS_QUERY,
   (
     _event,
     projectId: number,
-    filters: { kinds?: LogKind[]; start?: string; end?: string; page?: number; pageSize?: number },
+    filters: { kinds?: EventKind[]; start?: string; end?: string; page?: number; pageSize?: number },
   ) => {
     if (!getProject(projectId)) throw new Error('project not found');
 
@@ -333,8 +333,8 @@ ipcMain.handle(
 );
 
 ipcMain.handle(
-  IPC.LOGS_DELETE_ATTRIBUTIONS,
-  (_event, projectId: number, items: LogAttributionRef[]) => {
+  IPC.EVENTS_DELETE_ATTRIBUTIONS,
+  (_event, projectId: number, items: EventAttributionRef[]) => {
     const stmts = {
       file_change: db.prepare<[number, number]>(
         `DELETE FROM project_file_changes WHERE project_id = ? AND file_change_id = ?`,
@@ -345,8 +345,8 @@ ipcMain.handle(
       commit: db.prepare<[number, number]>(
         `DELETE FROM project_commits WHERE project_id = ? AND commit_id = ?`,
       ),
-    } satisfies Record<LogKind, unknown>;
-    const tx = db.transaction((xs: LogAttributionRef[]) => {
+    } satisfies Record<EventKind, unknown>;
+    const tx = db.transaction((xs: EventAttributionRef[]) => {
       let deleted = 0;
       for (const x of xs) {
         const stmt = stmts[x.kind];

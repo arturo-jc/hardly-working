@@ -13,10 +13,12 @@ db.pragma('foreign_keys = ON');
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS projects (
-    id              INTEGER PRIMARY KEY AUTOINCREMENT,
-    name            TEXT NOT NULL,
-    created_at      TEXT NOT NULL DEFAULT (datetime('now')),
-    last_updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    id                        INTEGER PRIMARY KEY AUTOINCREMENT,
+    name                      TEXT NOT NULL,
+    created_at                TEXT NOT NULL DEFAULT (datetime('now')),
+    last_updated_at           TEXT NOT NULL DEFAULT (datetime('now')),
+    idle_timeout_seconds      INTEGER NOT NULL DEFAULT 900,
+    trailing_duration_seconds INTEGER NOT NULL DEFAULT 120
   );
 
   CREATE TABLE IF NOT EXISTS directories (
@@ -144,6 +146,8 @@ export type ProjectRow = {
   name: string;
   created_at: string;
   last_updated_at: string;
+  idle_timeout_seconds: number;
+  trailing_duration_seconds: number;
 };
 
 export type DirectoryRow = {

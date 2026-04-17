@@ -16,11 +16,15 @@ const api: ElectronApi = {
     list: () => ipcRenderer.invoke(IPC.BROWSER_PROFILES_LIST),
     discover: () => ipcRenderer.invoke(IPC.BROWSER_PROFILES_DISCOVER),
   },
-  logs: {
+  events: {
     query: (projectId, filters) =>
-      ipcRenderer.invoke(IPC.LOGS_QUERY, projectId, filters),
+      ipcRenderer.invoke(IPC.EVENTS_QUERY, projectId, filters),
     deleteAttributions: (projectId, items) =>
-      ipcRenderer.invoke(IPC.LOGS_DELETE_ATTRIBUTIONS, projectId, items),
+      ipcRenderer.invoke(IPC.EVENTS_DELETE_ATTRIBUTIONS, projectId, items),
+  },
+  activityPeriods: {
+    resolve: (projectId, start, end) =>
+      ipcRenderer.invoke(IPC.ACTIVITY_PERIODS_RESOLVE, projectId, start, end),
   },
 };
 

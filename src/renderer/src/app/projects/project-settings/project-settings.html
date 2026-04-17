@@ -175,6 +175,49 @@
       </ul>
     </section>
 
+    <!-- Activity Periods -->
+    <section class="mb-10">
+      <h2 class="text-xl font-semibold">Activity Periods</h2>
+      <hr class="my-3 border-surface" />
+      <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div>
+          <div class="font-medium">Idle timeout</div>
+          <p class="mt-1 text-xs text-muted-color">
+            How long of inactivity before a period is considered closed.
+          </p>
+        </div>
+        <div>
+          <p-inputNumber
+            [ngModel]="draftIdleTimeoutMinutes()"
+            (ngModelChange)="draftIdleTimeoutMinutes.set($event)"
+            suffix=" min"
+            [min]="1"
+            [max]="240"
+            [step]="1"
+            fluid
+          />
+        </div>
+
+        <div>
+          <div class="font-medium">Trailing duration</div>
+          <p class="mt-1 text-xs text-muted-color">
+            Time credited after the last event. Cannot exceed the idle timeout.
+          </p>
+        </div>
+        <div>
+          <p-inputNumber
+            [ngModel]="draftTrailingMinutes()"
+            (ngModelChange)="draftTrailingMinutes.set($event)"
+            suffix=" min"
+            [min]="0"
+            [max]="draftIdleTimeoutMinutes()"
+            [step]="1"
+            fluid
+          />
+        </div>
+      </div>
+    </section>
+
     <!-- Danger Zone -->
     <section class="mb-10">
       <h2 class="text-xl font-semibold">Danger Zone</h2>

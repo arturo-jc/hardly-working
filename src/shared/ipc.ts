@@ -5,6 +5,8 @@ export type Project = {
   name: string;
   created_at: string;
   last_updated_at: string;
+  idle_timeout_seconds: number;
+  trailing_duration_seconds: number;
 };
 
 export type Directory = {
@@ -53,11 +55,11 @@ export type ProjectDetails = {
   browser_profiles: ProjectBrowserProfile[];
 };
 
-export type LogKind = 'file_change' | 'website_visit' | 'commit';
+export type EventKind = 'file_change' | 'website_visit' | 'commit';
 
-export type LogRow = {
+export type EventRow = {
   id: number;
-  kind: LogKind;
+  kind: EventKind;
   time: string;
   changeType?: 'create' | 'modify' | 'delete';
   filename?: string;
@@ -76,19 +78,38 @@ export type LogRow = {
   extra?: Record<string, unknown>;
 };
 
-export type LogsResponse = {
+export type EventsResponse = {
   total: number;
   page: number;
   pageSize: number;
-  rows: LogRow[];
+  rows: EventRow[];
 };
 
-export type LogFilters = {
-  kinds?: LogKind[];
+export type EventFilters = {
+  kinds?: EventKind[];
   start?: string;
   end?: string;
   page?: number;
   pageSize?: number;
+};
+
+// ── Activity periods ────────────────────────────────────────────────────
+
+export type ActivityPeriod = {
+  start: string;
+  end: string;
+  durationSeconds: number;
+  counts: {
+    file_change: number;
+    website_visit: number;
+    commit: number;
+  };
+  truncatedLeft: boolean;
+  truncatedRight: boolean;
+};
+
+export type ResolveActivityPeriodsResponse = {
+  periods: ActivityPeriod[];
 };
 
 // ── Update payload ──────────────────────────────────────────────────────
@@ -102,6 +123,8 @@ export type UpdateProjectPatch = {
   name?: string;
   paths?: string[];
   browserProfiles?: ProjectBrowserProfileInput[];
+  idleTimeoutSeconds?: number;
+  trailingDurationSeconds?: number;
 };
 export type ProjectPathSuggestionsResponse = {
   paths: string[];
@@ -120,11 +143,13 @@ export const IPC = {
   BROWSER_PROFILES_LIST: 'browser-profiles:list',
   BROWSER_PROFILES_DISCOVER: 'browser-profiles:discover',
 
-  LOGS_QUERY: 'logs:query',
-  LOGS_DELETE_ATTRIBUTIONS: 'logs:delete-attributions',
+  EVENTS_QUERY: 'events:query',
+  EVENTS_DELETE_ATTRIBUTIONS: 'events:delete-attributions',
+
+  ACTIVITY_PERIODS_RESOLVE: 'activity-periods:resolve',
 } as const;
 
-export type LogAttributionRef = { id: number; kind: LogKind };
+export type EventAttributionRef = { id: number; kind: EventKind };
 
 // ── API type (exposed via preload) ──────────────────────────────────────
 
@@ -141,8 +166,11 @@ export type ElectronApi = {
     list(): Promise<{ browser_profiles: BrowserProfile[] }>;
     discover(): Promise<{ browser_profiles: BrowserProfile[] }>;
   };
-  logs: {
-    query(projectId: number, filters: LogFilters): Promise<LogsResponse>;
-    deleteAttributions(projectId: number, items: LogAttributionRef[]): Promise<{ deleted: number }>;
+  events: {
+    query(projectId: number, filters: EventFilters): Promise<EventsResponse>;
+    deleteAttributions(projectId: number, items: EventAttributionRef[]): Promise<{ deleted: number }>;
+  };
+  activityPeriods: {
+    resolve(projectId: number, start: string, end: string): Promise<ResolveActivityPeriodsResponse>;
   };
 };

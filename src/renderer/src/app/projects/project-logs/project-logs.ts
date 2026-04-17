@@ -14,7 +14,7 @@ import { getRouterSelectors } from '@ngrx/router-store';
 
 import { ProjectsActions } from '../projects.actions';
 import { projectsFeature } from '../projects.reducer';
-import type { LogFilters, LogKind } from '@shared/ipc';
+import type { EventFilters, EventKind } from '@shared/ipc';
 
 const { selectRouteParam } = getRouterSelectors();
 
@@ -48,7 +48,7 @@ export class ProjectLogs implements OnInit {
   error = this.store.selectSignal(projectsFeature.selectError);
 
   filterForm = new FormGroup({
-    kinds: new FormControl<LogKind[]>([], { nonNullable: true }),
+    kinds: new FormControl<EventKind[]>([], { nonNullable: true }),
     dateRange: new FormControl<Date[] | null>(null),
   });
 
@@ -90,7 +90,7 @@ export class ProjectLogs implements OnInit {
   private dispatchLoad(page: number, pageSize: number) {
     const v = this.filterForm.getRawValue();
     const range = v.dateRange;
-    const filters: LogFilters = {
+    const filters: EventFilters = {
       kinds: v.kinds.length > 0 ? v.kinds : undefined,
       start: range?.[0] ? range[0].toISOString() : undefined,
       end: range?.[1] ? range[1].toISOString() : undefined,

@@ -11,6 +11,7 @@ import type {
   UrlMatchType,
 } from '@shared/ipc';
 import { ButtonModule } from 'primeng/button';
+import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
 import { MenuModule } from 'primeng/menu';
 import { ToggleButtonModule } from 'primeng/togglebutton';
@@ -48,6 +49,7 @@ const EMPTY_ADD_DRAFT: AddDraft = { pattern: '', match_type: 'contains' };
     CommonModule,
     FormsModule,
     ButtonModule,
+    InputNumberModule,
     InputTextModule,
     MenuModule,
     ToggleButtonModule,
@@ -79,6 +81,8 @@ export class ProjectSettings implements OnInit {
   draftProfiles = signal<DraftProfile[]>([]);
   addDrafts = signal<Record<number, AddDraft>>({});
   pathSuggestions = signal<string[]>([]);
+  draftIdleTimeoutMinutes = signal(15);
+  draftTrailingMinutes = signal(2);
 
   browserMenuItems: MenuItem[] = [
     {
@@ -105,6 +109,12 @@ export class ProjectSettings implements OnInit {
             match_type: r.match_type,
           })),
         })),
+      );
+      this.draftIdleTimeoutMinutes.set(
+        Math.max(1, Math.round(c.project.idle_timeout_seconds / 60)),
+      );
+      this.draftTrailingMinutes.set(
+        Math.max(0, Math.round(c.project.trailing_duration_seconds / 60)),
       );
     });
   }
@@ -322,6 +332,8 @@ export class ProjectSettings implements OnInit {
           .map((r) => ({ pattern: r.pattern.trim(), match_type: r.match_type })),
       }),
     );
+    const idleMinutes = this.draftIdleTimeoutMinutes();
+    const trailingMinutes = Math.min(this.draftTrailingMinutes(), idleMinutes);
     this.store.dispatch(
       ProjectsActions.updateProjectTriggered({
         projectId,
@@ -329,6 +341,8 @@ export class ProjectSettings implements OnInit {
           name: this.draftName().trim(),
           paths: this.draftPaths(),
           browserProfiles,
+          idleTimeoutSeconds: idleMinutes * 60,
+          trailingDurationSeconds: trailingMinutes * 60,
         },
       }),
     );

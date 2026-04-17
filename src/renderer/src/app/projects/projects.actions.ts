@@ -1,13 +1,14 @@
 import { createActionGroup, emptyProps, props } from '@ngrx/store';
 
 import type {
+  ActivityPeriod,
   BrowserProfile,
-  LogFilters,
-  LogsResponse,
+  EventAttributionRef,
+  EventFilters,
+  EventsResponse,
   Project,
   ProjectDetails,
   UpdateProjectPatch,
-  LogAttributionRef,
 } from '@shared/ipc';
 
 export const ProjectsActions = createActionGroup({
@@ -49,12 +50,24 @@ export const ProjectsActions = createActionGroup({
     'Discover Browser Profiles Failure': props<{ error: string }>(),
 
     // Logs
-    'Fetch Project Logs Triggered': props<{ projectId: number; filters: LogFilters }>(),
-    'Fetch Project Logs Success': props<{ response: LogsResponse }>(),
+    'Fetch Project Logs Triggered': props<{ projectId: number; filters: EventFilters }>(),
+    'Fetch Project Logs Success': props<{ response: EventsResponse }>(),
     'Fetch Project Logs Failure': props<{ error: string }>(),
 
-    'Delete Log Attributions Triggered': props<{ projectId: number; items: LogAttributionRef[] }>(),
-    'Delete Log Attributions Success': props<{ items: LogAttributionRef[] }>(),
+    'Delete Log Attributions Triggered': props<{ projectId: number; items: EventAttributionRef[] }>(),
+    'Delete Log Attributions Success': props<{ items: EventAttributionRef[] }>(),
     'Delete Log Attributions Failure': props<{ error: string }>(),
+
+    // Activity periods
+    'Fetch Activity Periods Triggered': props<{
+      projectId: number;
+      start: string;
+      end: string;
+    }>(),
+    'Fetch Activity Periods Success': props<{
+      projectId: number;
+      periods: ActivityPeriod[];
+    }>(),
+    'Fetch Activity Periods Failure': props<{ projectId: number; error: string }>(),
   },
 });

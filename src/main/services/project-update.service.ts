@@ -18,7 +18,11 @@ export type UpdateProjectPatch = {
   name?: string;
   paths?: string[];
   browserProfiles?: ProjectBrowserProfileInput[];
+  idleTimeoutSeconds?: number;
+  trailingDurationSeconds?: number;
 };
+
+const MAX_IDLE_TIMEOUT_SECONDS = 14400;
 
 const URL_MATCH_TYPES: readonly UrlMatchType[] = [
   'exact',
@@ -73,7 +77,28 @@ function browserProfileExists(id: number): boolean {
   );
 }
 
-function validate(patch: UpdateProjectPatch): void {
+function isNonNegativeInteger(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0;
+}
+
+function getProjectParams(
+  projectId: number,
+): { idle_timeout_seconds: number; trailing_duration_seconds: number } {
+  const row = db
+    .prepare<
+      [number],
+      { idle_timeout_seconds: number; trailing_duration_seconds: number }
+    >(
+      `SELECT idle_timeout_seconds, trailing_duration_seconds
+         FROM projects
+        WHERE id = ?`,
+    )
+    .get(projectId);
+  if (!row) throw new Error('project not found');
+  return row;
+}
+
+function validate(projectId: number, patch: UpdateProjectPatch): void {
   const errors: string[] = [];
 
   if ('name' in patch) {
@@ -141,6 +166,40 @@ function validate(patch: UpdateProjectPatch): void {
           }
         }
       }
+    }
+  }
+
+  const updatesIdle = 'idleTimeoutSeconds' in patch;
+  const updatesTrailing = 'trailingDurationSeconds' in patch;
+
+  if (updatesIdle) {
+    if (!isNonNegativeInteger(patch.idleTimeoutSeconds) || patch.idleTimeoutSeconds! < 1) {
+      errors.push('idleTimeoutSeconds must be a positive integer');
+    } else if (patch.idleTimeoutSeconds! > MAX_IDLE_TIMEOUT_SECONDS) {
+      errors.push(
+        `idleTimeoutSeconds must not exceed ${MAX_IDLE_TIMEOUT_SECONDS}`,
+      );
+    }
+  }
+
+  if (updatesTrailing && !isNonNegativeInteger(patch.trailingDurationSeconds)) {
+    errors.push('trailingDurationSeconds must be a non-negative integer');
+  }
+
+  if (updatesIdle || updatesTrailing) {
+    const current = getProjectParams(projectId);
+    const effectiveIdle = updatesIdle
+      ? patch.idleTimeoutSeconds!
+      : current.idle_timeout_seconds;
+    const effectiveTrailing = updatesTrailing
+      ? patch.trailingDurationSeconds!
+      : current.trailing_duration_seconds;
+    if (
+      isNonNegativeInteger(effectiveIdle) &&
+      isNonNegativeInteger(effectiveTrailing) &&
+      effectiveTrailing > effectiveIdle
+    ) {
+      errors.push('trailingDurationSeconds must not exceed idleTimeoutSeconds');
     }
   }
 
@@ -296,7 +355,7 @@ export function updateProject(
   patch: UpdateProjectPatch,
 ): UpdateResult {
   if (!projectExists(projectId)) throw new Error('project not found');
-  validate(patch);
+  validate(projectId, patch);
 
   const result: UpdateResult = {
     directoriesChanged: false,
@@ -324,6 +383,18 @@ export function updateProject(
         projectId,
         patch.browserProfiles!,
       );
+    }
+
+    if ('idleTimeoutSeconds' in patch) {
+      db.prepare(
+        `UPDATE projects SET idle_timeout_seconds = ? WHERE id = ?`,
+      ).run(patch.idleTimeoutSeconds!, projectId);
+    }
+
+    if ('trailingDurationSeconds' in patch) {
+      db.prepare(
+        `UPDATE projects SET trailing_duration_seconds = ? WHERE id = ?`,
+      ).run(patch.trailingDurationSeconds!, projectId);
     }
 
     db.prepare(`UPDATE projects SET last_updated_at = datetime('now') WHERE id = ?`).run(

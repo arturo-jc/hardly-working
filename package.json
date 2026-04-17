@@ -13,6 +13,10 @@
     "postinstall": "electron-builder install-app-deps"
   },
   "dependencies": {
+    "@fullcalendar/angular": "^6.1.20",
+    "@fullcalendar/core": "^6.1.20",
+    "@fullcalendar/interaction": "^6.1.20",
+    "@fullcalendar/timegrid": "^6.1.20",
     "@ngrx/operators": "^21.1.0",
     "@primeuix/themes": "^2.0.3",
     "better-sqlite3": "^11.7.0",

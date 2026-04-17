@@ -141,7 +141,7 @@ export const fetchProjectLogs$ = createEffect(
     actions$.pipe(
       ofType(ProjectsActions.fetchProjectLogsTriggered),
       switchMap(({ projectId, filters }) =>
-        from(window.api.logs.query(projectId, filters)).pipe(
+        from(window.api.events.query(projectId, filters)).pipe(
           map((response) => ProjectsActions.fetchProjectLogsSuccess({ response })),
           catchError((e) => of(ProjectsActions.fetchProjectLogsFailure({ error: errMsg(e) }))),
         ),
@@ -155,10 +155,36 @@ export const deleteLogAttributions$ = createEffect(
     actions$.pipe(
       ofType(ProjectsActions.deleteLogAttributionsTriggered),
       switchMap(({ projectId, items }) =>
-        from(window.api.logs.deleteAttributions(projectId, items)).pipe(
+        from(window.api.events.deleteAttributions(projectId, items)).pipe(
           map(() => ProjectsActions.deleteLogAttributionsSuccess({ items })),
           catchError((e) =>
             of(ProjectsActions.deleteLogAttributionsFailure({ error: errMsg(e) })),
+          ),
+        ),
+      ),
+    ),
+  { functional: true },
+);
+
+export const fetchActivityPeriods$ = createEffect(
+  (actions$ = inject(Actions)) =>
+    actions$.pipe(
+      ofType(ProjectsActions.fetchActivityPeriodsTriggered),
+      switchMap(({ projectId, start, end }) =>
+        from(window.api.activityPeriods.resolve(projectId, start, end)).pipe(
+          map((r) =>
+            ProjectsActions.fetchActivityPeriodsSuccess({
+              projectId,
+              periods: r.periods,
+            }),
+          ),
+          catchError((e) =>
+            of(
+              ProjectsActions.fetchActivityPeriodsFailure({
+                projectId,
+                error: errMsg(e),
+              }),
+            ),
           ),
         ),
       ),

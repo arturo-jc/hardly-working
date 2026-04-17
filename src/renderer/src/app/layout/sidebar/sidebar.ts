@@ -81,6 +81,12 @@ export class Sidebar {
             ...tooltip('Dashboard'),
           },
           {
+            label: 'Timeline',
+            icon: 'pi pi-calendar',
+            routerLink: ['/projects', project.id, 'timeline'],
+            ...tooltip('Timeline'),
+          },
+          {
             label: 'Logs',
             icon: 'pi pi-list',
             routerLink: ['/projects', project.id, 'logs'],

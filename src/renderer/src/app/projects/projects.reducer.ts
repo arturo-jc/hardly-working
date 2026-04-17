@@ -1,14 +1,24 @@
 import { createFeature, createReducer, on } from '@ngrx/store';
 
 import { ProjectsActions } from './projects.actions';
-import type { BrowserProfile, LogFilters, LogsResponse, ProjectDetails, Project } from '@shared/ipc';
+import type {
+  ActivityPeriod,
+  BrowserProfile,
+  EventFilters,
+  EventsResponse,
+  ProjectDetails,
+  Project,
+} from '@shared/ipc';
 
 export type ProjectsState = {
   list: Project[];
   details: Record<number, ProjectDetails>;
   browserProfiles: BrowserProfile[];
-  logs: LogsResponse | null;
-  logFilters: LogFilters;
+  logs: EventsResponse | null;
+  logFilters: EventFilters;
+  activityPeriods: Record<number, ActivityPeriod[]>;
+  activityPeriodsLoading: Record<number, boolean>;
+  activityPeriodsError: Record<number, string | null>;
   createDialogOpen: boolean;
   loading: boolean;
   loadingMap: Record<number, boolean>;
@@ -22,6 +32,9 @@ const initialState: ProjectsState = {
   browserProfiles: [],
   logs: null,
   logFilters: { page: 1, pageSize: 50 },
+  activityPeriods: {},
+  activityPeriodsLoading: {},
+  activityPeriodsError: {},
   createDialogOpen: false,
   loading: false,
   loadingMap: {},
@@ -140,5 +153,22 @@ export const projectsFeature = createFeature({
       };
     }),
     on(ProjectsActions.deleteLogAttributionsFailure, (s, { error }) => ({ ...s, error })),
+
+    // ── Activity periods ──
+    on(ProjectsActions.fetchActivityPeriodsTriggered, (s, { projectId }) => ({
+      ...s,
+      activityPeriodsLoading: { ...s.activityPeriodsLoading, [projectId]: true },
+      activityPeriodsError: { ...s.activityPeriodsError, [projectId]: null },
+    })),
+    on(ProjectsActions.fetchActivityPeriodsSuccess, (s, { projectId, periods }) => ({
+      ...s,
+      activityPeriodsLoading: { ...s.activityPeriodsLoading, [projectId]: false },
+      activityPeriods: { ...s.activityPeriods, [projectId]: periods },
+    })),
+    on(ProjectsActions.fetchActivityPeriodsFailure, (s, { projectId, error }) => ({
+      ...s,
+      activityPeriodsLoading: { ...s.activityPeriodsLoading, [projectId]: false },
+      activityPeriodsError: { ...s.activityPeriodsError, [projectId]: error },
+    })),
   ),
 });
