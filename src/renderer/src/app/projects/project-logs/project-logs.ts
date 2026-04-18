@@ -9,7 +9,6 @@ import { ButtonModule } from 'primeng/button';
 import { MultiSelect } from 'primeng/multiselect';
 import { DatePicker } from 'primeng/datepicker';
 import { TableModule, TableLazyLoadEvent } from 'primeng/table';
-import { Tooltip } from 'primeng/tooltip';
 import { getRouterSelectors } from '@ngrx/router-store';
 
 import { ProjectsActions } from '../projects.actions';
@@ -21,7 +20,7 @@ const { selectRouteParam } = getRouterSelectors();
 @Component({
   selector: 'app-project-logs',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink, ButtonModule, MultiSelect, DatePicker, TableModule, Tooltip],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, ButtonModule, MultiSelect, DatePicker, TableModule],
   templateUrl: './project-logs.html',
 })
 export class ProjectLogs implements OnInit {
