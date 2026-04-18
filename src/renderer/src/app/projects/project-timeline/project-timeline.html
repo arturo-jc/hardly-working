@@ -2,6 +2,39 @@
   @if (error(); as e) {
     <p class="mb-3 text-sm text-red-600">{{ e }}</p>
   }
+  <div class="mb-4 flex items-center gap-4">
+    <p-buttongroup>
+      <p-button
+        icon="pi pi-chevron-left"
+        severity="secondary"
+        [outlined]="true"
+        (onClick)="prev()"
+        ariaLabel="Previous"
+      />
+      <p-button
+        label="Today"
+        severity="secondary"
+        [outlined]="true"
+        (onClick)="today()"
+      />
+      <p-button
+        icon="pi pi-chevron-right"
+        severity="secondary"
+        [outlined]="true"
+        (onClick)="next()"
+        ariaLabel="Next"
+      />
+    </p-buttongroup>
+    <h2 class="flex-1 text-center text-lg font-semibold">{{ title() }}</h2>
+    <p-selectButton
+      [options]="viewOptions"
+      optionLabel="label"
+      optionValue="value"
+      [ngModel]="currentView()"
+      (ngModelChange)="onViewChange($event)"
+      [allowEmpty]="false"
+    />
+  </div>
   <div class="flex-1 min-h-0">
     <full-calendar [options]="calendarOptions()" [events]="events()">
       <ng-template #eventContent let-arg>

@@ -3,18 +3,25 @@ import {
   computed,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { getRouterSelectors } from '@ngrx/router-store';
-import { FullCalendarModule } from '@fullcalendar/angular';
+import { FullCalendarComponent, FullCalendarModule } from '@fullcalendar/angular';
 import type { CalendarOptions, DatesSetArg, EventInput } from '@fullcalendar/core';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
+import { ButtonModule } from 'primeng/button';
+import { ButtonGroupModule } from 'primeng/buttongroup';
+import { SelectButtonModule } from 'primeng/selectbutton';
 
 import { ProjectsActions } from '../projects.actions';
 import { projectsFeature } from '../projects.reducer';
 import type { ActivityPeriod } from '@shared/ipc';
+
+type ViewName = 'timeGridWeek' | 'timeGridDay';
 
 const { selectRouteParam } = getRouterSelectors();
 
@@ -37,12 +44,27 @@ type PeriodProps = {
 @Component({
   selector: 'app-project-timeline',
   standalone: true,
-  imports: [CommonModule, FullCalendarModule],
+  imports: [
+    CommonModule,
+    FormsModule,
+    FullCalendarModule,
+    ButtonModule,
+    ButtonGroupModule,
+    SelectButtonModule,
+  ],
   templateUrl: './project-timeline.html',
   styleUrl: './project-timeline.scss',
 })
 export class ProjectTimeline {
   private store = inject(Store);
+  private calendarCmp = viewChild<FullCalendarComponent>(FullCalendarComponent);
+
+  viewOptions: { label: string; value: ViewName }[] = [
+    { label: 'Week', value: 'timeGridWeek' },
+    { label: 'Day', value: 'timeGridDay' },
+  ];
+  currentView = signal<ViewName>('timeGridWeek');
+  title = signal<string>('');
 
   private projectIdParam = this.store.selectSignal(selectRouteParam('projectId'));
   projectId = computed(() => Number(this.projectIdParam()));
@@ -75,11 +97,7 @@ export class ProjectTimeline {
   calendarOptions = signal<CalendarOptions>({
     plugins: [timeGridPlugin, interactionPlugin],
     initialView: 'timeGridWeek',
-    headerToolbar: {
-      left: 'prev,next today',
-      center: 'title',
-      right: 'timeGridWeek,timeGridDay',
-    },
+    headerToolbar: false,
     firstDay: 1,
     nowIndicator: true,
     editable: false,
@@ -92,6 +110,8 @@ export class ProjectTimeline {
   });
 
   onDatesSet(info: DatesSetArg) {
+    this.title.set(info.view.title);
+    this.currentView.set(info.view.type as ViewName);
     const projectId = this.projectId();
     if (!projectId) return;
     this.store.dispatch(
@@ -101,6 +121,23 @@ export class ProjectTimeline {
         end: info.end.toISOString(),
       }),
     );
+  }
+
+  prev() {
+    this.calendarCmp()?.getApi().prev();
+  }
+
+  next() {
+    this.calendarCmp()?.getApi().next();
+  }
+
+  today() {
+    this.calendarCmp()?.getApi().today();
+  }
+
+  onViewChange(value: ViewName | null) {
+    if (!value) return;
+    this.calendarCmp()?.getApi().changeView(value);
   }
 
   periodProps(arg: { event: { extendedProps: PeriodProps } }): PeriodProps {
