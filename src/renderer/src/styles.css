@@ -32,3 +32,45 @@ p-table .p-paginator {
   border-top-left-radius: 0;
   border-top-right-radius: 0;
 }
+
+:root {
+    --fc-border-color: var(--p-content-border-color);
+    --fc-page-bg-color: transparent;
+    --fc-neutral-bg-color: transparent;
+    --fc-list-event-hover-bg-color: var(--p-surface-100);
+    --fc-today-bg-color: color-mix(in srgb, var(--p-primary-color) 10%, transparent);
+    --fc-now-indicator-color: var(--p-primary-color);
+    --fc-event-bg-color: var(--p-primary-color);
+    --fc-event-border-color: var(--p-primary-color);
+    --fc-event-text-color: var(--p-primary-contrast-color);
+}
+
+.fc .fc-button {
+  background: var(--p-button-secondary-background);
+  border-color: var(--p-button-secondary-border-color);
+  color: var(--p-button-secondary-color);
+  font-size: 0.85rem;
+  text-transform: capitalize;
+}
+
+.fc .fc-button:hover {
+  background: var(--p-button-secondary-hover-background);
+  border-color: var(--p-button-secondary-hover-border-color);
+  color: var(--p-button-secondary-hover-color);
+}
+
+.fc .fc-button-primary:not(:disabled).fc-button-active,
+.fc .fc-button-primary:not(:disabled):active {
+  background: var(--p-primary-color);
+  border-color: var(--p-primary-color);
+  color: var(--p-primary-contrast-color);
+}
+
+.fc-timegrid-event .fc-event-main {
+  padding: 0;
+}
+
+.fc .fc-toolbar-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+}

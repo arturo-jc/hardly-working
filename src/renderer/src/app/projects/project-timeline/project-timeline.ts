@@ -88,6 +88,7 @@ export class ProjectTimeline {
     height: '100%',
     expandRows: true,
     datesSet: (info: DatesSetArg) => this.onDatesSet(info),
+    slotDuration: '02:00:00',
   });
 
   onDatesSet(info: DatesSetArg) {
