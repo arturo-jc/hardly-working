@@ -1,6 +1,5 @@
-import { Component, computed, DestroyRef, effect, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
 import { ReactiveFormsModule, FormControl, FormGroup } from '@angular/forms';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { debounceTime } from 'rxjs';
@@ -9,13 +8,11 @@ import { ButtonModule } from 'primeng/button';
 import { MultiSelect } from 'primeng/multiselect';
 import { DatePicker } from 'primeng/datepicker';
 import { TableModule, TableLazyLoadEvent } from 'primeng/table';
-import { getRouterSelectors } from '@ngrx/router-store';
 
-import { ProjectsActions } from '../projects.actions';
-import { projectsFeature } from '../projects.reducer';
+import { LogsActions } from './logs.actions';
+import { logsFeature } from './logs.reducer';
+import { projectFeature } from '../project.reducer';
 import type { EventFilters, EventKind } from '@shared/ipc';
-
-const { selectRouteParam } = getRouterSelectors();
 
 type ColumnKey =
   | 'time'
@@ -37,18 +34,14 @@ type ColumnKey =
 @Component({
   selector: 'app-project-logs',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink, ButtonModule, MultiSelect, DatePicker, TableModule],
+  imports: [CommonModule, ReactiveFormsModule, ButtonModule, MultiSelect, DatePicker, TableModule],
   templateUrl: './project-logs.html',
 })
-export class ProjectLogs implements OnInit {
+export class ProjectLogs {
   private store = inject(Store);
   private destroyRef = inject(DestroyRef);
 
-  private projectIdParam = this.store.selectSignal(selectRouteParam('projectId'));
-  private detailsMap = this.store.selectSignal(projectsFeature.selectDetails);
-
-  projectId = computed(() => Number(this.projectIdParam()));
-  current = computed(() => this.detailsMap()[this.projectId()] ?? null);
+  private projectId = this.store.selectSignal(projectFeature.selectId);
 
   kindOptions = [
     { label: 'File change', value: 'file_change', icon: 'pi pi-file-edit' },
@@ -99,10 +92,9 @@ export class ProjectLogs implements OnInit {
 
   rowsPerPageOptions = [25, 50, 100, 250, 500];
 
-  logs = this.store.selectSignal(projectsFeature.selectLogs);
-  filters = this.store.selectSignal(projectsFeature.selectLogFilters);
-  loading = this.store.selectSignal(projectsFeature.selectLoading);
-  error = this.store.selectSignal(projectsFeature.selectError);
+  logs = this.store.selectSignal(logsFeature.selectLogs);
+  loading = this.store.selectSignal(logsFeature.selectLoading);
+  error = this.store.selectSignal(logsFeature.selectError);
 
   filterForm = new FormGroup({
     kinds: new FormControl<EventKind[]>([], { nonNullable: true }),
@@ -128,6 +120,10 @@ export class ProjectLogs implements OnInit {
       const kinds = this.kindsValue();
       this.columnsControl.setValue(this.deriveColumnsForKinds(kinds));
     });
+
+    this.filterForm.valueChanges
+      .pipe(debounceTime(300), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.dispatchLoad(1, this.logs()?.pageSize ?? 50));
   }
 
   private deriveColumnsForKinds(kinds: EventKind[]): ColumnKey[] {
@@ -138,22 +134,16 @@ export class ProjectLogs implements OnInit {
     return this.columnOptions.map((o) => o.value).filter((v) => keep.has(v));
   }
 
-  ngOnInit() {
-    this.filterForm.valueChanges
-      .pipe(debounceTime(300), takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.dispatchLoad(1, this.logs()?.pageSize ?? 50));
-  }
-
   resetFilters() {
     this.filterForm.reset();
   }
 
   onRemove() {
+    const projectId = this.projectId();
+    if (projectId === null) return;
     const items = this.selectedRows().map((r) => ({ id: r.id, kind: r.kind }));
     if (items.length === 0) return;
-    this.store.dispatch(
-      ProjectsActions.deleteLogAttributionsTriggered({ projectId: this.projectId(), items }),
-    );
+    this.store.dispatch(LogsActions.deleteLogAttributionsTriggered({ projectId, items }));
     this.selectedRows.set([]);
   }
 
@@ -164,6 +154,8 @@ export class ProjectLogs implements OnInit {
   }
 
   private dispatchLoad(page: number, pageSize: number) {
+    const projectId = this.projectId();
+    if (projectId === null) return;
     const v = this.filterForm.getRawValue();
     const range = v.dateRange;
     const filters: EventFilters = {
@@ -173,6 +165,6 @@ export class ProjectLogs implements OnInit {
       page,
       pageSize,
     };
-    this.store.dispatch(ProjectsActions.fetchProjectLogsTriggered({ projectId: this.projectId(), filters }));
+    this.store.dispatch(LogsActions.fetchLogsTriggered({ projectId, filters }));
   }
 }

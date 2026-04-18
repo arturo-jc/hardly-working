@@ -118,7 +118,7 @@ function getProjectDetails(projectId: number) {
     url_rules: urlRulesByPbp.get(p.id) ?? [],
   }));
 
-  return { project, directories, repos, browser_profiles };
+  return { ...project, directories, repos, browser_profiles };
 }
 
 // ── projects ──────────────────────────────────────────────────────────

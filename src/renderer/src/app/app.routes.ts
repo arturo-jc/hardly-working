@@ -1,10 +1,10 @@
 import { Routes } from '@angular/router';
 
 import { Projects } from './projects/projects/projects';
-import { ProjectDashboard } from './projects/project-dashboard/project-dashboard';
-import { ProjectSettings } from './projects/project-settings/project-settings';
-import { ProjectLogs } from './projects/project-logs/project-logs';
-import { ProjectTimeline } from './projects/project-timeline/project-timeline';
+import { ProjectDashboard } from './projects/project/project-dashboard/project-dashboard';
+import { ProjectSettings } from './projects/project/project-settings/project-settings';
+import { ProjectLogs } from './projects/project/project-logs/project-logs';
+import { ProjectTimeline } from './projects/project/project-timeline/project-timeline';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'projects' },

@@ -8,7 +8,6 @@ import {
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Store } from '@ngrx/store';
-import { getRouterSelectors } from '@ngrx/router-store';
 import { FullCalendarComponent, FullCalendarModule } from '@fullcalendar/angular';
 import type { CalendarOptions, DatesSetArg, EventInput } from '@fullcalendar/core';
 import timeGridPlugin from '@fullcalendar/timegrid';
@@ -17,13 +16,12 @@ import { ButtonModule } from 'primeng/button';
 import { ButtonGroupModule } from 'primeng/buttongroup';
 import { SelectButtonModule } from 'primeng/selectbutton';
 
-import { ProjectsActions } from '../projects.actions';
-import { projectsFeature } from '../projects.reducer';
+import { TimelineActions } from './timeline.actions';
+import { timelineFeature } from './timeline.reducer';
+import { projectFeature } from '../project.reducer';
 import type { ActivityPeriod } from '@shared/ipc';
 
 type ViewName = 'timeGridWeek' | 'timeGridDay';
-
-const { selectRouteParam } = getRouterSelectors();
 
 function formatDuration(totalSeconds: number): string {
   const minutes = Math.max(0, Math.round(totalSeconds / 60));
@@ -66,20 +64,11 @@ export class ProjectTimeline {
   currentView = signal<ViewName>('timeGridWeek');
   title = signal<string>('');
 
-  private projectIdParam = this.store.selectSignal(selectRouteParam('projectId'));
-  projectId = computed(() => Number(this.projectIdParam()));
+  private projectId = this.store.selectSignal(projectFeature.selectId);
 
-  private periodsMap = this.store.selectSignal(projectsFeature.selectActivityPeriods);
-  private loadingMap = this.store.selectSignal(
-    projectsFeature.selectActivityPeriodsLoading,
-  );
-  private errorMap = this.store.selectSignal(projectsFeature.selectActivityPeriodsError);
-
-  periods = computed<ActivityPeriod[]>(
-    () => this.periodsMap()[this.projectId()] ?? [],
-  );
-  loading = computed(() => this.loadingMap()[this.projectId()] ?? false);
-  error = computed(() => this.errorMap()[this.projectId()] ?? null);
+  periods = this.store.selectSignal(timelineFeature.selectActivityPeriods);
+  loading = this.store.selectSignal(timelineFeature.selectLoading);
+  error = this.store.selectSignal(timelineFeature.selectError);
 
   events = computed<EventInput[]>(() =>
     this.periods().map((p) => ({
@@ -113,9 +102,9 @@ export class ProjectTimeline {
     this.title.set(info.view.title);
     this.currentView.set(info.view.type as ViewName);
     const projectId = this.projectId();
-    if (!projectId) return;
+    if (projectId === null) return;
     this.store.dispatch(
-      ProjectsActions.fetchActivityPeriodsTriggered({
+      TimelineActions.fetchActivityPeriodsTriggered({
         projectId,
         start: info.start.toISOString(),
         end: info.end.toISOString(),

@@ -48,8 +48,7 @@ export type ProjectBrowserProfile = {
   url_rules: UrlRule[];
 };
 
-export type ProjectDetails = {
-  project: Project;
+export type ProjectDetails = Project & {
   directories: Directory[];
   repos: Repo[];
   browser_profiles: ProjectBrowserProfile[];

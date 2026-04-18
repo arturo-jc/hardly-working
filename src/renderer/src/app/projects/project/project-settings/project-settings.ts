@@ -1,11 +1,13 @@
-import { Component, computed, effect, inject, signal, OnInit } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Store } from '@ngrx/store';
-import { getRouterSelectors } from '@ngrx/router-store';
 
-import { ProjectsActions } from '../projects.actions';
-import { projectsFeature } from '../projects.reducer';
+import { AppActions } from '../../../app.actions';
+import { appFeature } from '../../../app.reducer';
+import { ProjectsActions } from '../../projects.actions';
+import { ProjectActions } from '../project.actions';
+import { projectFeature } from '../project.reducer';
 import type {
   ProjectBrowserProfileInput,
   UrlMatchType,
@@ -21,9 +23,7 @@ import {
   AutoCompleteCompleteEvent,
   AutoCompleteModule,
 } from 'primeng/autocomplete';
-import { SelectInputGroup } from '../../shared/select-input-group/select-input-group';
-
-const { selectRouteParam } = getRouterSelectors();
+import { SelectInputGroup } from '../../../shared/select-input-group/select-input-group';
 
 const MATCH_TYPE_OPTIONS: { label: string; value: UrlMatchType }[] = [
   { label: 'contains', value: 'contains' },
@@ -58,24 +58,20 @@ const EMPTY_ADD_DRAFT: AddDraft = { pattern: '', match_type: 'contains' };
   ],
   templateUrl: './project-settings.html',
 })
-export class ProjectSettings implements OnInit {
+export class ProjectSettings {
   readonly matchTypeOptions = MATCH_TYPE_OPTIONS;
   private store = inject(Store);
   private pathAutocompleteRequestId = 0;
 
-  private projectIdParam = this.store.selectSignal(selectRouteParam('projectId'));
-  private detailsMap = this.store.selectSignal(projectsFeature.selectDetails);
-  private loadingMap = this.store.selectSignal(projectsFeature.selectLoadingMap);
-  private errorMap = this.store.selectSignal(projectsFeature.selectErrorMap);
+  private state = this.store.selectSignal(projectFeature.selectProjectState);
 
-  projectId = computed(() => Number(this.projectIdParam()));
-  current = computed(() => this.detailsMap()[this.projectId()] ?? null);
-  loading = computed(() => this.loadingMap()[this.projectId()] ?? false);
-  error = computed(() => this.errorMap()[this.projectId()] ?? null);
+  projectId = computed(() => this.state().id);
+  loaded = computed(() => this.state().id !== null);
+  loading = computed(() => this.state().loading);
+  error = computed(() => this.state().error);
 
-  allBrowserProfiles = this.store.selectSignal(projectsFeature.selectBrowserProfiles);
+  allBrowserProfiles = this.store.selectSignal(appFeature.selectBrowserProfiles);
 
-  // Local declarative draft state
   draftName = signal('');
   draftPaths = signal<string[]>([]);
   draftProfiles = signal<DraftProfile[]>([]);
@@ -94,15 +90,12 @@ export class ProjectSettings implements OnInit {
 
   constructor() {
     effect(() => {
-      const c = this.current();
-      if (!c) return;
-      this.draftName.set(c.project.name);
-      const paths = [
-        ...c.directories.map((d) => d.path),
-      ];
-      this.draftPaths.set(paths);
+      const s = this.state();
+      if (s.id === null) return;
+      this.draftName.set(s.name);
+      this.draftPaths.set(s.directories.map((d) => d.path));
       this.draftProfiles.set(
-        c.browser_profiles.map((p) => ({
+        s.browser_profiles.map((p) => ({
           browserProfileId: p.browser_profile.id,
           rules: p.url_rules.map((r) => ({
             pattern: r.pattern,
@@ -111,20 +104,16 @@ export class ProjectSettings implements OnInit {
         })),
       );
       this.draftIdleTimeoutMinutes.set(
-        Math.max(1, Math.round(c.project.idle_timeout_seconds / 60)),
+        Math.max(1, Math.round(s.idle_timeout_seconds / 60)),
       );
       this.draftTrailingMinutes.set(
-        Math.max(0, Math.round(c.project.trailing_duration_seconds / 60)),
+        Math.max(0, Math.round(s.trailing_duration_seconds / 60)),
       );
     });
   }
 
-  ngOnInit() {
-    this.store.dispatch(ProjectsActions.fetchBrowserProfilesTriggered());
-  }
-
   rescanBrowserProfiles() {
-    this.store.dispatch(ProjectsActions.discoverBrowserProfilesTriggered());
+    this.store.dispatch(AppActions.discoverBrowserProfilesTriggered());
   }
 
   async completePaths(event: AutoCompleteCompleteEvent) {
@@ -317,13 +306,13 @@ export class ProjectSettings implements OnInit {
 
   deleteProject() {
     const projectId = this.projectId();
-    if (!projectId) return;
+    if (projectId === null) return;
     this.store.dispatch(ProjectsActions.deleteProjectTriggered({ projectId }));
   }
 
   save() {
     const projectId = this.projectId();
-    if (!projectId) return;
+    if (projectId === null) return;
     const browserProfiles: ProjectBrowserProfileInput[] = this.draftProfiles().map(
       (p) => ({
         browserProfileId: p.browserProfileId,
@@ -335,7 +324,7 @@ export class ProjectSettings implements OnInit {
     const idleMinutes = this.draftIdleTimeoutMinutes();
     const trailingMinutes = Math.min(this.draftTrailingMinutes(), idleMinutes);
     this.store.dispatch(
-      ProjectsActions.updateProjectTriggered({
+      ProjectActions.updateProjectTriggered({
         projectId,
         patch: {
           name: this.draftName().trim(),

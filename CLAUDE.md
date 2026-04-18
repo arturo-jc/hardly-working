@@ -99,16 +99,101 @@ src/
   shared/ipc.ts                         # shared types + IPC channel constants
   renderer/src/app/
     app.{ts,html,routes.ts,config.ts}
+    app.{actions,reducer,effects}.ts    # app feature — singleton system resources
     layout/sidebar/
     projects/
-      projects.{actions,reducer,effects}.ts
-      project-dashboard/
-      project-timeline/                 # FullCalendar timeGrid week/day over periods
-      project-logs/                     # paginated events view
-      project-settings/
+      projects.{actions,reducer,effects}.ts     # projects feature — list + create + delete
       create-project/
-    shared/                             # cross-cutting renderer components
+      projects/                                 # list page component
+      project/                                  # nested under plural: mirrors /projects/:id
+        project.{actions,reducer,effects}.ts   # project feature — current project (singular)
+        project-dashboard/
+        project-settings/
+        project-logs/                          # paginated events view
+          logs.{actions,reducer,effects}.ts   # page-scoped feature, colocated
+        project-timeline/                      # FullCalendar timeGrid week/day over periods
+          timeline.{actions,reducer,effects}.ts
+    shared/
+      err-msg.ts                        # errMsg helper shared across effects
+      select-input-group/               # cross-cutting renderer components
 ```
+
+The `project/` directory (singular, non-route) nested inside `projects/` (plural,
+route) mirrors the URL hierarchy `/projects/:id/...`. Page components whose state
+lives in the singular `project` feature (or a feature colocated with the page itself)
+go here. Parent-route concerns stay at the plural level.
+
+## NgRx feature organization
+
+The renderer state is split into five features along clear scope boundaries. When
+adding new state, pick the feature that matches its lifetime and readers — don't
+staple onto the wrong one because it's small.
+
+- **`app` feature** — singleton system resources that any part of the app may read.
+  Kept deliberately tiny; currently just `browserProfiles` (OS-discovered browser
+  profiles). Lives at `src/renderer/src/app/app.{reducer,actions,effects}.ts`.
+  Loaded on startup from `app.ts#ngOnInit`.
+- **`projects` feature** — the projects *list* and list-level concerns: the
+  `projects[]` array, `createDialogOpen`, list-level `loading`/`error`, and the
+  create/delete flows. Lives at
+  `src/renderer/src/app/projects/projects.{reducer,actions,effects}.ts`.
+- **`project` feature** — the *current* project (singular). Flattened shape — no
+  `Record<number, ProjectDetails>` map pattern, no "source-of-truth lives in the
+  route param + detail map" lookup chains. The feature holds one project's worth of
+  fields (`id`, `name`, timestamps, timeout params, `directories`, `repos`,
+  `browser_profiles`, `loading`, `error`), and `id: number | null` is the "not
+  loaded" sentinel. The route param drives fetch/clear effects but is *not* the
+  read-side source of truth.
+- **`logs` feature** — colocated with the `project-logs` page at
+  `projects/project/project-logs/logs.{reducer,actions,effects}.ts`. State:
+  `{ projectId, logs, loading, error }`.
+- **`timeline` feature** — colocated with the `project-timeline` page at
+  `projects/project/project-timeline/timeline.{reducer,actions,effects}.ts`. State:
+  `{ projectId, activityPeriods, loading, error }`.
+
+### Route-driven fetch/clear, not route-as-source-of-truth
+
+Page-scoped features (`project`, `logs`, `timeline`) each have a "sync on navigate"
+effect that listens to `routerNavigatedAction`, reads `selectRouteParam('projectId')`
+(and the URL for logs), uses `distinctUntilChanged` to suppress no-ops, and
+dispatches either a `*Triggered` fetch or a `*Cleared` reset. Components read
+exclusively from feature selectors, not from route params.
+
+### Stale-response pattern
+
+Because the current-project slice is a single slot (not a map keyed by projectId),
+rapid navigation can let project-1's fetch resolve after project-2 is already in
+state. The pattern:
+
+- Every `*Triggered` / `*Success` / `*Failure` action payload carries `projectId`.
+- Reducers guard: `if (s.projectId !== projectId) return s;` before applying
+  success/failure. `*Triggered` handlers reset (or preserve, see below) state for
+  the new projectId.
+- Effects use `switchMap` inside fetch effects to cancel in-flight IPC when a new
+  trigger arrives.
+
+### Reducer resets vs. preserves on refetch
+
+A `*Triggered` handler that spreads `...initialState` will clobber the just-loaded
+data while the refetch is in flight. If the template gates a mount-triggering
+component (PrimeNG `p-table` with `[lazy]`, for example) on `@if (data(); as d)`,
+the unmount/remount will fire the component's init-time load callback, which
+dispatches another fetch, looping forever. Rule: on same-projectId refetch,
+preserve the existing data slice; only clear when `projectId` actually changes.
+See `logs.reducer.ts` for the pattern.
+
+### Cross-feature action handling
+
+NgRx reducers can listen to actions owned by other features. Two load-bearing
+examples:
+
+- `project.reducer.ts` listens to `ProjectsActions.deleteProjectSuccess` and
+  clears itself if the deleted project matches.
+- `projects.reducer.ts` listens to `ProjectActions.updateProjectSuccess` and
+  patches the matching list entry so the sidebar doesn't show stale names.
+
+When adding a feature that observes another feature's events, prefer this pattern
+over dispatching a duplicate action. Follow-ups live in `TODO.md`.
 
 ## Stack notes
 

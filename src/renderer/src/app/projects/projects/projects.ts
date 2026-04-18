@@ -19,7 +19,7 @@ import { ButtonModule } from 'primeng/button';
 })
 export class Projects implements OnInit {
   private store = inject(Store);
-  projects = this.store.selectSignal(projectsFeature.selectList);
+  projects = this.store.selectSignal(projectsFeature.selectProjects);
   loading = this.store.selectSignal(projectsFeature.selectLoading);
   error = this.store.selectSignal(projectsFeature.selectError);
 

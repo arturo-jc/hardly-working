@@ -2,6 +2,7 @@ import { Component, OnInit, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { Store } from '@ngrx/store';
 
+import { AppActions } from './app.actions';
 import { ProjectsActions } from './projects/projects.actions';
 import { CreateProject } from './projects/create-project/create-project';
 import { Sidebar } from './layout/sidebar/sidebar';
@@ -21,5 +22,6 @@ export class App implements OnInit {
 
   ngOnInit() {
     this.store.dispatch(ProjectsActions.fetchProjectsTriggered());
+    this.store.dispatch(AppActions.fetchBrowserProfilesTriggered());
   }
 }

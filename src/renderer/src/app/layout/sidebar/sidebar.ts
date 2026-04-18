@@ -29,7 +29,7 @@ const { selectRouteParam, selectUrl } = getRouterSelectors();
 export class Sidebar {
   private store = inject(Store);
   private router = inject(Router);
-  projects = this.store.selectSignal(projectsFeature.selectList);
+  projects = this.store.selectSignal(projectsFeature.selectProjects);
   private projectIdParam = this.store.selectSignal(selectRouteParam('projectId'));
   private currentUrl = this.store.selectSignal(selectUrl);
 

@@ -1,12 +1,12 @@
 <section class="max-w-4xl mx-auto p-6">
-  @if (loading() && !current()) {
+  @if (loading() && !loaded()) {
     <p class="text-sm text-muted-color">Loading…</p>
   }
   @if (error(); as e) {
     <p class="mb-3 text-sm text-red-600">{{ e }}</p>
   }
 
-  @if (current(); as c) {
+  @if (loaded()) {
     <!-- General -->
     <section class="mb-10">
       <h2 class="text-xl font-semibold">General</h2>
