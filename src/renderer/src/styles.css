@@ -20,6 +20,16 @@ app-root {
   background: var(--p-surface-800);
 }
 
+.app-link {
+  color: var(--p-primary-color);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.app-link:hover {
+  color: var(--p-primary-hover-color);
+}
+
 p-table .p-datatable-thead > tr > th:first-child {
   border-top-left-radius: var(--p-content-border-radius);
 }

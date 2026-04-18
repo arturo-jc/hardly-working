@@ -17,6 +17,23 @@ import type { EventFilters, EventKind } from '@shared/ipc';
 
 const { selectRouteParam } = getRouterSelectors();
 
+type ColumnKey =
+  | 'time'
+  | 'kind'
+  | 'summary'
+  | 'changeType'
+  | 'filename'
+  | 'filepath'
+  | 'directory'
+  | 'name'
+  | 'url'
+  | 'browserProfile'
+  | 'hash'
+  | 'message'
+  | 'description'
+  | 'repo'
+  | 'extra';
+
 @Component({
   selector: 'app-project-logs',
   standalone: true,
@@ -38,6 +55,38 @@ export class ProjectLogs implements OnInit {
     { label: 'Website visit', value: 'website_visit', icon: 'pi pi-globe' },
     { label: 'Commit', value: 'commit', icon: 'pi pi-github' },
   ];
+
+  kindMeta: Record<EventKind, { label: string; icon: string }> = {
+    file_change: { label: 'File change', icon: 'pi pi-file-edit' },
+    website_visit: { label: 'Website visit', icon: 'pi pi-globe' },
+    commit: { label: 'Commit', icon: 'pi pi-github' },
+  };
+
+  columnOptions: { value: ColumnKey; label: string }[] = [
+    { value: 'time', label: 'Time' },
+    { value: 'kind', label: 'Kind' },
+    { value: 'summary', label: 'Summary' },
+    { value: 'changeType', label: 'File change type' },
+    { value: 'filename', label: 'File name' },
+    { value: 'filepath', label: 'File path' },
+    { value: 'directory', label: 'File directory' },
+    { value: 'name', label: 'Page title' },
+    { value: 'url', label: 'URL' },
+    { value: 'browserProfile', label: 'Browser profile' },
+    { value: 'hash', label: 'Commit hash' },
+    { value: 'message', label: 'Commit message' },
+    { value: 'description', label: 'Commit description' },
+    { value: 'repo', label: 'Commit repo' },
+    { value: 'extra', label: 'Extra' },
+  ];
+
+  private defaultColumns: ColumnKey[] = ['time', 'kind', 'summary'];
+  columnsControl = new FormControl<ColumnKey[]>(this.defaultColumns, { nonNullable: true });
+  private columnsValue = toSignal(this.columnsControl.valueChanges, {
+    initialValue: this.defaultColumns,
+  });
+  visibleColumns = computed(() => new Set(this.columnsValue()));
+  visibleColumnCount = computed(() => this.columnsValue().length);
 
   rowsPerPageOptions = [25, 50, 100, 250, 500];
 
