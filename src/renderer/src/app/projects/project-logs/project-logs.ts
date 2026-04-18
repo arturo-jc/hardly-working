@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { ReactiveFormsModule, FormControl, FormGroup } from '@angular/forms';
@@ -88,6 +88,15 @@ export class ProjectLogs implements OnInit {
   visibleColumns = computed(() => new Set(this.columnsValue()));
   visibleColumnCount = computed(() => this.columnsValue().length);
 
+  autoFilterColumnsByKinds = signal(true);
+
+  private commonColumns: ColumnKey[] = ['time', 'kind', 'summary'];
+  private kindColumns: Record<EventKind, ColumnKey[]> = {
+    file_change: ['changeType', 'filename', 'filepath', 'directory', 'extra'],
+    website_visit: ['name', 'url', 'browserProfile', 'extra'],
+    commit: ['hash', 'message', 'description', 'repo', 'extra'],
+  };
+
   rowsPerPageOptions = [25, 50, 100, 250, 500];
 
   logs = this.store.selectSignal(projectsFeature.selectLogs);
@@ -101,6 +110,9 @@ export class ProjectLogs implements OnInit {
   });
 
   private formValue = toSignal(this.filterForm.valueChanges);
+  private kindsValue = toSignal(this.filterForm.controls.kinds.valueChanges, {
+    initialValue: this.filterForm.controls.kinds.value,
+  });
 
   hasFilters = computed(() => {
     const v = this.formValue() ?? {};
@@ -109,6 +121,22 @@ export class ProjectLogs implements OnInit {
 
   selectedRows = signal<any[]>([]);
   hasSelection = computed(() => this.selectedRows().length > 0);
+
+  constructor() {
+    effect(() => {
+      if (!this.autoFilterColumnsByKinds()) return;
+      const kinds = this.kindsValue();
+      this.columnsControl.setValue(this.deriveColumnsForKinds(kinds));
+    });
+  }
+
+  private deriveColumnsForKinds(kinds: EventKind[]): ColumnKey[] {
+    const keep = new Set<ColumnKey>(this.commonColumns);
+    for (const k of kinds) {
+      for (const c of this.kindColumns[k]) keep.add(c);
+    }
+    return this.columnOptions.map((o) => o.value).filter((v) => keep.has(v));
+  }
 
   ngOnInit() {
     this.filterForm.valueChanges
