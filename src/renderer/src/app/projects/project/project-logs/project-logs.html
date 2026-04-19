@@ -1,5 +1,5 @@
-<section class="p-6 max-w-5xl mx-auto">
-  <div class="flex gap-2 mb-4 items-start">
+<section class="p-6 max-w-7xl mx-auto">
+  <div [formGroup]="filterForm" class="flex gap-2 mb-4 items-start">
     <p-multiselect
       [formControl]="columnsControl"
       [options]="columnOptions"
@@ -7,39 +7,13 @@
       class="flex-1"
       styleClass="w-full"
     />
-  </div>
-  <div [formGroup]="filterForm" class="flex gap-2 mb-4 items-start">
-    <p-multiselect
-      formControlName="kinds"
-      [options]="kindOptions"
-      display="chip"
-      placeholder="All kinds"
-      class="flex-2"
-    >
-      <ng-template #item let-option>
-        <div class="flex items-center gap-2">
-          <i [class]="option.icon"></i>
-          <span>{{ option.label }}</span>
-        </div>
-      </ng-template>
-    </p-multiselect>
     <p-datepicker
       formControlName="dateRange"
       selectionMode="range"
       [showTime]="true"
       [showIcon]="true"
       placeholder="Date range"
-      class="flex-2"
-    />
-    <p-button
-      label="Reset filters"
-      icon="pi pi-filter-slash"
-      severity="secondary"
       class="flex-1"
-      styleClass="w-full"
-      [outlined]="true"
-      [disabled]="!hasFilters()"
-      (onClick)="resetFilters()"
     />
     <p-button
       label="Remove"
@@ -52,134 +26,234 @@
     />
   </div>
 
-  @if (fetchLoading()) {
-    <p>Loading…</p>
-  }
-  @if (fetchError(); as e) {
-    <p class="mb-3">{{ e }}</p>
-  }
-  @if (deleteError(); as e) {
-    <p class="mb-3">{{ e }}</p>
-  }
+  <div class="flex gap-6 items-start">
+    <aside [formGroup]="filterForm" class="w-64 shrink-0 flex flex-col gap-4">
+      <p-multiselect
+        formControlName="kinds"
+        [options]="kindOptions"
+        display="chip"
+        placeholder="All kinds"
+        styleClass="w-full"
+      >
+        <ng-template #item let-option>
+          <div class="flex items-center gap-2">
+            <i [class]="option.icon"></i>
+            <span>{{ option.label }}</span>
+          </div>
+        </ng-template>
+      </p-multiselect>
+      <p-button
+        label="Reset filters"
+        icon="pi pi-filter-slash"
+        severity="secondary"
+        styleClass="w-full"
+        [outlined]="true"
+        [disabled]="!hasFilters()"
+        (onClick)="resetFilters()"
+      />
+    </aside>
 
-  @if (logs(); as l) {
-    <p-table
-      [value]="l.rows"
-      [lazy]="true"
-      [paginator]="true"
-      [rows]="l.pageSize"
-      [totalRecords]="l.total"
-      [first]="(l.page - 1) * l.pageSize"
-      [rowsPerPageOptions]="rowsPerPageOptions"
-      dataKey="id"
-      [selection]="selectedRows()"
-      (selectionChange)="selectedRows.set($event)"
-      (onLazyLoad)="onLazyLoad($event)"
-      [scrollable]="true"
-    >
-      <ng-template #header>
-        <tr>
-          <th style="width: 3rem">
-            <p-tableHeaderCheckbox />
-          </th>
-          @if (visibleColumns().has('time')) { <th>Time</th> }
-          @if (visibleColumns().has('kind')) { <th>Kind</th> }
-          @if (visibleColumns().has('summary')) { <th>Summary</th> }
-          @if (visibleColumns().has('changeType')) { <th>File change type</th> }
-          @if (visibleColumns().has('filename')) { <th>File name</th> }
-          @if (visibleColumns().has('filepath')) { <th>File path</th> }
-          @if (visibleColumns().has('directory')) { <th>File directory</th> }
-          @if (visibleColumns().has('name')) { <th>Page title</th> }
-          @if (visibleColumns().has('url')) { <th>URL</th> }
-          @if (visibleColumns().has('browserProfile')) { <th>Browser profile</th> }
-          @if (visibleColumns().has('hash')) { <th>Commit hash</th> }
-          @if (visibleColumns().has('message')) { <th>Commit message</th> }
-          @if (visibleColumns().has('description')) { <th>Commit description</th> }
-          @if (visibleColumns().has('repo')) { <th>Commit repo</th> }
-          @if (visibleColumns().has('extra')) { <th>Extra</th> }
-        </tr>
-      </ng-template>
-      <ng-template #body let-row>
-        <tr>
-          <td>
-            <p-tableCheckbox [value]="row" />
-          </td>
-          @if (visibleColumns().has('time')) {
-            <td>{{ row.time | date: "yyyy/MM/dd h:mm a" }}</td>
-          }
-          @if (visibleColumns().has('kind')) {
-            <td>
-              <span class="inline-flex items-center gap-2">
-                <i [class]="kindMeta[row.kind].icon"></i>
-                <span>{{ kindMeta[row.kind].label }}</span>
-              </span>
-            </td>
-          }
-          @if (visibleColumns().has('summary')) {
-            <td>
-              @switch (row.kind) {
-                @case ("file_change") {
-                  @switch (row.changeType) {
-                    @case ("create") { created }
-                    @case ("modify") { modified }
-                    @case ("delete") { deleted }
+    <div class="flex-1 min-w-0">
+      @if (fetchLoading()) {
+        <p>Loading…</p>
+      }
+      @if (fetchError(); as e) {
+        <p class="mb-3">{{ e }}</p>
+      }
+      @if (deleteError(); as e) {
+        <p class="mb-3">{{ e }}</p>
+      }
+
+      @if (logs(); as l) {
+        <p-table
+          [value]="l.rows"
+          [lazy]="true"
+          [paginator]="true"
+          [rows]="l.pageSize"
+          [totalRecords]="l.total"
+          [first]="(l.page - 1) * l.pageSize"
+          [rowsPerPageOptions]="rowsPerPageOptions"
+          dataKey="id"
+          [selection]="selectedRows()"
+          (selectionChange)="selectedRows.set($event)"
+          (onLazyLoad)="onLazyLoad($event)"
+          [scrollable]="true"
+        >
+          <ng-template #header>
+            <tr>
+              <th style="width: 3rem">
+                <p-tableHeaderCheckbox />
+              </th>
+              @if (visibleColumns().has("time")) {
+                <th>Time</th>
+              }
+              @if (visibleColumns().has("kind")) {
+                <th>Kind</th>
+              }
+              @if (visibleColumns().has("summary")) {
+                <th>Summary</th>
+              }
+              @if (visibleColumns().has("changeType")) {
+                <th>File change type</th>
+              }
+              @if (visibleColumns().has("filename")) {
+                <th>File name</th>
+              }
+              @if (visibleColumns().has("filepath")) {
+                <th>File path</th>
+              }
+              @if (visibleColumns().has("directory")) {
+                <th>File directory</th>
+              }
+              @if (visibleColumns().has("name")) {
+                <th>Page title</th>
+              }
+              @if (visibleColumns().has("url")) {
+                <th>URL</th>
+              }
+              @if (visibleColumns().has("browserProfile")) {
+                <th>Browser profile</th>
+              }
+              @if (visibleColumns().has("hash")) {
+                <th>Commit hash</th>
+              }
+              @if (visibleColumns().has("message")) {
+                <th>Commit message</th>
+              }
+              @if (visibleColumns().has("description")) {
+                <th>Commit description</th>
+              }
+              @if (visibleColumns().has("repo")) {
+                <th>Commit repo</th>
+              }
+              @if (visibleColumns().has("extra")) {
+                <th>Extra</th>
+              }
+            </tr>
+          </ng-template>
+          <ng-template #body let-row>
+            <tr>
+              <td>
+                <p-tableCheckbox [value]="row" />
+              </td>
+              @if (visibleColumns().has("time")) {
+                <td>{{ row.time | date: "yyyy/MM/dd h:mm a" }}</td>
+              }
+              @if (visibleColumns().has("kind")) {
+                <td>
+                  <span class="inline-flex items-center gap-2">
+                    <i [class]="kindMeta[row.kind].icon"></i>
+                    <span>{{ kindMeta[row.kind].label }}</span>
+                  </span>
+                </td>
+              }
+              @if (visibleColumns().has("summary")) {
+                <td>
+                  @switch (row.kind) {
+                    @case ("file_change") {
+                      @switch (row.changeType) {
+                        @case ("create") {
+                          created
+                        }
+                        @case ("modify") {
+                          modified
+                        }
+                        @case ("delete") {
+                          deleted
+                        }
+                      }
+                      {{ row.filename }}
+                    }
+                    @case ("website_visit") {
+                      visited
+                      <a
+                        [href]="row.url"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="app-link"
+                        >{{ row.url }}</a
+                      >
+                    }
+                    @case ("commit") {
+                      made a commit in {{ row.repo }}
+                    }
                   }
-                  {{ row.filename }}
-                }
-                @case ("website_visit") {
-                  visited <a [href]="row.url" target="_blank" rel="noopener noreferrer" class="app-link">{{ row.url }}</a>
-                }
-                @case ("commit") {
-                  made a commit in {{ row.repo }}
-                }
+                </td>
               }
-            </td>
-          }
-          @if (visibleColumns().has('changeType')) { <td>{{ row.changeType }}</td> }
-          @if (visibleColumns().has('filename')) { <td>{{ row.filename }}</td> }
-          @if (visibleColumns().has('filepath')) { <td>{{ row.filepath }}</td> }
-          @if (visibleColumns().has('directory')) {
-            <td>
-              @if (row.directory) {
-                <span class="inline-flex items-center gap-2">
-                  <i class="pi pi-folder"></i>
-                  <span>{{ row.directory }}</span>
-                </span>
+              @if (visibleColumns().has("changeType")) {
+                <td>{{ row.changeType }}</td>
               }
-            </td>
-          }
-          @if (visibleColumns().has('name')) { <td>{{ row.name }}</td> }
-          @if (visibleColumns().has('url')) {
-            <td>
-              @if (row.url) {
-                <a [href]="row.url" target="_blank" rel="noopener noreferrer" class="app-link">{{ row.url }}</a>
+              @if (visibleColumns().has("filename")) {
+                <td>{{ row.filename }}</td>
               }
-            </td>
-          }
-          @if (visibleColumns().has('browserProfile')) { <td>{{ row.browserProfile }}</td> }
-          @if (visibleColumns().has('hash')) { <td>{{ row.hash }}</td> }
-          @if (visibleColumns().has('message')) { <td>{{ row.message }}</td> }
-          @if (visibleColumns().has('description')) { <td>{{ row.description }}</td> }
-          @if (visibleColumns().has('repo')) {
-            <td>
-              @if (row.repo) {
-                <span class="inline-flex items-center gap-2">
-                  <i class="pi pi-folder"></i>
-                  <span>{{ row.repo }}</span>
-                </span>
+              @if (visibleColumns().has("filepath")) {
+                <td>{{ row.filepath }}</td>
               }
-            </td>
-          }
-          @if (visibleColumns().has('extra')) {
-            <td>{{ row.extra ? (row.extra | json) : '' }}</td>
-          }
-        </tr>
-      </ng-template>
-      <ng-template #emptymessage>
-        <tr>
-          <td [attr.colspan]="visibleColumnCount() + 1" class="px-3 py-4 text-center">No logs.</td>
-        </tr>
-      </ng-template>
-    </p-table>
-  }
+              @if (visibleColumns().has("directory")) {
+                <td>
+                  @if (row.directory) {
+                    <span class="inline-flex items-center gap-2">
+                      <i class="pi pi-folder"></i>
+                      <span>{{ row.directory }}</span>
+                    </span>
+                  }
+                </td>
+              }
+              @if (visibleColumns().has("name")) {
+                <td>{{ row.name }}</td>
+              }
+              @if (visibleColumns().has("url")) {
+                <td>
+                  @if (row.url) {
+                    <a
+                      [href]="row.url"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="app-link"
+                      >{{ row.url }}</a
+                    >
+                  }
+                </td>
+              }
+              @if (visibleColumns().has("browserProfile")) {
+                <td>{{ row.browserProfile }}</td>
+              }
+              @if (visibleColumns().has("hash")) {
+                <td>{{ row.hash }}</td>
+              }
+              @if (visibleColumns().has("message")) {
+                <td>{{ row.message }}</td>
+              }
+              @if (visibleColumns().has("description")) {
+                <td>{{ row.description }}</td>
+              }
+              @if (visibleColumns().has("repo")) {
+                <td>
+                  @if (row.repo) {
+                    <span class="inline-flex items-center gap-2">
+                      <i class="pi pi-folder"></i>
+                      <span>{{ row.repo }}</span>
+                    </span>
+                  }
+                </td>
+              }
+              @if (visibleColumns().has("extra")) {
+                <td>{{ row.extra ? (row.extra | json) : "" }}</td>
+              }
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage>
+            <tr>
+              <td
+                [attr.colspan]="visibleColumnCount() + 1"
+                class="px-3 py-4 text-center"
+              >
+                No logs.
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      }
+    </div>
+  </div>
 </section>
