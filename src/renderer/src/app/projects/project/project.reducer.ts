@@ -42,37 +42,30 @@ export const projectFeature = createFeature({
       id: projectId,
       loading: true,
     })),
-    on(ProjectActions.fetchProjectSuccess, (s, { projectId, project }) => {
-      if (s.id !== projectId) return s;
-      return {
-        ...s,
-        ...project,
-        loading: false,
-        error: null,
-      };
-    }),
-    on(ProjectActions.fetchProjectFailure, (s, { projectId, error }) => {
-      if (s.id !== projectId) return s;
-      return { ...s, loading: false, error };
-    }),
+    on(ProjectActions.fetchProjectSuccess, (s, { project }) => ({
+      ...s,
+      ...project,
+      loading: false,
+      error: null,
+    })),
+    on(ProjectActions.fetchProjectFailure, (s, { error }) => ({
+      ...s,
+      loading: false,
+      error,
+    })),
 
-    on(ProjectActions.updateProjectTriggered, (s, { projectId }) => {
-      if (s.id !== projectId) return s;
-      return { ...s, loading: true, error: null };
-    }),
-    on(ProjectActions.updateProjectSuccess, (s, { projectId, project }) => {
-      if (s.id !== projectId) return s;
-      return {
-        ...s,
-        ...project,
-        loading: false,
-        error: null,
-      };
-    }),
-    on(ProjectActions.updateProjectFailure, (s, { projectId, error }) => {
-      if (s.id !== projectId) return s;
-      return { ...s, loading: false, error };
-    }),
+    on(ProjectActions.updateProjectTriggered, (s) => ({ ...s, loading: true, error: null })),
+    on(ProjectActions.updateProjectSuccess, (s, { project }) => ({
+      ...s,
+      ...project,
+      loading: false,
+      error: null,
+    })),
+    on(ProjectActions.updateProjectFailure, (s, { error }) => ({
+      ...s,
+      loading: false,
+      error,
+    })),
 
     on(ProjectActions.projectCleared, () => initialState),
 

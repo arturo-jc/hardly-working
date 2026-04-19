@@ -10,14 +10,8 @@ export const TimelineActions = createActionGroup({
       start: string;
       end: string;
     }>(),
-    'Fetch Activity Periods Success': props<{
-      projectId: number;
-      periods: ActivityPeriod[];
-    }>(),
-    'Fetch Activity Periods Failure': props<{
-      projectId: number;
-      error: string;
-    }>(),
+    'Fetch Activity Periods Success': props<{ periods: ActivityPeriod[] }>(),
+    'Fetch Activity Periods Failure': props<{ error: string }>(),
 
     'Timeline Cleared': emptyProps(),
   },

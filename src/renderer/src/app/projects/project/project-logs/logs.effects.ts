@@ -1,68 +1,62 @@
 import { inject } from '@angular/core';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
-import { Store } from '@ngrx/store';
-import { getRouterSelectors, routerNavigatedAction } from '@ngrx/router-store';
-import { concatLatestFrom } from '@ngrx/operators';
-import { catchError, distinctUntilChanged, from, map, of, switchMap } from 'rxjs';
+import { catchError, from, map, of, switchMap, takeUntil } from 'rxjs';
 
 import { LogsActions } from './logs.actions';
+import { ProjectsActions } from '../../projects.actions';
 import { errMsg } from '../../../shared/err-msg';
-
-const { selectRouteParam, selectUrl } = getRouterSelectors();
+import { createOnProjectRouteEffect } from '../../../shared/on-project-route-effect';
 
 export const fetchLogs$ = createEffect(
-  (actions$ = inject(Actions)) =>
-    actions$.pipe(
+  (actions$ = inject(Actions)) => {
+    const cancel$ = actions$.pipe(
+      ofType(LogsActions.logsCleared, ProjectsActions.deleteProjectSuccess),
+    );
+    return actions$.pipe(
       ofType(LogsActions.fetchLogsTriggered),
       switchMap(({ projectId, filters }) =>
         from(window.api.events.query(projectId, filters)).pipe(
-          map((response) => LogsActions.fetchLogsSuccess({ projectId, response })),
-          catchError((e) =>
-            of(LogsActions.fetchLogsFailure({ projectId, error: errMsg(e) })),
-          ),
+          map((response) => LogsActions.fetchLogsSuccess({ response })),
+          catchError((e) => of(LogsActions.fetchLogsFailure({ error: errMsg(e) }))),
+          takeUntil(cancel$),
         ),
       ),
-    ),
+    );
+  },
   { functional: true },
 );
 
 export const deleteLogAttributions$ = createEffect(
-  (actions$ = inject(Actions)) =>
-    actions$.pipe(
+  (actions$ = inject(Actions)) => {
+    const cancel$ = actions$.pipe(
+      ofType(
+        LogsActions.logsCleared,
+        LogsActions.fetchLogsTriggered,
+        ProjectsActions.deleteProjectSuccess,
+      ),
+    );
+    return actions$.pipe(
       ofType(LogsActions.deleteLogAttributionsTriggered),
       switchMap(({ projectId, items }) =>
         from(window.api.events.deleteAttributions(projectId, items)).pipe(
-          map(() => LogsActions.deleteLogAttributionsSuccess({ projectId, items })),
+          map(() => LogsActions.deleteLogAttributionsSuccess({ items })),
           catchError((e) =>
-            of(LogsActions.deleteLogAttributionsFailure({ projectId, error: errMsg(e) })),
+            of(LogsActions.deleteLogAttributionsFailure({ error: errMsg(e) })),
           ),
+          takeUntil(cancel$),
         ),
       ),
-    ),
+    );
+  },
   { functional: true },
 );
 
-export const syncLogsOnNavigate$ = createEffect(
-  (actions$ = inject(Actions), store = inject(Store)) =>
-    actions$.pipe(
-      ofType(routerNavigatedAction),
-      concatLatestFrom(() => [
-        store.select(selectRouteParam('projectId')),
-        store.select(selectUrl),
-      ]),
-      map(([, id, url]) => ({
-        projectId: id != null ? Number(id) : null,
-        onLogs: id != null && /\/logs$/.test(url ?? ''),
-      })),
-      distinctUntilChanged((a, b) => a.projectId === b.projectId && a.onLogs === b.onLogs),
-      map(({ projectId, onLogs }) =>
-        onLogs && projectId !== null
-          ? LogsActions.fetchLogsTriggered({
-              projectId,
-              filters: { page: 1, pageSize: 50 },
-            })
-          : LogsActions.logsCleared(),
-      ),
-    ),
-  { functional: true },
-);
+export const syncLogsOnNavigate$ = createOnProjectRouteEffect({
+  matchUrl: (url) => /\/logs$/.test(url),
+  onEnter: (projectId) =>
+    LogsActions.fetchLogsTriggered({
+      projectId,
+      filters: { page: 1, pageSize: 50 },
+    }),
+  onLeave: () => LogsActions.logsCleared(),
+});

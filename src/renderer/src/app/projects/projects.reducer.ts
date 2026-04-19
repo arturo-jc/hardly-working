@@ -49,10 +49,10 @@ export const projectsFeature = createFeature({
     })),
     on(ProjectsActions.deleteProjectFailure, (s, { error }) => ({ ...s, loading: false, error })),
 
-    on(ProjectActions.updateProjectSuccess, (s, { projectId, project }) => ({
+    on(ProjectActions.updateProjectSuccess, (s, { project }) => ({
       ...s,
       projects: s.projects.map((p) =>
-        p.id === projectId
+        p.id === project.id
           ? {
               id: project.id,
               name: project.name,

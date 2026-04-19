@@ -4,14 +4,12 @@ import { LogsActions } from './logs.actions';
 import type { EventsResponse } from '@shared/ipc';
 
 export type LogsState = {
-  projectId: number | null;
   logs: EventsResponse | null;
   loading: boolean;
   error: string | null;
 };
 
 const initialState: LogsState = {
-  projectId: null,
   logs: null,
   loading: false,
   error: null,
@@ -22,24 +20,16 @@ export const logsFeature = createFeature({
   reducer: createReducer(
     initialState,
 
-    on(LogsActions.fetchLogsTriggered, (s, { projectId }) => ({
+    on(LogsActions.fetchLogsTriggered, (s) => ({ ...s, loading: true, error: null })),
+    on(LogsActions.fetchLogsSuccess, (s, { response }) => ({
       ...s,
-      projectId,
-      logs: s.projectId === projectId ? s.logs : null,
-      loading: true,
-      error: null,
+      loading: false,
+      logs: response,
     })),
-    on(LogsActions.fetchLogsSuccess, (s, { projectId, response }) => {
-      if (s.projectId !== projectId) return s;
-      return { ...s, loading: false, logs: response };
-    }),
-    on(LogsActions.fetchLogsFailure, (s, { projectId, error }) => {
-      if (s.projectId !== projectId) return s;
-      return { ...s, loading: false, error };
-    }),
+    on(LogsActions.fetchLogsFailure, (s, { error }) => ({ ...s, loading: false, error })),
 
-    on(LogsActions.deleteLogAttributionsSuccess, (s, { projectId, items }) => {
-      if (s.projectId !== projectId || !s.logs) return s;
+    on(LogsActions.deleteLogAttributionsSuccess, (s, { items }) => {
+      if (!s.logs) return s;
       const keys = new Set(items.map((i) => `${i.kind}:${i.id}`));
       return {
         ...s,
@@ -50,10 +40,7 @@ export const logsFeature = createFeature({
         },
       };
     }),
-    on(LogsActions.deleteLogAttributionsFailure, (s, { projectId, error }) => {
-      if (s.projectId !== projectId) return s;
-      return { ...s, error };
-    }),
+    on(LogsActions.deleteLogAttributionsFailure, (s, { error }) => ({ ...s, error })),
 
     on(LogsActions.logsCleared, () => initialState),
   ),

@@ -146,41 +146,51 @@ staple onto the wrong one because it's small.
   read-side source of truth.
 - **`logs` feature** — colocated with the `project-logs` page at
   `projects/project/project-logs/logs.{reducer,actions,effects}.ts`. State:
-  `{ projectId, logs, loading, error }`.
+  `{ logs, loading, error }`.
 - **`timeline` feature** — colocated with the `project-timeline` page at
-  `projects/project/project-timeline/timeline.{reducer,actions,effects}.ts`. State:
-  `{ projectId, activityPeriods, loading, error }`.
+  `projects/project/project-timeline/timeline.{reducer,actions,effects}.ts`.
+  State: `{ activityPeriods, loading, error }`.
 
 ### Route-driven fetch/clear, not route-as-source-of-truth
 
 Page-scoped features (`project`, `logs`, `timeline`) each have a "sync on navigate"
-effect that listens to `routerNavigatedAction`, reads `selectRouteParam('projectId')`
-(and the URL for logs), uses `distinctUntilChanged` to suppress no-ops, and
-dispatches either a `*Triggered` fetch or a `*Cleared` reset. Components read
-exclusively from feature selectors, not from route params.
+effect built from `shared/on-project-route-effect.ts#createOnProjectRouteEffect`.
+The helper listens to `routerNavigatedAction`, reads `selectCurrentProjectId`
+(from `shared/selectors.ts`) and optionally `selectUrl`, uses
+`distinctUntilChanged` to suppress no-ops, and dispatches `onEnter(projectId)` or
+`onLeave()` based on a `matchUrl` predicate. Components read exclusively from
+feature selectors, not from route params.
 
-### Stale-response pattern
+### Stale-response pattern — effect-level cancellation
 
-Because the current-project slice is a single slot (not a map keyed by projectId),
-rapid navigation can let project-1's fetch resolve after project-2 is already in
+Because page-scoped slices are single slots (not maps keyed by projectId), rapid
+navigation can let project-1's fetch resolve after project-2 is already in
 state. The pattern:
 
-- Every `*Triggered` / `*Success` / `*Failure` action payload carries `projectId`.
-- Reducers guard: `if (s.projectId !== projectId) return s;` before applying
-  success/failure. `*Triggered` handlers reset (or preserve, see below) state for
-  the new projectId.
-- Effects use `switchMap` inside fetch effects to cancel in-flight IPC when a new
-  trigger arrives.
+- `*Triggered` actions carry `projectId` (the IPC needs it). `*Success` /
+  `*Failure` actions do **not** carry `projectId` — they apply unconditionally.
+- Reducers have **no** stale-response guards. The only projectId comparison that
+  remains is cross-feature "is this the currently loaded project?" checks (e.g.
+  `project.reducer` listening to `ProjectsActions.deleteProjectSuccess`).
+- Fetch effects use `switchMap` on the trigger, which cancels the prior IPC when
+  a new trigger arrives (covers same-effect re-trigger / navigation between
+  siblings).
+- Fetch effects' inner pipes use `takeUntil(cancel$)` where `cancel$` is a stream
+  of actions that mean "the data this fetch is producing is no longer wanted":
+  the feature's own `*Cleared` action, `ProjectsActions.deleteProjectSuccess`,
+  and — for non-fetch effects like `updateProject$` or `deleteLogAttributions$` —
+  also the corresponding fetch's `*Triggered` action. This covers the case where
+  the user navigates *off* the page without navigating to a sibling of the same
+  kind.
 
-### Reducer resets vs. preserves on refetch
+### Reducer preserve on refetch
 
-A `*Triggered` handler that spreads `...initialState` will clobber the just-loaded
-data while the refetch is in flight. If the template gates a mount-triggering
-component (PrimeNG `p-table` with `[lazy]`, for example) on `@if (data(); as d)`,
-the unmount/remount will fire the component's init-time load callback, which
-dispatches another fetch, looping forever. Rule: on same-projectId refetch,
-preserve the existing data slice; only clear when `projectId` actually changes.
-See `logs.reducer.ts` for the pattern.
+When a fetch is in flight, `*Triggered` handlers must not null out the data
+slice. If the template gates a mount-triggering component (PrimeNG `p-table`
+with `[lazy]`, for example) on `@if (data(); as d)`, the unmount/remount will
+fire the component's init-time load callback, which dispatches another fetch,
+looping forever. Rule: `*Triggered` handlers set `loading: true` and leave the
+data slice untouched. `*Cleared` handlers reset.
 
 ### Cross-feature action handling
 

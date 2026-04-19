@@ -1,14 +1,5 @@
 // ── Domain types ────────────────────────────────────────────────────────
 
-export type Project = {
-  id: number;
-  name: string;
-  created_at: string;
-  last_updated_at: string;
-  idle_timeout_seconds: number;
-  trailing_duration_seconds: number;
-};
-
 export type Directory = {
   id: number;
   path: string;
@@ -48,11 +39,26 @@ export type ProjectBrowserProfile = {
   url_rules: UrlRule[];
 };
 
-export type ProjectDetails = Project & {
+export type ProjectDetails = {
+  id: number;
+  name: string;
+  created_at: string;
+  last_updated_at: string;
+  idle_timeout_seconds: number;
+  trailing_duration_seconds: number;
   directories: Directory[];
   repos: Repo[];
   browser_profiles: ProjectBrowserProfile[];
 };
+
+// `Project` is the DB-row view of a project — same scalars as `ProjectDetails`
+// minus the joined collections. Deriving via `Omit` keeps the two in lockstep
+// and makes the spread in `src/main/ipc/projects.ts` structurally safe: the
+// base can never carry a key that the extension would shadow.
+export type Project = Omit<
+  ProjectDetails,
+  'directories' | 'repos' | 'browser_profiles'
+>;
 
 export type EventKind = 'file_change' | 'website_visit' | 'commit';
 
