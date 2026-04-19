@@ -2,20 +2,6 @@
 
 Follow-ups still open. Each item names files and includes enough context to pick up fresh.
 
-## `loaded()` in project-settings flips true during fetch
-
-`src/renderer/src/app/projects/project/project-settings/project-settings.ts:69` —
-`loaded = computed(() => state().id !== null)`. The reducer's `fetchProjectTriggered`
-handler sets `id` immediately (alongside `loading: true`), so `loaded()` returns `true`
-before data arrives. Template at `project-settings.html:9` gates the form on `loaded()`
-and the loading spinner on `loading() && !loaded()`, so the form shows with empty
-values during the fetch instead of the spinner. Fixing this interacts with in-place
-update UX — during `updateProjectTriggered` we *want* the form to stay visible — so
-decide: (a) add a separate `hasLoaded: boolean` flag to `ProjectState`, set on first
-`fetchProjectSuccess`, cleared on `projectCleared`/`fetchProjectTriggered`, or
-(b) key `loaded` off `created_at !== ''` (cleared by the reducer's `...initialState`
-reset on fetchTriggered, preserved during update since that handler doesn't reset).
-
 ## State drift: `projectsFeature.projects[]` vs `projectFeature` — partially addressed
 
 We fixed the update path (`projectsFeature` listens to

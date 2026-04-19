@@ -11,7 +11,7 @@ import { TableModule, TableLazyLoadEvent } from 'primeng/table';
 
 import { LogsActions } from './logs.actions';
 import { logsFeature } from './logs.reducer';
-import { projectFeature } from '../project.reducer';
+import { selectCurrentProjectId } from '../../../shared/selectors';
 import type { EventFilters, EventKind } from '@shared/ipc';
 
 type ColumnKey =
@@ -41,7 +41,7 @@ export class ProjectLogs {
   private store = inject(Store);
   private destroyRef = inject(DestroyRef);
 
-  private projectId = this.store.selectSignal(projectFeature.selectId);
+  private projectId = this.store.selectSignal(selectCurrentProjectId);
 
   kindOptions = [
     { label: 'File change', value: 'file_change', icon: 'pi pi-file-edit' },
@@ -93,8 +93,9 @@ export class ProjectLogs {
   rowsPerPageOptions = [25, 50, 100, 250, 500];
 
   logs = this.store.selectSignal(logsFeature.selectLogs);
-  loading = this.store.selectSignal(logsFeature.selectLoading);
-  error = this.store.selectSignal(logsFeature.selectError);
+  fetchLoading = this.store.selectSignal(logsFeature.selectFetchLoading);
+  fetchError = this.store.selectSignal(logsFeature.selectFetchError);
+  deleteError = this.store.selectSignal(logsFeature.selectDeleteError);
 
   filterForm = new FormGroup({
     kinds: new FormControl<EventKind[]>([], { nonNullable: true }),

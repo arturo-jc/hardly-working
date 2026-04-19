@@ -52,10 +52,13 @@
     />
   </div>
 
-  @if (loading()) {
+  @if (fetchLoading()) {
     <p>Loading…</p>
   }
-  @if (error(); as e) {
+  @if (fetchError(); as e) {
+    <p class="mb-3">{{ e }}</p>
+  }
+  @if (deleteError(); as e) {
     <p class="mb-3">{{ e }}</p>
   }
 

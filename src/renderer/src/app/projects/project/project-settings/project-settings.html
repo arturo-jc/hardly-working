@@ -1,8 +1,8 @@
 <section class="max-w-4xl mx-auto p-6">
-  @if (loading() && !loaded()) {
+  @if (fetchLoading() && !loaded()) {
     <p class="text-sm text-muted-color">Loading…</p>
   }
-  @if (error(); as e) {
+  @if (fetchError(); as e) {
     <p class="mb-3 text-sm text-red-600">{{ e }}</p>
   }
 
@@ -242,11 +242,15 @@
     </section>
 
     <!-- Save -->
-    <div class="flex justify-end">
+    <div class="flex flex-col items-end gap-2">
+      @if (updateError(); as e) {
+        <p class="text-sm text-red-600">{{ e }}</p>
+      }
       <p-button
         (onClick)="save()"
         label="Apply changes"
         icon="pi pi-check"
+        [loading]="updateLoading()"
       ></p-button>
     </div>
   }

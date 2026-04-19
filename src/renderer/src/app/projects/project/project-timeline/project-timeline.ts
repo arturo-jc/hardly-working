@@ -18,7 +18,7 @@ import { SelectButtonModule } from 'primeng/selectbutton';
 
 import { TimelineActions } from './timeline.actions';
 import { timelineFeature } from './timeline.reducer';
-import { projectFeature } from '../project.reducer';
+import { selectCurrentProjectId } from '../../../shared/selectors';
 import type { ActivityPeriod } from '@shared/ipc';
 
 type ViewName = 'timeGridWeek' | 'timeGridDay';
@@ -64,7 +64,7 @@ export class ProjectTimeline {
   currentView = signal<ViewName>('timeGridWeek');
   title = signal<string>('');
 
-  private projectId = this.store.selectSignal(projectFeature.selectId);
+  private projectId = this.store.selectSignal(selectCurrentProjectId);
 
   periods = this.store.selectSignal(timelineFeature.selectActivityPeriods);
   loading = this.store.selectSignal(timelineFeature.selectLoading);

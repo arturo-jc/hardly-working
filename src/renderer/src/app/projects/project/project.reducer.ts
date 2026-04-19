@@ -14,8 +14,10 @@ export type ProjectState = {
   directories: Directory[];
   repos: Repo[];
   browser_profiles: ProjectBrowserProfile[];
-  loading: boolean;
-  error: string | null;
+  fetchLoading: boolean;
+  fetchError: string | null;
+  updateLoading: boolean;
+  updateError: string | null;
 };
 
 const initialState: ProjectState = {
@@ -28,8 +30,10 @@ const initialState: ProjectState = {
   directories: [],
   repos: [],
   browser_profiles: [],
-  loading: false,
-  error: null,
+  fetchLoading: false,
+  fetchError: null,
+  updateLoading: false,
+  updateError: null,
 };
 
 export const projectFeature = createFeature({
@@ -37,34 +41,37 @@ export const projectFeature = createFeature({
   reducer: createReducer(
     initialState,
 
-    on(ProjectActions.fetchProjectTriggered, (_s, { projectId }) => ({
+    on(ProjectActions.fetchProjectTriggered, () => ({
       ...initialState,
-      id: projectId,
-      loading: true,
+      fetchLoading: true,
     })),
     on(ProjectActions.fetchProjectSuccess, (s, { project }) => ({
       ...s,
       ...project,
-      loading: false,
-      error: null,
+      fetchLoading: false,
+      fetchError: null,
     })),
     on(ProjectActions.fetchProjectFailure, (s, { error }) => ({
       ...s,
-      loading: false,
-      error,
+      fetchLoading: false,
+      fetchError: error,
     })),
 
-    on(ProjectActions.updateProjectTriggered, (s) => ({ ...s, loading: true, error: null })),
+    on(ProjectActions.updateProjectTriggered, (s) => ({
+      ...s,
+      updateLoading: true,
+      updateError: null,
+    })),
     on(ProjectActions.updateProjectSuccess, (s, { project }) => ({
       ...s,
       ...project,
-      loading: false,
-      error: null,
+      updateLoading: false,
+      updateError: null,
     })),
     on(ProjectActions.updateProjectFailure, (s, { error }) => ({
       ...s,
-      loading: false,
-      error,
+      updateLoading: false,
+      updateError: error,
     })),
 
     on(ProjectActions.projectCleared, () => initialState),

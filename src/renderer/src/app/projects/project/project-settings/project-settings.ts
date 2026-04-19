@@ -67,8 +67,10 @@ export class ProjectSettings {
 
   projectId = computed(() => this.state().id);
   loaded = computed(() => this.state().id !== null);
-  loading = computed(() => this.state().loading);
-  error = computed(() => this.state().error);
+  fetchLoading = computed(() => this.state().fetchLoading);
+  fetchError = computed(() => this.state().fetchError);
+  updateLoading = computed(() => this.state().updateLoading);
+  updateError = computed(() => this.state().updateError);
 
   allBrowserProfiles = this.store.selectSignal(appFeature.selectBrowserProfiles);
 

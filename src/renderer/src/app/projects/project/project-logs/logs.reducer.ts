@@ -5,14 +5,16 @@ import type { EventsResponse } from '@shared/ipc';
 
 export type LogsState = {
   logs: EventsResponse | null;
-  loading: boolean;
-  error: string | null;
+  fetchLoading: boolean;
+  fetchError: string | null;
+  deleteError: string | null;
 };
 
 const initialState: LogsState = {
   logs: null,
-  loading: false,
-  error: null,
+  fetchLoading: false,
+  fetchError: null,
+  deleteError: null,
 };
 
 export const logsFeature = createFeature({
@@ -20,14 +22,26 @@ export const logsFeature = createFeature({
   reducer: createReducer(
     initialState,
 
-    on(LogsActions.fetchLogsTriggered, (s) => ({ ...s, loading: true, error: null })),
+    on(LogsActions.fetchLogsTriggered, (s) => ({
+      ...s,
+      fetchLoading: true,
+      fetchError: null,
+    })),
     on(LogsActions.fetchLogsSuccess, (s, { response }) => ({
       ...s,
-      loading: false,
+      fetchLoading: false,
       logs: response,
     })),
-    on(LogsActions.fetchLogsFailure, (s, { error }) => ({ ...s, loading: false, error })),
+    on(LogsActions.fetchLogsFailure, (s, { error }) => ({
+      ...s,
+      fetchLoading: false,
+      fetchError: error,
+    })),
 
+    on(LogsActions.deleteLogAttributionsTriggered, (s) => ({
+      ...s,
+      deleteError: null,
+    })),
     on(LogsActions.deleteLogAttributionsSuccess, (s, { items }) => {
       if (!s.logs) return s;
       const keys = new Set(items.map((i) => `${i.kind}:${i.id}`));
@@ -40,7 +54,10 @@ export const logsFeature = createFeature({
         },
       };
     }),
-    on(LogsActions.deleteLogAttributionsFailure, (s, { error }) => ({ ...s, error })),
+    on(LogsActions.deleteLogAttributionsFailure, (s, { error }) => ({
+      ...s,
+      deleteError: error,
+    })),
 
     on(LogsActions.logsCleared, () => initialState),
   ),
