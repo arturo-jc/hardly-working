@@ -140,13 +140,17 @@ staple onto the wrong one because it's small.
 - **`project` feature** — the *current* project (singular). Flattened shape — no
   `Record<number, ProjectDetails>` map pattern, no "source-of-truth lives in the
   route param + detail map" lookup chains. The feature holds one project's worth of
-  fields (`id`, `name`, timestamps, timeout params, `directories`, `repos`,
-  `browser_profiles`, `loading`, `error`), and `id: number | null` is the "not
-  loaded" sentinel. The route param drives fetch/clear effects but is *not* the
-  read-side source of truth.
+  data fields (`id`, `name`, timestamps, timeout params, `directories`, `repos`,
+  `browser_profiles`) plus per-operation loading/error pairs
+  (`fetchLoading`/`fetchError`, `updateLoading`/`updateError`). `id: number | null`
+  is the "not loaded" sentinel — set by `fetchProjectSuccess`, *not* by
+  `fetchProjectTriggered`, so `id !== null` honestly means "data has arrived." The
+  route param drives fetch/clear effects but is *not* the read-side source of
+  truth.
 - **`logs` feature** — colocated with the `project-logs` page at
   `projects/project/project-logs/logs.{reducer,actions,effects}.ts`. State:
-  `{ logs, loading, error }`.
+  `{ logs, fetchLoading, fetchError, deleteError }` — fetch and delete get
+  separate error slots so a delete failure doesn't overwrite a fetch error.
 - **`timeline` feature** — colocated with the `project-timeline` page at
   `projects/project/project-timeline/timeline.{reducer,actions,effects}.ts`.
   State: `{ activityPeriods, loading, error }`.
@@ -183,14 +187,31 @@ state. The pattern:
   the user navigates *off* the page without navigating to a sibling of the same
   kind.
 
-### Reducer preserve on refetch
+### Reducer preserve on refetch (lazy-mount exception)
 
-When a fetch is in flight, `*Triggered` handlers must not null out the data
-slice. If the template gates a mount-triggering component (PrimeNG `p-table`
-with `[lazy]`, for example) on `@if (data(); as d)`, the unmount/remount will
-fire the component's init-time load callback, which dispatches another fetch,
-looping forever. Rule: `*Triggered` handlers set `loading: true` and leave the
-data slice untouched. `*Cleared` handlers reset.
+Default: `*Triggered` handlers are free to reset the data slice — usually
+what you want when navigating between sibling projects so stale data doesn't
+flash. `project.reducer.fetchProjectTriggered` does this.
+
+Exception: when the template gates a mount-triggering component (PrimeNG
+`p-table` with `[lazy]` is the canonical case) on `@if (data(); as d)`,
+nulling the data slice unmounts the component; on next mount its init-time
+load callback fires and dispatches another fetch, looping forever. In that
+case `*Triggered` must only flip the loading flag and leave the data slice
+untouched — only `*Cleared` resets. This is why `logs.reducer` preserves
+`logs` on `fetchLogsTriggered`. When in doubt, preserve; the flash of stale
+data is a lot cheaper to fix than an infinite loop.
+
+### Per-operation loading/error slots
+
+When a feature's operations have meaningfully different UX — e.g. fetch
+shows a full-screen spinner, update spins a button inline, delete surfaces
+errors near the delete affordance — give them separate `{op}Loading` /
+`{op}Error` pairs. Sharing one pair forces the form-visible-during-update
+vs. form-hidden-during-fetch dance that leaked `loaded()` ambiguity in
+`project-settings`. `project.reducer` and `logs.reducer` follow this;
+`projects.reducer` doesn't (yet) because its fetch/create/delete all target
+similar UX.
 
 ### Cross-feature action handling
 
