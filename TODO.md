@@ -16,13 +16,6 @@ decide: (a) add a separate `hasLoaded: boolean` flag to `ProjectState`, set on f
 (b) key `loaded` off `created_at !== ''` (cleared by the reducer's `...initialState`
 reset on fetchTriggered, preserved during update since that handler doesn't reset).
 
-## Eager `fetchBrowserProfilesTriggered` at startup
-
-`src/renderer/src/app/app.ts:25` dispatches on startup but
-`appFeature.selectBrowserProfiles` is only consumed by `project-settings.ts:73`.
-Consider replacing with a nav-driven effect that fetches when the user first enters
-`/projects/:id/config`. Minor — existing behavior is correct, just eager.
-
 ## State drift: `projectsFeature.projects[]` vs `projectFeature` — partially addressed
 
 We fixed the update path (`projectsFeature` listens to
