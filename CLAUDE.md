@@ -224,7 +224,7 @@ examples:
   patches the matching list entry so the sidebar doesn't show stale names.
 
 When adding a feature that observes another feature's events, prefer this pattern
-over dispatching a duplicate action. Follow-ups live in `TODO.md`.
+over dispatching a duplicate action.
 
 ## Stack notes
 
