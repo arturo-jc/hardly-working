@@ -37,20 +37,14 @@
         [disabled]="!hasFilters()"
         (onClick)="resetFilters()"
       />
-      <p-multiselect
-        formControlName="kinds"
-        [options]="kindOptions"
-        display="chip"
-        placeholder="All kinds"
-        styleClass="w-full"
-      >
+      <app-filter-panel formControlName="kinds" header="Kinds" [options]="kindOptions">
         <ng-template #item let-option>
           <div class="flex items-center gap-2">
             <i [class]="option.icon"></i>
             <span>{{ option.label }}</span>
           </div>
         </ng-template>
-      </p-multiselect>
+      </app-filter-panel>
     </aside>
 
     <div class="flex-1 min-w-0">

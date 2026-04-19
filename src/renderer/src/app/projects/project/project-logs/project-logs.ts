@@ -9,6 +9,7 @@ import { MultiSelect } from 'primeng/multiselect';
 import { DatePicker } from 'primeng/datepicker';
 import { TableModule, TableLazyLoadEvent } from 'primeng/table';
 
+import { FilterPanel } from '../../../shared/filter-panel/filter-panel';
 import { LogsActions } from './logs.actions';
 import { logsFeature } from './logs.reducer';
 import { selectCurrentProjectId } from '../../../shared/selectors';
@@ -34,7 +35,15 @@ type ColumnKey =
 @Component({
   selector: 'app-project-logs',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, ButtonModule, MultiSelect, DatePicker, TableModule],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    ButtonModule,
+    MultiSelect,
+    DatePicker,
+    TableModule,
+    FilterPanel,
+  ],
   templateUrl: './project-logs.html',
 })
 export class ProjectLogs {

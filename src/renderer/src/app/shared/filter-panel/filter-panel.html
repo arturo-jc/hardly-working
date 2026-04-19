@@ -1,0 +1,24 @@
+<p-panel
+  [toggleable]="true"
+  [collapsed]="collapsed()"
+  [header]="header()"
+  [dt]="panelDt"
+>
+  <ng-template #headericons let-collapsed>
+    <i [class]="collapsed ? 'pi pi-chevron-right' : 'pi pi-chevron-down'"></i>
+  </ng-template>
+  <p-listbox
+    [formControl]="control"
+    [options]="options()"
+    [multiple]="true"
+    [checkbox]="true"
+    [showToggleAll]="false"
+    [dt]="listboxDt"
+  >
+    @if (itemTemplate(); as tpl) {
+      <ng-template #item let-option>
+        <ng-container *ngTemplateOutlet="tpl; context: { $implicit: option }" />
+      </ng-template>
+    }
+  </p-listbox>
+</p-panel>
