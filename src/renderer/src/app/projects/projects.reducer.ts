@@ -56,10 +56,7 @@ export const projectsFeature = createFeature({
           ? {
               id: project.id,
               name: project.name,
-              created_at: project.created_at,
               last_updated_at: project.last_updated_at,
-              idle_timeout_seconds: project.idle_timeout_seconds,
-              trailing_duration_seconds: project.trailing_duration_seconds,
             }
           : p,
       ),

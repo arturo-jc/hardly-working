@@ -11,7 +11,12 @@ import {
   type RepoRow,
   type UrlRuleRow,
 } from '../db';
-import { IPC, type EventAttributionRef, type EventKind } from '../../shared/ipc';
+import {
+  IPC,
+  type EventAttributionRef,
+  type EventKind,
+  type Project,
+} from '../../shared/ipc';
 import { discoverBrowserProfiles } from '../services/browser-profile-discovery.service';
 import { restartBrowserWatcher } from '../services/browser-watcher.service';
 import { restartFileWatcher } from '../services/file-watcher.service';
@@ -125,7 +130,9 @@ function getProjectDetails(projectId: number) {
 
 ipcMain.handle(IPC.PROJECTS_LIST, () => {
   const projects = db
-    .prepare<[], ProjectRow>(`SELECT * FROM projects ORDER BY last_updated_at DESC`)
+    .prepare<[], Project>(
+      `SELECT id, name, last_updated_at FROM projects ORDER BY last_updated_at DESC`,
+    )
     .all();
   return { projects };
 });
@@ -134,7 +141,12 @@ ipcMain.handle(IPC.PROJECTS_CREATE, (_event, name: string) => {
   const trimmed = name?.trim();
   if (!trimmed) throw new Error('name is required');
   const result = db.prepare(`INSERT INTO projects (name) VALUES (?)`).run(trimmed);
-  const project = getProject(Number(result.lastInsertRowid))!;
+  const row = getProject(Number(result.lastInsertRowid))!;
+  const project: Project = {
+    id: row.id,
+    name: row.name,
+    last_updated_at: row.last_updated_at,
+  };
   return { project };
 });
 

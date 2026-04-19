@@ -51,14 +51,12 @@ export type ProjectDetails = {
   browser_profiles: ProjectBrowserProfile[];
 };
 
-// `Project` is the DB-row view of a project — same scalars as `ProjectDetails`
-// minus the joined collections. Deriving via `Omit` keeps the two in lockstep
-// and makes the spread in `src/main/ipc/projects.ts` structurally safe: the
-// base can never carry a key that the extension would shadow.
-export type Project = Omit<
-  ProjectDetails,
-  'directories' | 'repos' | 'browser_profiles'
->;
+// `Project` is the narrow, list-view shape — only the fields that sidebar and
+// the projects list actually render. Derived via `Pick` so it stays in
+// lockstep with `ProjectDetails`. Anything else (timeouts, created_at,
+// directories, repos, browser_profiles) should be read from `projectFeature`
+// for the currently-loaded project.
+export type Project = Pick<ProjectDetails, 'id' | 'name' | 'last_updated_at'>;
 
 export type EventKind = 'file_change' | 'website_visit' | 'commit';
 
