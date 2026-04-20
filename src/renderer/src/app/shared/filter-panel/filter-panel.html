@@ -13,6 +13,8 @@
     [multiple]="true"
     [checkbox]="true"
     [showToggleAll]="false"
+    [filter]="showFilter()"
+    [emptyMessage]="emptyMessage()"
     [dt]="listboxDt"
   >
     @if (itemTemplate(); as tpl) {

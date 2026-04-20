@@ -37,11 +37,61 @@
         [disabled]="!hasFilters()"
         (onClick)="resetFilters()"
       />
-      <app-filter-panel formControlName="kinds" header="Kinds" [options]="kindOptions">
+      <app-filter-panel
+        formControlName="kinds"
+        header="Kinds"
+        [options]="kindOptions"
+        [collapsed]="true"
+        [showFilter]="true"
+      >
         <ng-template #item let-option>
           <div class="flex items-center gap-2">
             <i [class]="option.icon"></i>
             <span>{{ option.label }}</span>
+          </div>
+        </ng-template>
+      </app-filter-panel>
+      <app-filter-panel
+        formControlName="directoryIds"
+        header="Directories"
+        [options]="directoryOptions()"
+        [collapsed]="true"
+        emptyMessage="No directories linked to this project"
+      >
+        <ng-template #item let-option>
+          <div class="flex items-center gap-2 min-w-0">
+            <i class="pi pi-folder shrink-0"></i>
+            <span class="truncate" [title]="option.label">{{ option.label }}</span>
+          </div>
+        </ng-template>
+      </app-filter-panel>
+      <app-filter-panel
+        formControlName="browserProfileIds"
+        header="Browser profiles"
+        [options]="browserProfileOptions()"
+        [collapsed]="true"
+        [showFilter]="true"
+        emptyMessage="No browser profiles linked to this project"
+      >
+        <ng-template #item let-option>
+          <div class="flex items-center gap-2 min-w-0">
+            <i class="pi pi-globe shrink-0"></i>
+            <span class="truncate" [title]="option.label">{{ option.label }}</span>
+          </div>
+        </ng-template>
+      </app-filter-panel>
+      <app-filter-panel
+        formControlName="repoIds"
+        header="Repos"
+        [options]="repoOptions()"
+        [collapsed]="true"
+        [showFilter]="true"
+        emptyMessage="No repos linked to this project"
+      >
+        <ng-template #item let-option>
+          <div class="flex items-center gap-2 min-w-0">
+            <i class="pi pi-github shrink-0"></i>
+            <span class="truncate" [title]="option.label">{{ option.label }}</span>
           </div>
         </ng-template>
       </app-filter-panel>

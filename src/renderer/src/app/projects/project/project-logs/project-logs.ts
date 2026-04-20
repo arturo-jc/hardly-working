@@ -9,9 +9,10 @@ import { MultiSelect } from 'primeng/multiselect';
 import { DatePicker } from 'primeng/datepicker';
 import { TableModule, TableLazyLoadEvent } from 'primeng/table';
 
-import { FilterPanel } from '../../../shared/filter-panel/filter-panel';
+import { FilterPanel, FilterPanelOption } from '../../../shared/filter-panel/filter-panel';
 import { LogsActions } from './logs.actions';
 import { logsFeature } from './logs.reducer';
+import { projectFeature } from '../project.reducer';
 import { selectCurrentProjectId } from '../../../shared/selectors';
 import type { EventFilters, EventKind } from '@shared/ipc';
 
@@ -51,6 +52,23 @@ export class ProjectLogs {
   private destroyRef = inject(DestroyRef);
 
   private projectId = this.store.selectSignal(selectCurrentProjectId);
+  private projectState = this.store.selectSignal(projectFeature.selectProjectState);
+
+  directoryOptions = computed<FilterPanelOption<number>[]>(() =>
+    [...this.projectState().directories]
+      .sort((a, b) => a.path.localeCompare(b.path))
+      .map((d) => ({ label: d.path, value: d.id })),
+  );
+  repoOptions = computed<FilterPanelOption<number>[]>(() =>
+    [...this.projectState().repos]
+      .sort((a, b) => a.path.localeCompare(b.path))
+      .map((r) => ({ label: r.path, value: r.id })),
+  );
+  browserProfileOptions = computed<FilterPanelOption<number>[]>(() =>
+    [...this.projectState().browser_profiles]
+      .sort((a, b) => a.browser_profile.name.localeCompare(b.browser_profile.name))
+      .map((p) => ({ label: p.browser_profile.name, value: p.browser_profile.id })),
+  );
 
   kindOptions = [
     { label: 'File change', value: 'file_change', icon: 'pi pi-file-edit' },
@@ -90,6 +108,10 @@ export class ProjectLogs {
   visibleColumns = computed(() => new Set(this.columnsValue()));
   visibleColumnCount = computed(() => this.columnsValue().length);
 
+  // TODO: auto-columns only reacts to the `kinds` control, not to directoryIds /
+  // repoIds / browserProfileIds. Setting only a directory filter narrows the
+  // backend to file_change but leaves columns at [time, kind, summary]. Consider
+  // widening to also react to the kind-specific filters.
   autoFilterColumnsByKinds = signal(true);
 
   private commonColumns: ColumnKey[] = ['time', 'kind', 'summary'];
@@ -108,6 +130,9 @@ export class ProjectLogs {
 
   filterForm = new FormGroup({
     kinds: new FormControl<EventKind[]>([], { nonNullable: true }),
+    directoryIds: new FormControl<number[]>([], { nonNullable: true }),
+    repoIds: new FormControl<number[]>([], { nonNullable: true }),
+    browserProfileIds: new FormControl<number[]>([], { nonNullable: true }),
     dateRange: new FormControl<Date[] | null>(null),
   });
 
@@ -118,7 +143,13 @@ export class ProjectLogs {
 
   hasFilters = computed(() => {
     const v = this.formValue() ?? {};
-    return (v.kinds?.length ?? 0) > 0 || v.dateRange != null;
+    return (
+      (v.kinds?.length ?? 0) > 0 ||
+      (v.directoryIds?.length ?? 0) > 0 ||
+      (v.repoIds?.length ?? 0) > 0 ||
+      (v.browserProfileIds?.length ?? 0) > 0 ||
+      v.dateRange != null
+    );
   });
 
   selectedRows = signal<any[]>([]);
@@ -170,6 +201,10 @@ export class ProjectLogs {
     const range = v.dateRange;
     const filters: EventFilters = {
       kinds: v.kinds.length > 0 ? v.kinds : undefined,
+      directoryIds: v.directoryIds.length > 0 ? v.directoryIds : undefined,
+      repoIds: v.repoIds.length > 0 ? v.repoIds : undefined,
+      browserProfileIds:
+        v.browserProfileIds.length > 0 ? v.browserProfileIds : undefined,
       start: range?.[0] ? range[0].toISOString() : undefined,
       end: range?.[1] ? range[1].toISOString() : undefined,
       page,

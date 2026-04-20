@@ -90,6 +90,9 @@ export type EventsResponse = {
 
 export type EventFilters = {
   kinds?: EventKind[];
+  directoryIds?: number[];
+  repoIds?: number[];
+  browserProfileIds?: number[];
   start?: string;
   end?: string;
   page?: number;

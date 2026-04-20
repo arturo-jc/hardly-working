@@ -233,15 +233,28 @@ ipcMain.handle(
   (
     _event,
     projectId: number,
-    filters: { kinds?: EventKind[]; start?: string; end?: string; page?: number; pageSize?: number },
+    filters: {
+      kinds?: EventKind[];
+      directoryIds?: number[];
+      repoIds?: number[];
+      browserProfileIds?: number[];
+      start?: string;
+      end?: string;
+      page?: number;
+      pageSize?: number;
+    },
   ) => {
     if (!getProject(projectId)) throw new Error('project not found');
 
     const q = filters ?? {};
-    const hasFilter = q.kinds && q.kinds.length > 0;
-    const wantFile = !hasFilter || q.kinds!.includes('file_change');
-    const wantVisit = !hasFilter || q.kinds!.includes('website_visit');
-    const wantCommit = !hasFilter || q.kinds!.includes('commit');
+    const hasKinds = !!(q.kinds && q.kinds.length > 0);
+    const hasDirFilter = !!(q.directoryIds && q.directoryIds.length > 0);
+    const hasRepoFilter = !!(q.repoIds && q.repoIds.length > 0);
+    const hasProfileFilter = !!(q.browserProfileIds && q.browserProfileIds.length > 0);
+    const kindAllowed = (k: EventKind) => !hasKinds || q.kinds!.includes(k);
+    const wantFile = kindAllowed('file_change') && !hasRepoFilter && !hasProfileFilter;
+    const wantVisit = kindAllowed('website_visit') && !hasDirFilter && !hasRepoFilter;
+    const wantCommit = kindAllowed('commit') && !hasDirFilter && !hasProfileFilter;
 
     const parts: string[] = [];
     const params: unknown[] = [];
@@ -256,6 +269,10 @@ ipcMain.handle(
       if (q.end) {
         where.push('fc.time <= ?');
         params.push(q.end);
+      }
+      if (hasDirFilter) {
+        where.push(`fc.directory_id IN (${q.directoryIds!.map(() => '?').join(',')})`);
+        params.push(...q.directoryIds!);
       }
       parts.push(
         `SELECT fc.id AS id, 'file_change' AS kind, fc.time AS time,
@@ -280,6 +297,12 @@ ipcMain.handle(
         where.push('wv.time <= ?');
         params.push(q.end);
       }
+      if (hasProfileFilter) {
+        where.push(
+          `wv.browser_profile_id IN (${q.browserProfileIds!.map(() => '?').join(',')})`,
+        );
+        params.push(...q.browserProfileIds!);
+      }
       parts.push(
         `SELECT wv.id AS id, 'website_visit' AS kind, wv.time AS time,
                 json_object('name', wv.name, 'url', wv.url,
@@ -302,6 +325,10 @@ ipcMain.handle(
       if (q.end) {
         where.push('c.time <= ?');
         params.push(q.end);
+      }
+      if (hasRepoFilter) {
+        where.push(`c.repo_id IN (${q.repoIds!.map(() => '?').join(',')})`);
+        params.push(...q.repoIds!);
       }
       parts.push(
         `SELECT c.id AS id, 'commit' AS kind, c.time AS time,

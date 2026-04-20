@@ -9,6 +9,8 @@ import {
 } from '@angular/forms';
 import { ListboxModule } from 'primeng/listbox';
 import { PanelModule } from 'primeng/panel';
+import { PanelDesignTokens } from '@primeuix/themes/types/panel';
+import { ListboxDesignTokens } from '@primeuix/themes/types/listbox';
 
 export interface FilterPanelOption<T> {
   label: string;
@@ -32,16 +34,32 @@ export class FilterPanel<T = unknown> implements ControlValueAccessor {
   header = input.required<string>();
   options = input.required<FilterPanelOption<T>[]>();
   collapsed = input<boolean>(false);
+  showFilter = input<boolean>(false);
+  emptyMessage = input<string>('');
 
   itemTemplate = contentChild<TemplateRef<{ $implicit: FilterPanelOption<T> }>>('item');
 
-  panelDt = {
-    background: '{surface.950}',
-    content: { padding: '0' },
+  panelDt: PanelDesignTokens = {
+    root: {
+      background: '{surface.950}',
+    },
+    toggleableHeader: {
+      padding: '.25rem .75rem',
+    },
+    content: {
+      padding: '0',
+    },
   };
 
-  listboxDt = {
-    border: { color: 'transparent' },
+  listboxDt: ListboxDesignTokens = {
+    root: {
+      borderColor: 'transparent',
+    },
+    list: {
+      header: {
+        padding: '.25rem .75rem',
+      },
+    },
   };
 
   control = new FormControl<T[]>([], { nonNullable: true });
