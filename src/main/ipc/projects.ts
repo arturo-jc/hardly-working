@@ -15,6 +15,7 @@ import {
   IPC,
   type EventAttributionRef,
   type EventKind,
+  type FileChangeType,
   type Project,
 } from '../../shared/ipc';
 import { discoverBrowserProfiles } from '../services/browser-profile-discovery.service';
@@ -235,6 +236,7 @@ ipcMain.handle(
     projectId: number,
     filters: {
       kinds?: EventKind[];
+      changeTypes?: FileChangeType[];
       directoryIds?: number[];
       repoIds?: number[];
       browserProfileIds?: number[];
@@ -248,13 +250,16 @@ ipcMain.handle(
 
     const q = filters ?? {};
     const hasKinds = !!(q.kinds && q.kinds.length > 0);
+    const hasChangeTypeFilter = !!(q.changeTypes && q.changeTypes.length > 0);
     const hasDirFilter = !!(q.directoryIds && q.directoryIds.length > 0);
     const hasRepoFilter = !!(q.repoIds && q.repoIds.length > 0);
     const hasProfileFilter = !!(q.browserProfileIds && q.browserProfileIds.length > 0);
     const kindAllowed = (k: EventKind) => !hasKinds || q.kinds!.includes(k);
     const wantFile = kindAllowed('file_change') && !hasRepoFilter && !hasProfileFilter;
-    const wantVisit = kindAllowed('website_visit') && !hasDirFilter && !hasRepoFilter;
-    const wantCommit = kindAllowed('commit') && !hasDirFilter && !hasProfileFilter;
+    const wantVisit =
+      kindAllowed('website_visit') && !hasDirFilter && !hasRepoFilter && !hasChangeTypeFilter;
+    const wantCommit =
+      kindAllowed('commit') && !hasDirFilter && !hasProfileFilter && !hasChangeTypeFilter;
 
     const parts: string[] = [];
     const params: unknown[] = [];
@@ -273,6 +278,10 @@ ipcMain.handle(
       if (hasDirFilter) {
         where.push(`fc.directory_id IN (${q.directoryIds!.map(() => '?').join(',')})`);
         params.push(...q.directoryIds!);
+      }
+      if (hasChangeTypeFilter) {
+        where.push(`fc.change_type IN (${q.changeTypes!.map(() => '?').join(',')})`);
+        params.push(...q.changeTypes!);
       }
       parts.push(
         `SELECT fc.id AS id, 'file_change' AS kind, fc.time AS time,

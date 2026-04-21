@@ -14,7 +14,7 @@ import { LogsActions } from './logs.actions';
 import { logsFeature } from './logs.reducer';
 import { projectFeature } from '../project.reducer';
 import { selectCurrentProjectId } from '../../../shared/selectors';
-import type { EventFilters, EventKind } from '@shared/ipc';
+import type { EventFilters, EventKind, FileChangeType } from '@shared/ipc';
 
 type ColumnKey =
   | 'time'
@@ -76,6 +76,12 @@ export class ProjectLogs {
     { label: 'Commit', value: 'commit', icon: 'pi pi-github' },
   ];
 
+  changeTypeOptions: { label: string; value: FileChangeType; icon: string }[] = [
+    { label: 'Created', value: 'create', icon: 'pi pi-plus' },
+    { label: 'Modified', value: 'modify', icon: 'pi pi-pencil' },
+    { label: 'Deleted', value: 'delete', icon: 'pi pi-trash' },
+  ];
+
   kindMeta: Record<EventKind, { label: string; icon: string }> = {
     file_change: { label: 'File change', icon: 'pi pi-file-edit' },
     website_visit: { label: 'Website visit', icon: 'pi pi-globe' },
@@ -130,6 +136,7 @@ export class ProjectLogs {
 
   filterForm = new FormGroup({
     kinds: new FormControl<EventKind[]>([], { nonNullable: true }),
+    changeTypes: new FormControl<FileChangeType[]>([], { nonNullable: true }),
     directoryIds: new FormControl<number[]>([], { nonNullable: true }),
     repoIds: new FormControl<number[]>([], { nonNullable: true }),
     browserProfileIds: new FormControl<number[]>([], { nonNullable: true }),
@@ -145,6 +152,7 @@ export class ProjectLogs {
     const v = this.formValue() ?? {};
     return (
       (v.kinds?.length ?? 0) > 0 ||
+      (v.changeTypes?.length ?? 0) > 0 ||
       (v.directoryIds?.length ?? 0) > 0 ||
       (v.repoIds?.length ?? 0) > 0 ||
       (v.browserProfileIds?.length ?? 0) > 0 ||
@@ -201,6 +209,7 @@ export class ProjectLogs {
     const range = v.dateRange;
     const filters: EventFilters = {
       kinds: v.kinds.length > 0 ? v.kinds : undefined,
+      changeTypes: v.changeTypes.length > 0 ? v.changeTypes : undefined,
       directoryIds: v.directoryIds.length > 0 ? v.directoryIds : undefined,
       repoIds: v.repoIds.length > 0 ? v.repoIds : undefined,
       browserProfileIds:

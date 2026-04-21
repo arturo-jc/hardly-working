@@ -60,11 +60,13 @@ export type Project = Pick<ProjectDetails, 'id' | 'name' | 'last_updated_at'>;
 
 export type EventKind = 'file_change' | 'website_visit' | 'commit';
 
+export type FileChangeType = 'create' | 'modify' | 'delete';
+
 export type EventRow = {
   id: number;
   kind: EventKind;
   time: string;
-  changeType?: 'create' | 'modify' | 'delete';
+  changeType?: FileChangeType;
   filename?: string;
   filepath?: string;
   directory?: string;
@@ -90,6 +92,7 @@ export type EventsResponse = {
 
 export type EventFilters = {
   kinds?: EventKind[];
+  changeTypes?: FileChangeType[];
   directoryIds?: number[];
   repoIds?: number[];
   browserProfileIds?: number[];

@@ -52,6 +52,19 @@
         </ng-template>
       </app-filter-panel>
       <app-filter-panel
+        formControlName="changeTypes"
+        header="Change types"
+        [options]="changeTypeOptions"
+        [collapsed]="true"
+      >
+        <ng-template #item let-option>
+          <div class="flex items-center gap-2">
+            <i [class]="option.icon"></i>
+            <span>{{ option.label }}</span>
+          </div>
+        </ng-template>
+      </app-filter-panel>
+      <app-filter-panel
         formControlName="directoryIds"
         header="Directories"
         [options]="directoryOptions()"
