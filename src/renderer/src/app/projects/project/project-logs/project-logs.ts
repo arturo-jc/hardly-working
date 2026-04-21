@@ -124,11 +124,7 @@ export class ProjectLogs {
   visibleColumns = computed(() => new Set(this.columnsValue()));
   visibleColumnCount = computed(() => this.columnsValue().length);
 
-  // TODO: auto-columns only reacts to the `kinds` control, not to directoryIds /
-  // repoIds / browserProfileIds. Setting only a directory filter narrows the
-  // backend to file_change but leaves columns at [time, kind, summary]. Consider
-  // widening to also react to the kind-specific filters.
-  autoFilterColumnsByKinds = signal(true);
+  smartColumns = signal(true);
 
   private commonColumns: ColumnKey[] = ['time', 'kind', 'summary'];
   private kindColumns: Record<EventKind, ColumnKey[]> = {
@@ -157,8 +153,49 @@ export class ProjectLogs {
   });
 
   private formValue = toSignal(this.filterForm.valueChanges);
-  private kindsValue = toSignal(this.filterForm.controls.kinds.valueChanges, {
-    initialValue: this.filterForm.controls.kinds.value,
+
+  // Mirrors the main-process `wantFile` / `wantVisit` / `wantCommit` gates in
+  // src/main/ipc/projects.ts — the set of kinds the backend can actually return
+  // given the current filter selection. Drives `smartColumns`.
+  private effectiveKinds = computed<EventKind[]>(() => {
+    const v = this.formValue() ?? {};
+    const selected = v.kinds ?? [];
+    const hasKinds = selected.length > 0;
+    const kindAllowed = (k: EventKind) => !hasKinds || selected.includes(k);
+
+    const hasChangeType = (v.changeTypes?.length ?? 0) > 0;
+    const hasDir = (v.directoryIds?.length ?? 0) > 0;
+    const hasRepo = (v.repoIds?.length ?? 0) > 0;
+    const hasProfile = (v.browserProfileIds?.length ?? 0) > 0;
+    const hasFilePath =
+      (v.filePath?.include?.length ?? 0) > 0 ||
+      (v.filePath?.exclude?.length ?? 0) > 0;
+    const hasUrlRules = (v.urlRules?.length ?? 0) > 0;
+
+    const out: EventKind[] = [];
+    if (kindAllowed('file_change') && !hasRepo && !hasProfile && !hasUrlRules) {
+      out.push('file_change');
+    }
+    if (
+      kindAllowed('website_visit') &&
+      !hasDir &&
+      !hasRepo &&
+      !hasChangeType &&
+      !hasFilePath
+    ) {
+      out.push('website_visit');
+    }
+    if (
+      kindAllowed('commit') &&
+      !hasDir &&
+      !hasProfile &&
+      !hasChangeType &&
+      !hasFilePath &&
+      !hasUrlRules
+    ) {
+      out.push('commit');
+    }
+    return out;
   });
 
   hasFilters = computed(() => {
@@ -181,8 +218,8 @@ export class ProjectLogs {
 
   constructor() {
     effect(() => {
-      if (!this.autoFilterColumnsByKinds()) return;
-      const kinds = this.kindsValue();
+      if (!this.smartColumns()) return;
+      const kinds = this.effectiveKinds();
       this.columnsControl.setValue(this.deriveColumnsForKinds(kinds));
     });
 
