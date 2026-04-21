@@ -1,4 +1,11 @@
-import { Component, contentChild, forwardRef, input, TemplateRef } from '@angular/core';
+import {
+  Component,
+  computed,
+  contentChild,
+  forwardRef,
+  input,
+  TemplateRef,
+} from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
@@ -34,8 +41,9 @@ export class FilterPanel<T = unknown> implements ControlValueAccessor {
   header = input.required<string>();
   options = input.required<FilterPanelOption<T>[]>();
   collapsed = input<boolean>(false);
-  showFilter = input<boolean>(false);
   emptyMessage = input<string>('');
+
+  showFilter = computed(() => this.options().length >= 10);
 
   itemTemplate = contentChild<TemplateRef<{ $implicit: FilterPanelOption<T> }>>('item');
 

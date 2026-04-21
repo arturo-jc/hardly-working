@@ -42,7 +42,6 @@
         header="Kinds"
         [options]="kindOptions"
         [collapsed]="true"
-        [showFilter]="true"
       >
         <ng-template #item let-option>
           <div class="flex items-center gap-2">
@@ -69,7 +68,6 @@
         header="Directories"
         [options]="directoryOptions()"
         [collapsed]="true"
-        [showFilter]="true"
         emptyMessage="No directories linked to this project"
       >
         <ng-template #item let-option>
@@ -84,7 +82,6 @@
         header="Browser profiles"
         [options]="browserProfileOptions()"
         [collapsed]="true"
-        [showFilter]="true"
         emptyMessage="No browser profiles linked to this project"
       >
         <ng-template #item let-option>
@@ -99,7 +96,6 @@
         header="Repos"
         [options]="repoOptions()"
         [collapsed]="true"
-        [showFilter]="true"
         emptyMessage="No repos linked to this project"
       >
         <ng-template #item let-option>
