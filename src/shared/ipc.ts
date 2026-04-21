@@ -95,6 +95,8 @@ export type FilePathFilter = {
   exclude?: string[];
 };
 
+export type UrlRuleInput = { pattern: string; match_type: UrlMatchType };
+
 export type EventFilters = {
   kinds?: EventKind[];
   changeTypes?: FileChangeType[];
@@ -102,6 +104,7 @@ export type EventFilters = {
   repoIds?: number[];
   browserProfileIds?: number[];
   filePath?: FilePathFilter;
+  urlRules?: UrlRuleInput[];
   start?: string;
   end?: string;
   page?: number;
@@ -129,7 +132,6 @@ export type ResolveActivityPeriodsResponse = {
 
 // ── Update payload ──────────────────────────────────────────────────────
 
-export type UrlRuleInput = { pattern: string; match_type: UrlMatchType };
 export type ProjectBrowserProfileInput = {
   browserProfileId: number;
   rules: UrlRuleInput[];

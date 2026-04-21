@@ -1,0 +1,61 @@
+<p-panel
+  [toggleable]="true"
+  [collapsed]="true"
+  header="URLs"
+  [dt]="panelDt"
+>
+  <ng-template #headericons let-collapsed>
+    <i [class]="collapsed ? 'pi pi-chevron-right' : 'pi pi-chevron-down'"></i>
+  </ng-template>
+
+  <div class="flex flex-col gap-2">
+    @for (r of rules(); track $index) {
+      <div class="flex items-center gap-2">
+        <app-select-input-group
+          class="flex-1 min-w-0"
+          [options]="matchTypeOptions"
+          [selectValue]="r.match_type"
+          (selectValueChange)="setRuleMatchType($index, $any($event))"
+          [textValue]="r.pattern"
+          (textValueChange)="setRulePattern($index, $event)"
+          placeholder="pattern"
+          [disabled]="disabled()"
+        />
+        <p-button
+          icon="pi pi-times"
+          size="small"
+          styleClass="!px-4"
+          [outlined]="true"
+          severity="secondary"
+          [disabled]="disabled()"
+          (onClick)="removeRule($index)"
+          ariaLabel="Remove rule"
+        ></p-button>
+      </div>
+    }
+    <div class="flex items-center gap-2">
+      <app-select-input-group
+        #addGroup
+        class="flex-1 min-w-0"
+        [options]="matchTypeOptions"
+        [selectValue]="draft().match_type"
+        (selectValueChange)="setDraftMatchType($any($event))"
+        [textValue]="draft().pattern"
+        (textValueChange)="setDraftPattern($event)"
+        placeholder="pattern"
+        [disabled]="disabled()"
+        (enter)="commitDraft()"
+      />
+      <p-button
+        icon="pi pi-plus"
+        size="small"
+        styleClass="!px-4"
+        [outlined]="true"
+        severity="secondary"
+        [disabled]="!canCommitDraft()"
+        (onClick)="commitDraft()"
+        ariaLabel="Add rule"
+      ></p-button>
+    </div>
+  </div>
+</p-panel>

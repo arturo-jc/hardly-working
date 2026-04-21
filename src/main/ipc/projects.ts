@@ -18,11 +18,13 @@ import {
   type FilePathFilter,
   type FileChangeType,
   type Project,
+  type UrlRuleInput,
 } from '../../shared/ipc';
 import {
   buildFilePathIncludePrefilter,
   makeFilePathPredicate,
 } from '../lib/filepath-matcher';
+import { makeUrlPredicate } from '../lib/url-matcher';
 import { discoverBrowserProfiles } from '../services/browser-profile-discovery.service';
 import { restartBrowserWatcher } from '../services/browser-watcher.service';
 import { restartFileWatcher } from '../services/file-watcher.service';
@@ -246,6 +248,7 @@ ipcMain.handle(
       repoIds?: number[];
       browserProfileIds?: number[];
       filePath?: FilePathFilter;
+      urlRules?: UrlRuleInput[];
       start?: string;
       end?: string;
       page?: number;
@@ -261,9 +264,13 @@ ipcMain.handle(
     const hasRepoFilter = !!(q.repoIds && q.repoIds.length > 0);
     const hasProfileFilter = !!(q.browserProfileIds && q.browserProfileIds.length > 0);
     const filePathPredicate = q.filePath ? makeFilePathPredicate(q.filePath) : null;
+    const urlPredicate = makeUrlPredicate(q.urlRules);
     const kindAllowed = (k: EventKind) => !hasKinds || q.kinds!.includes(k);
     const wantFile =
-      kindAllowed('file_change') && !hasRepoFilter && !hasProfileFilter;
+      kindAllowed('file_change') &&
+      !hasRepoFilter &&
+      !hasProfileFilter &&
+      !urlPredicate;
     const wantVisit =
       kindAllowed('website_visit') &&
       !hasDirFilter &&
@@ -275,7 +282,8 @@ ipcMain.handle(
       !hasDirFilter &&
       !hasProfileFilter &&
       !hasChangeTypeFilter &&
-      !filePathPredicate;
+      !filePathPredicate &&
+      !urlPredicate;
 
     const page = Math.max(1, parseInt(String(q.page ?? '1'), 10) || 1);
     const pageSize = Math.min(
@@ -352,6 +360,70 @@ ipcMain.handle(
         filepath: r.filepath,
         directory: r.directory,
         directoryId: r.directoryId,
+        extra: JSON.parse(r.extra),
+      }));
+
+      return { total, page, pageSize, rows: pageRows };
+    }
+
+    // URL filtering uses the same rule matcher as URL attribution rules, which
+    // can't be expressed in SQL (regex/domain). When it's active, restrict to
+    // website_visit rows, pull the candidate set, apply the predicate in JS,
+    // then paginate.
+    if (urlPredicate) {
+      if (!wantVisit) {
+        return { total: 0, page, pageSize, rows: [] };
+      }
+
+      const where: string[] = ['pwv.project_id = ?'];
+      const params: unknown[] = [projectId];
+      if (q.start) {
+        where.push('wv.time >= ?');
+        params.push(q.start);
+      }
+      if (q.end) {
+        where.push('wv.time <= ?');
+        params.push(q.end);
+      }
+      if (hasProfileFilter) {
+        where.push(
+          `wv.browser_profile_id IN (${q.browserProfileIds!.map(() => '?').join(',')})`,
+        );
+        params.push(...q.browserProfileIds!);
+      }
+
+      const rows = db
+        .prepare(
+          `SELECT wv.id AS id, wv.time AS time, wv.name AS name, wv.url AS url,
+                  bp.name AS browserProfile, wv.browser_profile_id AS browserProfileId,
+                  wv.extra AS extra
+             FROM project_website_visits pwv
+             JOIN website_visits wv   ON wv.id = pwv.website_visit_id
+             JOIN browser_profiles bp ON bp.id = wv.browser_profile_id
+            WHERE ${where.join(' AND ')}
+            ORDER BY wv.time DESC`,
+        )
+        .all(...params) as {
+        id: number;
+        time: string;
+        name: string | null;
+        url: string;
+        browserProfile: string;
+        browserProfileId: number;
+        extra: string;
+      }[];
+
+      const filtered = rows.filter((r) => urlPredicate(r.url));
+      const total = filtered.length;
+      const offset = (page - 1) * pageSize;
+      const pageRows = filtered.slice(offset, offset + pageSize).map((r) => ({
+        id: r.id,
+        kind: 'website_visit' as const,
+        time: r.time,
+        name: r.name,
+        url: r.url,
+        browserProfile: r.browserProfile,
+        browserProfileId: r.browserProfileId,
         extra: JSON.parse(r.extra),
       }));
 

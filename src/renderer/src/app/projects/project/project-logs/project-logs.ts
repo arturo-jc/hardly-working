@@ -11,11 +11,18 @@ import { TableModule, TableLazyLoadEvent } from 'primeng/table';
 
 import { FilterPanel, FilterPanelOption } from '../../../shared/filter-panel/filter-panel';
 import { FilepathFilterPanel } from '../../../shared/filepath-filter-panel/filepath-filter-panel';
+import { UrlFilterPanel } from '../../../shared/url-filter-panel/url-filter-panel';
 import { LogsActions } from './logs.actions';
 import { logsFeature } from './logs.reducer';
 import { projectFeature } from '../project.reducer';
 import { selectCurrentProjectId } from '../../../shared/selectors';
-import type { EventFilters, EventKind, FileChangeType, FilePathFilter } from '@shared/ipc';
+import type {
+  EventFilters,
+  EventKind,
+  FileChangeType,
+  FilePathFilter,
+  UrlRuleInput,
+} from '@shared/ipc';
 
 type ColumnKey =
   | 'time'
@@ -46,6 +53,7 @@ type ColumnKey =
     TableModule,
     FilterPanel,
     FilepathFilterPanel,
+    UrlFilterPanel,
   ],
   templateUrl: './project-logs.html',
 })
@@ -144,6 +152,7 @@ export class ProjectLogs {
     repoIds: new FormControl<number[]>([], { nonNullable: true }),
     browserProfileIds: new FormControl<number[]>([], { nonNullable: true }),
     filePath: new FormControl<FilePathFilter>(this.emptyFilePath, { nonNullable: true }),
+    urlRules: new FormControl<UrlRuleInput[]>([], { nonNullable: true }),
     dateRange: new FormControl<Date[] | null>(null),
   });
 
@@ -162,6 +171,7 @@ export class ProjectLogs {
       (v.browserProfileIds?.length ?? 0) > 0 ||
       (v.filePath?.include?.length ?? 0) > 0 ||
       (v.filePath?.exclude?.length ?? 0) > 0 ||
+      (v.urlRules?.length ?? 0) > 0 ||
       v.dateRange != null
     );
   });
@@ -216,6 +226,9 @@ export class ProjectLogs {
     const includePatterns = (v.filePath.include ?? []).filter((p) => p.trim().length > 0);
     const excludePatterns = (v.filePath.exclude ?? []).filter((p) => p.trim().length > 0);
     const hasFilePath = includePatterns.length > 0 || excludePatterns.length > 0;
+    const urlRules = v.urlRules
+      .filter((r) => r.pattern.trim().length > 0)
+      .map((r) => ({ pattern: r.pattern.trim(), match_type: r.match_type }));
     const filters: EventFilters = {
       kinds: v.kinds.length > 0 ? v.kinds : undefined,
       changeTypes: v.changeTypes.length > 0 ? v.changeTypes : undefined,
@@ -229,6 +242,7 @@ export class ProjectLogs {
             exclude: excludePatterns.length > 0 ? excludePatterns : undefined,
           }
         : undefined,
+      urlRules: urlRules.length > 0 ? urlRules : undefined,
       start: range?.[0] ? range[0].toISOString() : undefined,
       end: range?.[1] ? range[1].toISOString() : undefined,
       page,

@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { db, type UrlRuleRow } from '../db';
+import { matchesRule } from '../lib/url-matcher';
 
 type ChromeVisitRow = {
   id: number;
@@ -62,37 +63,6 @@ const insertProjectVisit = db.prepare(
   `INSERT OR IGNORE INTO project_website_visits (project_id, website_visit_id)
    VALUES (?, ?)`,
 );
-
-// ── URL-rule matching ───────────────────────────────────────────────────
-
-function matchesRule(
-  url: string,
-  rule: { pattern: string; match_type: UrlRuleRow['match_type'] },
-): boolean {
-  const { pattern, match_type } = rule;
-  switch (match_type) {
-    case 'exact':
-      return url === pattern;
-    case 'prefix':
-      return url.startsWith(pattern);
-    case 'contains':
-      return url.includes(pattern);
-    case 'regex':
-      try {
-        return new RegExp(pattern).test(url);
-      } catch {
-        return false;
-      }
-    case 'domain': {
-      try {
-        const host = new URL(url).hostname;
-        return host === pattern || host.endsWith('.' + pattern);
-      } catch {
-        return false;
-      }
-    }
-  }
-}
 
 // ── History snapshot ────────────────────────────────────────────────────
 
