@@ -10,11 +10,12 @@ import { DatePicker } from 'primeng/datepicker';
 import { TableModule, TableLazyLoadEvent } from 'primeng/table';
 
 import { FilterPanel, FilterPanelOption } from '../../../shared/filter-panel/filter-panel';
+import { FilepathFilterPanel } from '../../../shared/filepath-filter-panel/filepath-filter-panel';
 import { LogsActions } from './logs.actions';
 import { logsFeature } from './logs.reducer';
 import { projectFeature } from '../project.reducer';
 import { selectCurrentProjectId } from '../../../shared/selectors';
-import type { EventFilters, EventKind, FileChangeType } from '@shared/ipc';
+import type { EventFilters, EventKind, FileChangeType, FilePathFilter } from '@shared/ipc';
 
 type ColumnKey =
   | 'time'
@@ -44,6 +45,7 @@ type ColumnKey =
     DatePicker,
     TableModule,
     FilterPanel,
+    FilepathFilterPanel,
   ],
   templateUrl: './project-logs.html',
 })
@@ -134,12 +136,14 @@ export class ProjectLogs {
   fetchError = this.store.selectSignal(logsFeature.selectFetchError);
   deleteError = this.store.selectSignal(logsFeature.selectDeleteError);
 
+  private emptyFilePath: FilePathFilter = { include: [], exclude: [] };
   filterForm = new FormGroup({
     kinds: new FormControl<EventKind[]>([], { nonNullable: true }),
     changeTypes: new FormControl<FileChangeType[]>([], { nonNullable: true }),
     directoryIds: new FormControl<number[]>([], { nonNullable: true }),
     repoIds: new FormControl<number[]>([], { nonNullable: true }),
     browserProfileIds: new FormControl<number[]>([], { nonNullable: true }),
+    filePath: new FormControl<FilePathFilter>(this.emptyFilePath, { nonNullable: true }),
     dateRange: new FormControl<Date[] | null>(null),
   });
 
@@ -156,6 +160,8 @@ export class ProjectLogs {
       (v.directoryIds?.length ?? 0) > 0 ||
       (v.repoIds?.length ?? 0) > 0 ||
       (v.browserProfileIds?.length ?? 0) > 0 ||
+      (v.filePath?.include?.length ?? 0) > 0 ||
+      (v.filePath?.exclude?.length ?? 0) > 0 ||
       v.dateRange != null
     );
   });
@@ -207,6 +213,9 @@ export class ProjectLogs {
     if (projectId === null) return;
     const v = this.filterForm.getRawValue();
     const range = v.dateRange;
+    const includePatterns = (v.filePath.include ?? []).filter((p) => p.trim().length > 0);
+    const excludePatterns = (v.filePath.exclude ?? []).filter((p) => p.trim().length > 0);
+    const hasFilePath = includePatterns.length > 0 || excludePatterns.length > 0;
     const filters: EventFilters = {
       kinds: v.kinds.length > 0 ? v.kinds : undefined,
       changeTypes: v.changeTypes.length > 0 ? v.changeTypes : undefined,
@@ -214,6 +223,12 @@ export class ProjectLogs {
       repoIds: v.repoIds.length > 0 ? v.repoIds : undefined,
       browserProfileIds:
         v.browserProfileIds.length > 0 ? v.browserProfileIds : undefined,
+      filePath: hasFilePath
+        ? {
+            include: includePatterns.length > 0 ? includePatterns : undefined,
+            exclude: excludePatterns.length > 0 ? excludePatterns : undefined,
+          }
+        : undefined,
       start: range?.[0] ? range[0].toISOString() : undefined,
       end: range?.[1] ? range[1].toISOString() : undefined,
       page,

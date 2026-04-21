@@ -3,6 +3,7 @@ import { statSync } from 'node:fs';
 import { basename } from 'node:path';
 
 import { db } from '../db';
+import { normalizeFilepath } from '../lib/filepath-matcher';
 import type { Logger } from '../lib/logger';
 
 let watcher: FSWatcher | null = null;
@@ -11,8 +12,8 @@ let log: Logger | null = null;
 let rootToDirectoryId = new Map<string, number>();
 
 const insertFileChange = db.prepare(
-  `INSERT INTO file_changes (change_type, time, filename, filepath, directory_id, extra)
-   VALUES (?, ?, ?, ?, ?, ?)`,
+  `INSERT INTO file_changes (change_type, time, filename, filepath, filepath_norm, directory_id, extra)
+   VALUES (?, ?, ?, ?, ?, ?, ?)`,
 );
 
 const insertAttributions = db.prepare(
@@ -28,6 +29,7 @@ const recordChangeTx = db.transaction(
     time: string,
     filename: string,
     filepath: string,
+    filepathNorm: string,
     directoryId: number,
     extraJson: string,
   ) => {
@@ -36,6 +38,7 @@ const recordChangeTx = db.transaction(
       time,
       filename,
       filepath,
+      filepathNorm,
       directoryId,
       extraJson,
     );
@@ -55,6 +58,7 @@ function recordChange(
     new Date().toISOString(),
     basename(filepath),
     filepath,
+    normalizeFilepath(filepath),
     directoryId,
     JSON.stringify(extra),
   );

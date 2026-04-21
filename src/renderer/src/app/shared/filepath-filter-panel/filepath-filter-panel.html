@@ -1,0 +1,47 @@
+<p-panel
+  [toggleable]="true"
+  [collapsed]="true"
+  header="File paths"
+  [dt]="panelDt"
+>
+  <ng-template #headericons let-collapsed>
+    <i [class]="collapsed ? 'pi pi-chevron-right' : 'pi pi-chevron-down'"></i>
+  </ng-template>
+
+  <div class="flex flex-col gap-3">
+    <div>
+      <div class="mb-1 text-xs font-medium text-muted-color">Include</div>
+      <p-autocomplete
+        #includeAc
+        [ngModel]="include()"
+        (ngModelChange)="setInclude($event)"
+        [suggestions]="noSuggestions"
+        [disabled]="disabled()"
+        multiple
+        fluid
+        placeholder="*.ts, src/**/*.ts"
+        [typeahead]="false"
+        [addOnBlur]="false"
+        (onInputKeydown)="onInputKeydown($event, includeAc, 'include')"
+        (onBlur)="onBlur($event, 'include')"
+      />
+    </div>
+    <div>
+      <div class="mb-1 text-xs font-medium text-muted-color">Exclude</div>
+      <p-autocomplete
+        #excludeAc
+        [ngModel]="exclude()"
+        (ngModelChange)="setExclude($event)"
+        [suggestions]="noSuggestions"
+        [disabled]="disabled()"
+        multiple
+        fluid
+        placeholder="node_modules/**, *.spec.ts"
+        [typeahead]="false"
+        [addOnBlur]="false"
+        (onInputKeydown)="onInputKeydown($event, excludeAc, 'exclude')"
+        (onBlur)="onBlur($event, 'exclude')"
+      />
+    </div>
+  </div>
+</p-panel>

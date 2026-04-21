@@ -90,12 +90,18 @@ export type EventsResponse = {
   rows: EventRow[];
 };
 
+export type FilePathFilter = {
+  include?: string[];
+  exclude?: string[];
+};
+
 export type EventFilters = {
   kinds?: EventKind[];
   changeTypes?: FileChangeType[];
   directoryIds?: number[];
   repoIds?: number[];
   browserProfileIds?: number[];
+  filePath?: FilePathFilter;
   start?: string;
   end?: string;
   page?: number;

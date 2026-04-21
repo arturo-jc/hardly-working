@@ -15,9 +15,14 @@ import {
   IPC,
   type EventAttributionRef,
   type EventKind,
+  type FilePathFilter,
   type FileChangeType,
   type Project,
 } from '../../shared/ipc';
+import {
+  buildFilePathIncludePrefilter,
+  makeFilePathPredicate,
+} from '../lib/filepath-matcher';
 import { discoverBrowserProfiles } from '../services/browser-profile-discovery.service';
 import { restartBrowserWatcher } from '../services/browser-watcher.service';
 import { restartFileWatcher } from '../services/file-watcher.service';
@@ -240,6 +245,7 @@ ipcMain.handle(
       directoryIds?: number[];
       repoIds?: number[];
       browserProfileIds?: number[];
+      filePath?: FilePathFilter;
       start?: string;
       end?: string;
       page?: number;
@@ -254,12 +260,103 @@ ipcMain.handle(
     const hasDirFilter = !!(q.directoryIds && q.directoryIds.length > 0);
     const hasRepoFilter = !!(q.repoIds && q.repoIds.length > 0);
     const hasProfileFilter = !!(q.browserProfileIds && q.browserProfileIds.length > 0);
+    const filePathPredicate = q.filePath ? makeFilePathPredicate(q.filePath) : null;
     const kindAllowed = (k: EventKind) => !hasKinds || q.kinds!.includes(k);
-    const wantFile = kindAllowed('file_change') && !hasRepoFilter && !hasProfileFilter;
+    const wantFile =
+      kindAllowed('file_change') && !hasRepoFilter && !hasProfileFilter;
     const wantVisit =
-      kindAllowed('website_visit') && !hasDirFilter && !hasRepoFilter && !hasChangeTypeFilter;
+      kindAllowed('website_visit') &&
+      !hasDirFilter &&
+      !hasRepoFilter &&
+      !hasChangeTypeFilter &&
+      !filePathPredicate;
     const wantCommit =
-      kindAllowed('commit') && !hasDirFilter && !hasProfileFilter && !hasChangeTypeFilter;
+      kindAllowed('commit') &&
+      !hasDirFilter &&
+      !hasProfileFilter &&
+      !hasChangeTypeFilter &&
+      !filePathPredicate;
+
+    const page = Math.max(1, parseInt(String(q.page ?? '1'), 10) || 1);
+    const pageSize = Math.min(
+      500,
+      Math.max(1, parseInt(String(q.pageSize ?? '50'), 10) || 50),
+    );
+
+    // File-path filtering uses a friendly-glob matcher that can't be expressed
+    // purely in SQL. When it's active, restrict to file_change rows, pull the
+    // full candidate set (narrowed by a safe LIKE prefilter when possible),
+    // apply the predicate in JS, then paginate.
+    if (filePathPredicate) {
+      if (!wantFile) {
+        return { total: 0, page, pageSize, rows: [] };
+      }
+
+      const where: string[] = ['pfc.project_id = ?'];
+      const params: unknown[] = [projectId];
+      if (q.start) {
+        where.push('fc.time >= ?');
+        params.push(q.start);
+      }
+      if (q.end) {
+        where.push('fc.time <= ?');
+        params.push(q.end);
+      }
+      if (hasDirFilter) {
+        where.push(`fc.directory_id IN (${q.directoryIds!.map(() => '?').join(',')})`);
+        params.push(...q.directoryIds!);
+      }
+      if (hasChangeTypeFilter) {
+        where.push(`fc.change_type IN (${q.changeTypes!.map(() => '?').join(',')})`);
+        params.push(...q.changeTypes!);
+      }
+      const prefilter = buildFilePathIncludePrefilter(q.filePath?.include, 'fc.filepath_norm');
+      if (prefilter) {
+        where.push(prefilter.clause);
+        params.push(...prefilter.params);
+      }
+
+      const rows = db
+        .prepare(
+          `SELECT fc.id AS id, fc.time AS time, fc.change_type AS changeType,
+                  fc.filename AS filename, fc.filepath AS filepath,
+                  fc.filepath_norm AS filepathNorm, d.path AS directory,
+                  fc.directory_id AS directoryId, fc.extra AS extra
+             FROM project_file_changes pfc
+             JOIN file_changes fc ON fc.id = pfc.file_change_id
+             JOIN directories d   ON d.id = fc.directory_id
+            WHERE ${where.join(' AND ')}
+            ORDER BY fc.time DESC`,
+        )
+        .all(...params) as {
+        id: number;
+        time: string;
+        changeType: FileChangeType;
+        filename: string;
+        filepath: string;
+        filepathNorm: string;
+        directory: string;
+        directoryId: number;
+        extra: string;
+      }[];
+
+      const filtered = rows.filter((r) => filePathPredicate(r.filepathNorm));
+      const total = filtered.length;
+      const offset = (page - 1) * pageSize;
+      const pageRows = filtered.slice(offset, offset + pageSize).map((r) => ({
+        id: r.id,
+        kind: 'file_change' as const,
+        time: r.time,
+        changeType: r.changeType,
+        filename: r.filename,
+        filepath: r.filepath,
+        directory: r.directory,
+        directoryId: r.directoryId,
+        extra: JSON.parse(r.extra),
+      }));
+
+      return { total, page, pageSize, rows: pageRows };
+    }
 
     const parts: string[] = [];
     const params: unknown[] = [];
@@ -356,8 +453,6 @@ ipcMain.handle(
         ? `SELECT NULL AS id, NULL AS kind, NULL AS time, NULL AS payload WHERE 0`
         : parts.join(' UNION ALL ');
 
-    const page = Math.max(1, parseInt(String(q.page ?? '1'), 10) || 1);
-    const pageSize = Math.min(500, Math.max(1, parseInt(String(q.pageSize ?? '50'), 10) || 50));
     const offset = (page - 1) * pageSize;
 
     const countSql = `SELECT COUNT(*) AS c FROM (${sql})`;

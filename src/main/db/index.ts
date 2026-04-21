@@ -79,14 +79,15 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_url_rules_pbp ON url_rules(project_browser_profile_id);
 
   CREATE TABLE IF NOT EXISTS file_changes (
-    id           INTEGER PRIMARY KEY AUTOINCREMENT,
-    change_type  TEXT NOT NULL CHECK(change_type IN ('create','modify','delete')),
-    time         TEXT NOT NULL,
-    filename     TEXT NOT NULL,
-    filepath     TEXT NOT NULL,
-    directory_id INTEGER NOT NULL REFERENCES directories(id) ON DELETE CASCADE,
-    extra        TEXT NOT NULL DEFAULT '{}',
-    created_at   TEXT NOT NULL DEFAULT (datetime('now'))
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    change_type   TEXT NOT NULL CHECK(change_type IN ('create','modify','delete')),
+    time          TEXT NOT NULL,
+    filename      TEXT NOT NULL,
+    filepath      TEXT NOT NULL,
+    filepath_norm TEXT NOT NULL,
+    directory_id  INTEGER NOT NULL REFERENCES directories(id) ON DELETE CASCADE,
+    extra         TEXT NOT NULL DEFAULT '{}',
+    created_at    TEXT NOT NULL DEFAULT (datetime('now'))
   );
   CREATE INDEX IF NOT EXISTS idx_file_changes_time ON file_changes(time);
   CREATE INDEX IF NOT EXISTS idx_file_changes_directory ON file_changes(directory_id);
@@ -193,6 +194,7 @@ export type FileChangeRow = {
   time: string;
   filename: string;
   filepath: string;
+  filepath_norm: string;
   directory_id: number;
   extra: string;
   created_at: string;
