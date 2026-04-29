@@ -72,12 +72,6 @@ export class Sidebar {
 
     if (project) {
       const logsRouterLink = ['/projects', project.id, 'logs'];
-      const childActiveOptions = {
-        paths: 'exact' as const,
-        queryParams: 'subset' as const,
-        matrixParams: 'ignored' as const,
-        fragment: 'ignored' as const,
-      };
       return [
         {
           label: 'Dashboard',
@@ -103,7 +97,6 @@ export class Sidebar {
               icon: 'pi pi-file-edit',
               routerLink: logsRouterLink,
               queryParams: { kinds: 'file_change' },
-              routerLinkActiveOptions: childActiveOptions,
               ...tooltip('File Changes'),
             },
             {
@@ -111,7 +104,6 @@ export class Sidebar {
               icon: 'pi pi-globe',
               routerLink: logsRouterLink,
               queryParams: { kinds: 'website_visit' },
-              routerLinkActiveOptions: childActiveOptions,
               ...tooltip('Website Visits'),
             },
             {
@@ -119,7 +111,6 @@ export class Sidebar {
               icon: 'pi pi-github',
               routerLink: logsRouterLink,
               queryParams: { kinds: 'commit' },
-              routerLinkActiveOptions: childActiveOptions,
               ...tooltip('Commits'),
             },
           ],

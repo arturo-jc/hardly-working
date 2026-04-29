@@ -22,11 +22,10 @@
     @if (item.routerLink) {
       <a
         class="p-menu-item-link"
+        [class.p-menu-item-link-active]="isActive(item)"
         pRipple
         [routerLink]="item.routerLink"
         [queryParams]="item.queryParams"
-        routerLinkActive="p-menu-item-link-active"
-        [routerLinkActiveOptions]="item.routerLinkActiveOptions || { exact: false }"
         pTooltip
         [tooltipOptions]="item.tooltipOptions"
       >
