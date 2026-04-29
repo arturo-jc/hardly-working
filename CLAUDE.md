@@ -226,6 +226,34 @@ examples:
 When adding a feature that observes another feature's events, prefer this pattern
 over dispatching a duplicate action.
 
+## Custom components
+
+When a PrimeNG primitive doesn't quite fit, prefer wrapping or extending it
+over building from scratch, and reuse PrimeNG's class names (`p-menu-item`,
+`p-menu-item-link`, `p-menu-item-icon`, `p-menu-item-label`,
+`p-menu-item-link-active`, …) so design-token theme changes flow through
+automatically. Components used by a single page or layout live next to that
+page/layout; only generic ones go in `shared/`.
+
+### `SidebarMenu` — `layout/sidebar/sidebar-menu/`
+
+Two-level navigation menu used in the sidebar. Replaces `<p-menu>` because
+`p-menu` does **not** render `MenuItem.items` as nested children — when any
+top-level item has `items`, `p-menu` flattens them into a "submenu group"
+beneath a (usually hidden) submenu header label, with no second level. Real
+nesting is needed for the Logs item's per-kind shortcuts (`?kinds=…`).
+
+- Wrapper deliberately omits the `p-menu` class: `.p-menu` enforces
+  `min-width: 12.5rem` and a 1px border, both of which fight the collapsed
+  sidebar. Inner rows use the standard `p-menu-list` / `p-menu-item` /
+  `p-menu-item-content` / `p-menu-item-link` / `p-menu-item-icon` /
+  `p-menu-item-label` classes, so design tokens still apply.
+- Children render as extra `<li>` siblings in the same list and carry an
+  additional `p-menu-item-child` class for separate styling.
+- The wrapper toggles `app-sidebar-menu--expanded` from `!collapsed()`;
+  expand-only rules (e.g. the child indent) scope off that class so
+  collapsed-state child icons stay aligned with parent icons.
+
 ## Stack notes
 
 - Angular 21, standalone components + signals. No NgModules in new code.

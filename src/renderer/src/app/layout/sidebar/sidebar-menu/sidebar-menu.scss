@@ -1,0 +1,7 @@
+.app-sidebar-menu .p-menu-item-child .p-menu-item-link {
+  transition: padding-left 150ms;
+}
+
+.app-sidebar-menu--expanded .p-menu-item-child .p-menu-item-link {
+  padding-left: 1.5rem;
+}

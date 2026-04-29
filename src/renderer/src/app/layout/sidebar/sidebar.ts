@@ -3,7 +3,6 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MenuItem, TreeNode } from 'primeng/api';
 import { Store } from '@ngrx/store';
-import { Menu, MenuModule, MenuPassThrough } from 'primeng/menu';
 import { ButtonModule } from 'primeng/button';
 import { TreeSelect, TreeSelectModule, TreeSelectPassThrough } from 'primeng/treeselect';
 import { getRouterSelectors } from '@ngrx/router-store';
@@ -11,6 +10,7 @@ import { getRouterSelectors } from '@ngrx/router-store';
 import { ProjectsActions } from '../../projects/projects.actions';
 import { projectsFeature } from '../../projects/projects.reducer';
 import { Tooltip } from 'primeng/tooltip';
+import { SidebarMenu } from './sidebar-menu/sidebar-menu';
 
 const { selectRouteParam, selectUrl } = getRouterSelectors();
 
@@ -18,10 +18,10 @@ const { selectRouteParam, selectUrl } = getRouterSelectors();
   selector: 'app-sidebar',
   imports: [
     FormsModule,
-    MenuModule,
     ButtonModule,
     TreeSelectModule,
     Tooltip,
+    SidebarMenu,
   ],
   templateUrl: './sidebar.html',
   styleUrl: './sidebar.scss',
@@ -71,54 +71,83 @@ export class Sidebar {
       collapsed ? { tooltipOptions: { tooltipLabel: label, tooltipPosition: 'right' as const } } : {};
 
     if (project) {
-      return [{
-        items: [
-          {
-            label: 'Dashboard',
-            icon: 'pi pi-objects-column',
-            routerLink: ['/projects', project.id],
-            routerLinkActiveOptions: { exact: true },
-            ...tooltip('Dashboard'),
-          },
-          {
-            label: 'Timeline',
-            icon: 'pi pi-calendar',
-            routerLink: ['/projects', project.id, 'timeline'],
-            ...tooltip('Timeline'),
-          },
-          {
-            label: 'Logs',
-            icon: 'pi pi-list',
-            routerLink: ['/projects', project.id, 'logs'],
-            ...tooltip('Logs'),
-          },
-          {
-            label: 'Settings',
-            icon: 'pi pi-cog',
-            routerLink: ['/projects', project.id, 'config'],
-            ...tooltip('Settings'),
-          },
-        ],
-      }];
-    }
-
-    return [{
-      items: [
+      const logsRouterLink = ['/projects', project.id, 'logs'];
+      const childActiveOptions = {
+        paths: 'exact' as const,
+        queryParams: 'subset' as const,
+        matrixParams: 'ignored' as const,
+        fragment: 'ignored' as const,
+      };
+      return [
         {
           label: 'Dashboard',
           icon: 'pi pi-objects-column',
-          routerLink: ['/projects'],
+          routerLink: ['/projects', project.id],
           routerLinkActiveOptions: { exact: true },
           ...tooltip('Dashboard'),
         },
         {
-          label: 'New Project',
-          icon: 'pi pi-plus',
-          command: () => this.store.dispatch(ProjectsActions.createDialogOpened()),
-          ...tooltip('New Project'),
+          label: 'Timeline',
+          icon: 'pi pi-calendar',
+          routerLink: ['/projects', project.id, 'timeline'],
+          ...tooltip('Timeline'),
         },
-      ],
-    }];
+        {
+          label: 'Logs',
+          icon: 'pi pi-list',
+          routerLink: logsRouterLink,
+          ...tooltip('Logs'),
+          items: [
+            {
+              label: 'File Changes',
+              icon: 'pi pi-file-edit',
+              routerLink: logsRouterLink,
+              queryParams: { kinds: 'file_change' },
+              routerLinkActiveOptions: childActiveOptions,
+              ...tooltip('File Changes'),
+            },
+            {
+              label: 'Website Visits',
+              icon: 'pi pi-globe',
+              routerLink: logsRouterLink,
+              queryParams: { kinds: 'website_visit' },
+              routerLinkActiveOptions: childActiveOptions,
+              ...tooltip('Website Visits'),
+            },
+            {
+              label: 'Commits',
+              icon: 'pi pi-github',
+              routerLink: logsRouterLink,
+              queryParams: { kinds: 'commit' },
+              routerLinkActiveOptions: childActiveOptions,
+              ...tooltip('Commits'),
+            },
+          ],
+        },
+        {
+          label: 'Settings',
+          icon: 'pi pi-cog',
+          routerLink: ['/projects', project.id, 'config'],
+          ...tooltip('Settings'),
+        },
+      ];
+    }
+
+    return [
+      {
+        label: 'Dashboard',
+        icon: 'pi pi-objects-column',
+        routerLink: ['/projects'],
+        routerLinkActiveOptions: { exact: true },
+        ...tooltip('Dashboard'),
+      },
+      {
+        label: 'New Project',
+        icon: 'pi pi-plus',
+        command: () => this.store.dispatch(ProjectsActions.createDialogOpened()),
+        ...tooltip('New Project'),
+      },
+    ];
   });
 
   onNodeSelect(node: TreeNode) {
@@ -142,24 +171,6 @@ export class Sidebar {
   toggle() {
     this.collapsed.update((v) => !v);
   }
-
-  menuPt = computed<MenuPassThrough<Menu>>(() => {
-    const collapsed = this.collapsed();
-
-    return {
-      root: {
-        className: 'border-0',
-      },
-      itemLabel: {
-        className: collapsed
-          ? 'opacity-0 whitespace-nowrap overflow-hidden transition-opacity duration-150'
-          : 'whitespace-nowrap overflow-hidden transition-opacity duration-150',
-      },
-      submenuLabel: {
-        className: 'hidden',
-      }
-    };
-  });
 
   selectPt = computed<TreeSelectPassThrough<TreeSelect>>(() => {
     const collapsed = this.collapsed();

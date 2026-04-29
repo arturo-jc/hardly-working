@@ -1,0 +1,59 @@
+<div class="app-sidebar-menu" [class.app-sidebar-menu--expanded]="!collapsed()">
+  <ul class="p-menu-list" role="menu">
+    @for (item of model(); track $index) {
+      <li class="p-menu-item">
+        <ng-container
+          *ngTemplateOutlet="menuItemContent; context: { $implicit: item }"
+        ></ng-container>
+      </li>
+      @for (child of item.items ?? []; track $index) {
+        <li class="p-menu-item p-menu-item-child">
+          <ng-container
+            *ngTemplateOutlet="menuItemContent; context: { $implicit: child }"
+          ></ng-container>
+        </li>
+      }
+    }
+  </ul>
+</div>
+
+<ng-template #menuItemContent let-item>
+  <div class="p-menu-item-content">
+    @if (item.routerLink) {
+      <a
+        class="p-menu-item-link"
+        pRipple
+        [routerLink]="item.routerLink"
+        [queryParams]="item.queryParams"
+        routerLinkActive="p-menu-item-link-active"
+        [routerLinkActiveOptions]="item.routerLinkActiveOptions || { exact: false }"
+        pTooltip
+        [tooltipOptions]="item.tooltipOptions"
+      >
+        @if (item.icon) {
+          <span class="p-menu-item-icon" [class]="item.icon"></span>
+        }
+        <span
+          class="p-menu-item-label whitespace-nowrap overflow-hidden transition-opacity duration-150"
+          [class.opacity-0]="collapsed()"
+        >{{ item.label }}</span>
+      </a>
+    } @else {
+      <a
+        class="p-menu-item-link cursor-pointer"
+        pRipple
+        (click)="onCommand($event, item)"
+        pTooltip
+        [tooltipOptions]="item.tooltipOptions"
+      >
+        @if (item.icon) {
+          <span class="p-menu-item-icon" [class]="item.icon"></span>
+        }
+        <span
+          class="p-menu-item-label whitespace-nowrap overflow-hidden transition-opacity duration-150"
+          [class.opacity-0]="collapsed()"
+        >{{ item.label }}</span>
+      </a>
+    }
+  </div>
+</ng-template>
