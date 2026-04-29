@@ -52,7 +52,7 @@ export const deleteLogAttributions$ = createEffect(
 );
 
 export const syncLogsOnNavigate$ = createOnProjectRouteEffect({
-  matchUrl: (url) => /\/logs$/.test(url),
+  matchUrl: (url) => /\/logs(?:\?|$)/.test(url),
   onEnter: (projectId) =>
     LogsActions.fetchLogsTriggered({
       projectId,

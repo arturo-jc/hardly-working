@@ -1,8 +1,9 @@
 import { Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormControl, FormGroup } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { debounceTime } from 'rxjs';
+import { debounceTime, share } from 'rxjs';
 import { Store } from '@ngrx/store';
 import { ButtonModule } from 'primeng/button';
 import { MultiSelect } from 'primeng/multiselect';
@@ -21,6 +22,7 @@ import type {
   EventKind,
   FileChangeType,
   FilePathFilter,
+  UrlMatchType,
   UrlRuleInput,
 } from '@shared/ipc';
 
@@ -41,6 +43,27 @@ type ColumnKey =
   | 'repo'
   | 'extra';
 
+type FilterFormValue = {
+  kinds: EventKind[];
+  changeTypes: FileChangeType[];
+  directoryIds: number[];
+  repoIds: number[];
+  browserProfileIds: number[];
+  filePath: FilePathFilter;
+  urlRules: UrlRuleInput[];
+  dateRange: Date[] | null;
+};
+
+const KIND_VALUES: readonly EventKind[] = ['file_change', 'website_visit', 'commit'];
+const CHANGE_TYPE_VALUES: readonly FileChangeType[] = ['create', 'modify', 'delete'];
+const URL_MATCH_TYPES: readonly UrlMatchType[] = [
+  'exact',
+  'prefix',
+  'contains',
+  'regex',
+  'domain',
+];
+
 @Component({
   selector: 'app-project-logs',
   standalone: true,
@@ -59,6 +82,8 @@ type ColumnKey =
 })
 export class ProjectLogs {
   private store = inject(Store);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
   private destroyRef = inject(DestroyRef);
 
   private projectId = this.store.selectSignal(selectCurrentProjectId);
@@ -223,9 +248,22 @@ export class ProjectLogs {
       this.columnsControl.setValue(this.deriveColumnsForKinds(kinds));
     });
 
-    this.filterForm.valueChanges
-      .pipe(debounceTime(300), takeUntilDestroyed(this.destroyRef))
+    this.route.queryParamMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((params) => this.seedFormFromQueryParams(params));
+
+    // Single debounced stream: fans out to both backend fetch and URL write.
+    // syncFormToUrl's equality check breaks the URL → form → URL feedback loop.
+    const debounced$ = this.filterForm.valueChanges.pipe(
+      debounceTime(300),
+      share(),
+    );
+    debounced$
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.dispatchLoad(1, this.logs()?.pageSize ?? 50));
+    debounced$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.syncFormToUrl());
   }
 
   private deriveColumnsForKinds(kinds: EventKind[]): ColumnKey[] {
@@ -287,4 +325,222 @@ export class ProjectLogs {
     };
     this.store.dispatch(LogsActions.fetchLogsTriggered({ projectId, filters }));
   }
+
+  private seedFormFromQueryParams(params: import('@angular/router').ParamMap) {
+    const next: FilterFormValue = {
+      kinds: parseEnumArray(params.getAll('kinds'), KIND_VALUES),
+      changeTypes: parseEnumArray(params.getAll('changeTypes'), CHANGE_TYPE_VALUES),
+      directoryIds: parseNumberArray(params.getAll('directoryIds')),
+      repoIds: parseNumberArray(params.getAll('repoIds')),
+      browserProfileIds: parseNumberArray(params.getAll('browserProfileIds')),
+      filePath: parseFilePath(params.get('filePath')),
+      urlRules: parseUrlRules(params.get('urlRules')),
+      dateRange: parseDateRange(params.get('start'), params.get('end')),
+    };
+
+    const current = this.filterForm.getRawValue();
+    if (filterValuesEqual(current, next)) return;
+
+    this.filterForm.setValue(next);
+  }
+
+  private syncFormToUrl() {
+    const v = this.filterForm.getRawValue();
+    const next = buildQueryParams(v);
+    const current = currentQueryParams(this.route.snapshot.queryParamMap);
+    if (queryParamsEqual(current, next)) return;
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: next,
+      queryParamsHandling: 'replace',
+      replaceUrl: true,
+    });
+  }
+}
+
+function parseEnumArray<T extends string>(
+  raw: string[],
+  allowed: readonly T[],
+): T[] {
+  const set = new Set<string>(allowed);
+  const out: T[] = [];
+  for (const v of raw) {
+    if (set.has(v) && !out.includes(v as T)) out.push(v as T);
+  }
+  return out;
+}
+
+function parseNumberArray(raw: string[]): number[] {
+  const out: number[] = [];
+  for (const v of raw) {
+    const n = Number(v);
+    if (Number.isFinite(n) && !out.includes(n)) out.push(n);
+  }
+  return out;
+}
+
+function parseFilePath(raw: string | null): FilePathFilter {
+  if (!raw) return { include: [], exclude: [] };
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return { include: [], exclude: [] };
+    const include = Array.isArray(parsed.include)
+      ? parsed.include.filter((p: unknown): p is string => typeof p === 'string')
+      : [];
+    const exclude = Array.isArray(parsed.exclude)
+      ? parsed.exclude.filter((p: unknown): p is string => typeof p === 'string')
+      : [];
+    return { include, exclude };
+  } catch {
+    return { include: [], exclude: [] };
+  }
+}
+
+function parseUrlRules(raw: string | null): UrlRuleInput[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const matchTypes = new Set<string>(URL_MATCH_TYPES);
+    const out: UrlRuleInput[] = [];
+    for (const r of parsed) {
+      if (!r || typeof r !== 'object') continue;
+      const pattern = typeof r.pattern === 'string' ? r.pattern : null;
+      const match_type = typeof r.match_type === 'string' && matchTypes.has(r.match_type)
+        ? (r.match_type as UrlMatchType)
+        : null;
+      if (pattern == null || match_type == null) continue;
+      out.push({ pattern, match_type });
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+function parseDateRange(startRaw: string | null, endRaw: string | null): Date[] | null {
+  const start = parseIsoDate(startRaw);
+  const end = parseIsoDate(endRaw);
+  if (start && end) return [start, end];
+  if (start) return [start];
+  if (end) return [end];
+  return null;
+}
+
+function parseIsoDate(raw: string | null): Date | null {
+  if (!raw) return null;
+  const ms = Date.parse(raw);
+  if (!Number.isFinite(ms)) return null;
+  return new Date(ms);
+}
+
+function buildQueryParams(v: FilterFormValue): Record<string, string | string[] | null> {
+  const out: Record<string, string | string[] | null> = {};
+  out['kinds'] = v.kinds.length > 0 ? v.kinds : null;
+  out['changeTypes'] = v.changeTypes.length > 0 ? v.changeTypes : null;
+  out['directoryIds'] = v.directoryIds.length > 0 ? v.directoryIds.map(String) : null;
+  out['repoIds'] = v.repoIds.length > 0 ? v.repoIds.map(String) : null;
+  out['browserProfileIds'] =
+    v.browserProfileIds.length > 0 ? v.browserProfileIds.map(String) : null;
+
+  const include = (v.filePath.include ?? []).filter((p) => p.trim().length > 0);
+  const exclude = (v.filePath.exclude ?? []).filter((p) => p.trim().length > 0);
+  out['filePath'] =
+    include.length > 0 || exclude.length > 0
+      ? JSON.stringify({
+          ...(include.length > 0 ? { include } : {}),
+          ...(exclude.length > 0 ? { exclude } : {}),
+        })
+      : null;
+
+  const rules = v.urlRules.filter((r) => r.pattern.trim().length > 0);
+  out['urlRules'] = rules.length > 0 ? JSON.stringify(rules) : null;
+
+  const range = v.dateRange;
+  out['start'] = range?.[0] ? range[0].toISOString() : null;
+  out['end'] = range?.[1] ? range[1].toISOString() : null;
+
+  return out;
+}
+
+function currentQueryParams(
+  params: import('@angular/router').ParamMap,
+): Record<string, string | string[] | null> {
+  const out: Record<string, string | string[] | null> = {
+    kinds: null,
+    changeTypes: null,
+    directoryIds: null,
+    repoIds: null,
+    browserProfileIds: null,
+    filePath: null,
+    urlRules: null,
+    start: null,
+    end: null,
+  };
+  for (const key of Object.keys(out)) {
+    const all = params.getAll(key);
+    if (all.length === 0) continue;
+    out[key] = all.length === 1 ? all[0] : all;
+  }
+  return out;
+}
+
+function queryParamsEqual(
+  a: Record<string, string | string[] | null>,
+  b: Record<string, string | string[] | null>,
+): boolean {
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  for (const k of keys) {
+    if (!valueEqual(a[k], b[k])) return false;
+  }
+  return true;
+}
+
+function valueEqual(
+  a: string | string[] | null | undefined,
+  b: string | string[] | null | undefined,
+): boolean {
+  const aArr = Array.isArray(a) ? a : a == null ? [] : [a];
+  const bArr = Array.isArray(b) ? b : b == null ? [] : [b];
+  if (aArr.length !== bArr.length) return false;
+  for (let i = 0; i < aArr.length; i++) if (aArr[i] !== bArr[i]) return false;
+  return true;
+}
+
+function filterValuesEqual(a: FilterFormValue, b: FilterFormValue): boolean {
+  return (
+    arrayEqual(a.kinds, b.kinds) &&
+    arrayEqual(a.changeTypes, b.changeTypes) &&
+    arrayEqual(a.directoryIds, b.directoryIds) &&
+    arrayEqual(a.repoIds, b.repoIds) &&
+    arrayEqual(a.browserProfileIds, b.browserProfileIds) &&
+    arrayEqual(a.filePath.include ?? [], b.filePath.include ?? []) &&
+    arrayEqual(a.filePath.exclude ?? [], b.filePath.exclude ?? []) &&
+    urlRulesEqual(a.urlRules, b.urlRules) &&
+    dateRangeEqual(a.dateRange, b.dateRange)
+  );
+}
+
+function arrayEqual<T>(a: readonly T[], b: readonly T[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+
+function urlRulesEqual(a: UrlRuleInput[], b: UrlRuleInput[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i].pattern !== b[i].pattern || a[i].match_type !== b[i].match_type) return false;
+  }
+  return true;
+}
+
+function dateRangeEqual(a: Date[] | null, b: Date[] | null): boolean {
+  if (a === b) return true;
+  if (a == null || b == null) return false;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i]?.getTime() !== b[i]?.getTime()) return false;
+  }
+  return true;
 }
