@@ -1,7 +1,22 @@
-.app-sidebar-menu .p-menu-item-child .p-menu-item-link {
-  transition: padding-left 150ms;
+// Animate the indent via `transform` rather than `padding-left`/`margin-left`
+// so it composites on the GPU instead of triggering layout/reflow each
+// frame. Translating the link itself would also shift its
+// `p-menu-item-link-active` background, so we translate the icon and label
+// individually — they're flex children with `gap`, so moving both by the
+// same amount keeps their relative spacing.
+
+.app-sidebar-menu .p-menu-item-child .p-menu-item-icon {
+  transition: transform 150ms;
 }
 
-.app-sidebar-menu--expanded .p-menu-item-child .p-menu-item-link {
-  padding-left: 1.5rem;
+.app-sidebar-menu .p-menu-item-child .p-menu-item-label {
+  // The label already has `transition-opacity duration-150` from Tailwind in
+  // the template; extend the property list so transform animates too without
+  // dropping the opacity transition's duration / timing-function.
+  transition-property: opacity, transform;
+}
+
+.app-sidebar-menu--expanded .p-menu-item-child .p-menu-item-icon,
+.app-sidebar-menu--expanded .p-menu-item-child .p-menu-item-label {
+  transform: translateX(1.5rem);
 }
