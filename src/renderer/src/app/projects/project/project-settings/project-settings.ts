@@ -63,14 +63,24 @@ export class ProjectSettings {
   private store = inject(Store);
   private pathAutocompleteRequestId = 0;
 
-  private state = this.store.selectSignal(projectFeature.selectProjectState);
-
-  projectId = computed(() => this.state().id);
-  loaded = computed(() => this.state().id !== null);
-  fetchLoading = computed(() => this.state().fetchLoading);
-  fetchError = computed(() => this.state().fetchError);
-  updateLoading = computed(() => this.state().updateLoading);
-  updateError = computed(() => this.state().updateError);
+  projectId = this.store.selectSignal(projectFeature.selectId);
+  private projectName = this.store.selectSignal(projectFeature.selectName);
+  private directories = this.store.selectSignal(projectFeature.selectDirectories);
+  private projectBrowserProfiles = this.store.selectSignal(
+    projectFeature.selectBrowserProfiles,
+  );
+  private idleTimeoutSeconds = this.store.selectSignal(
+    projectFeature.selectIdleTimeoutSeconds,
+  );
+  private trailingDurationSeconds = this.store.selectSignal(
+    projectFeature.selectTrailingDurationSeconds,
+  );
+  private hourlyRateCents = this.store.selectSignal(projectFeature.selectHourlyRateCents);
+  loaded = computed(() => this.projectId() !== null);
+  fetchLoading = this.store.selectSignal(projectFeature.selectFetchLoading);
+  fetchError = this.store.selectSignal(projectFeature.selectFetchError);
+  updateLoading = this.store.selectSignal(projectFeature.selectUpdateLoading);
+  updateError = this.store.selectSignal(projectFeature.selectUpdateError);
 
   allBrowserProfiles = this.store.selectSignal(appFeature.selectBrowserProfiles);
 
@@ -83,7 +93,7 @@ export class ProjectSettings {
   draftTrailingMinutes = signal(2);
   draftHourlyRate = signal<number | null>(null);
 
-  currencyCode = computed(() => this.state().currencyCode);
+  currencyCode = this.store.selectSignal(projectFeature.selectCurrencyCode);
 
   browserMenuItems: MenuItem[] = [
     {
@@ -95,12 +105,11 @@ export class ProjectSettings {
 
   constructor() {
     effect(() => {
-      const s = this.state();
-      if (s.id === null) return;
-      this.draftName.set(s.name);
-      this.draftPaths.set(s.directories.map((d) => d.path));
+      if (this.projectId() === null) return;
+      this.draftName.set(this.projectName());
+      this.draftPaths.set(this.directories().map((d) => d.path));
       this.draftProfiles.set(
-        s.browserProfiles.map((p) => ({
+        this.projectBrowserProfiles().map((p) => ({
           browserProfileId: p.browserProfile.id,
           rules: p.urlRules.map((r) => ({
             pattern: r.pattern,
@@ -109,14 +118,13 @@ export class ProjectSettings {
         })),
       );
       this.draftIdleTimeoutMinutes.set(
-        Math.max(1, Math.round(s.idleTimeoutSeconds / 60)),
+        Math.max(1, Math.round(this.idleTimeoutSeconds() / 60)),
       );
       this.draftTrailingMinutes.set(
-        Math.max(0, Math.round(s.trailingDurationSeconds / 60)),
+        Math.max(0, Math.round(this.trailingDurationSeconds() / 60)),
       );
-      this.draftHourlyRate.set(
-        s.hourlyRateCents === null ? null : s.hourlyRateCents / 100,
-      );
+      const cents = this.hourlyRateCents();
+      this.draftHourlyRate.set(cents === null ? null : cents / 100);
     });
   }
 

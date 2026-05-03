@@ -87,20 +87,24 @@ export class ProjectLogs {
   private destroyRef = inject(DestroyRef);
 
   private projectId = this.store.selectSignal(selectCurrentProjectId);
-  private projectState = this.store.selectSignal(projectFeature.selectProjectState);
+  private directories = this.store.selectSignal(projectFeature.selectDirectories);
+  private repos = this.store.selectSignal(projectFeature.selectRepos);
+  private browserProfiles = this.store.selectSignal(
+    projectFeature.selectBrowserProfiles,
+  );
 
   directoryOptions = computed<FilterPanelOption<number>[]>(() =>
-    [...this.projectState().directories]
+    [...this.directories()]
       .sort((a, b) => a.path.localeCompare(b.path))
       .map((d) => ({ label: d.path, value: d.id })),
   );
   repoOptions = computed<FilterPanelOption<number>[]>(() =>
-    [...this.projectState().repos]
+    [...this.repos()]
       .sort((a, b) => a.path.localeCompare(b.path))
       .map((r) => ({ label: r.path, value: r.id })),
   );
   browserProfileOptions = computed<FilterPanelOption<number>[]>(() =>
-    [...this.projectState().browserProfiles]
+    [...this.browserProfiles()]
       .sort((a, b) => a.browserProfile.name.localeCompare(b.browserProfile.name))
       .map((p) => ({ label: p.browserProfile.name, value: p.browserProfile.id })),
   );
