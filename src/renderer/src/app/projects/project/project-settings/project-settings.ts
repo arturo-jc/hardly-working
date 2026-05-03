@@ -83,7 +83,7 @@ export class ProjectSettings {
   draftTrailingMinutes = signal(2);
   draftHourlyRate = signal<number | null>(null);
 
-  currencyCode = computed(() => this.state().currency_code);
+  currencyCode = computed(() => this.state().currencyCode);
 
   browserMenuItems: MenuItem[] = [
     {
@@ -115,7 +115,7 @@ export class ProjectSettings {
         Math.max(0, Math.round(s.trailing_duration_seconds / 60)),
       );
       this.draftHourlyRate.set(
-        s.hourly_rate_cents === null ? null : s.hourly_rate_cents / 100,
+        s.hourlyRateCents === null ? null : s.hourlyRateCents / 100,
       );
     });
   }

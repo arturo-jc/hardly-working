@@ -131,7 +131,19 @@ function getProjectDetails(projectId: number) {
     url_rules: urlRulesByPbp.get(p.id) ?? [],
   }));
 
-  return { ...project, directories, repos, browser_profiles };
+  const {
+    hourly_rate_cents: hourlyRateCents,
+    currency_code: currencyCode,
+    ...projectRest
+  } = project;
+  return {
+    ...projectRest,
+    hourlyRateCents,
+    currencyCode,
+    directories,
+    repos,
+    browser_profiles,
+  };
 }
 
 // ── projects ──────────────────────────────────────────────────────────

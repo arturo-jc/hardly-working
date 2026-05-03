@@ -46,8 +46,8 @@ export type ProjectDetails = {
   last_updated_at: string;
   idle_timeout_seconds: number;
   trailing_duration_seconds: number;
-  hourly_rate_cents: number | null;
-  currency_code: string;
+  hourlyRateCents: number | null;
+  currencyCode: string;
   directories: Directory[];
   repos: Repo[];
   browser_profiles: ProjectBrowserProfile[];
@@ -132,6 +132,10 @@ export type ResolveActivityPeriodsResponse = {
   periods: ActivityPeriod[];
 };
 
+export type TotalActivityDurationResponse = {
+  totalSeconds: number;
+};
+
 // ── Update payload ──────────────────────────────────────────────────────
 
 export type ProjectBrowserProfileInput = {
@@ -167,6 +171,7 @@ export const IPC = {
   EVENTS_DELETE_ATTRIBUTIONS: 'events:delete-attributions',
 
   ACTIVITY_PERIODS_RESOLVE: 'activity-periods:resolve',
+  ACTIVITY_PERIODS_TOTAL_DURATION: 'activity-periods:total-duration',
 } as const;
 
 export type EventAttributionRef = { id: number; kind: EventKind };
@@ -192,5 +197,10 @@ export type ElectronApi = {
   };
   activityPeriods: {
     resolve(projectId: number, start: string, end: string): Promise<ResolveActivityPeriodsResponse>;
+    totalDuration(
+      projectId: number,
+      start: string | null,
+      end: string,
+    ): Promise<TotalActivityDurationResponse>;
   };
 };

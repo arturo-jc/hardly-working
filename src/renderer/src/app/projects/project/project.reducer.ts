@@ -11,8 +11,8 @@ export type ProjectState = {
   last_updated_at: string;
   idle_timeout_seconds: number;
   trailing_duration_seconds: number;
-  hourly_rate_cents: number | null;
-  currency_code: string;
+  hourlyRateCents: number | null;
+  currencyCode: string;
   directories: Directory[];
   repos: Repo[];
   browser_profiles: ProjectBrowserProfile[];
@@ -29,8 +29,8 @@ const initialState: ProjectState = {
   last_updated_at: '',
   idle_timeout_seconds: 0,
   trailing_duration_seconds: 0,
-  hourly_rate_cents: null,
-  currency_code: 'USD',
+  hourlyRateCents: null,
+  currencyCode: 'USD',
   directories: [],
   repos: [],
   browser_profiles: [],

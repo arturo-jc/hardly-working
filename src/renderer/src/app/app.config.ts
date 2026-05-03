@@ -15,6 +15,8 @@ import { logsFeature } from './projects/project/project-logs/logs.reducer';
 import * as logsEffects from './projects/project/project-logs/logs.effects';
 import { timelineFeature } from './projects/project/project-timeline/timeline.reducer';
 import * as timelineEffects from './projects/project/project-timeline/timeline.effects';
+import { dashboardFeature } from './projects/project/project-dashboard/dashboard.reducer';
+import * as dashboardEffects from './projects/project/project-dashboard/dashboard.effects';
 import { providePrimeNG } from 'primeng/config';
 import Aura from '@primeuix/themes/aura';
 
@@ -31,7 +33,15 @@ export const appConfig: ApplicationConfig = {
     provideState(projectFeature),
     provideState(logsFeature),
     provideState(timelineFeature),
+    provideState(dashboardFeature),
     provideRouterStore(),
-    provideEffects(appEffects, projectsEffects, projectEffects, logsEffects, timelineEffects),
+    provideEffects(
+      appEffects,
+      projectsEffects,
+      projectEffects,
+      logsEffects,
+      timelineEffects,
+      dashboardEffects,
+    ),
   ],
 };
