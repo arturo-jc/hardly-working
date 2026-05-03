@@ -13,12 +13,14 @@ export class PeriodSummaryCard {
   hourlyRateCents = input.required<number | null>();
   currencyCode = input.required<string>();
 
-  hours = computed<string>(() => {
+  time = computed<string>(() => {
     const s = this.slice();
     if (s.error !== null) return '—';
     if (s.totalSeconds === null) return '…';
-    const hours = s.totalSeconds / 3600;
-    return `${hours.toFixed(2)} h`;
+    const totalMinutes = Math.floor(s.totalSeconds / 60);
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    return `${hours}h ${minutes}m`;
   });
 
   revenue = computed<string>(() => {
