@@ -12,7 +12,7 @@ export const fetchBrowserProfiles$ = createEffect(
       switchMap(() =>
         from(window.api.browserProfiles.list()).pipe(
           map((r) =>
-            AppActions.fetchBrowserProfilesSuccess({ browser_profiles: r.browser_profiles }),
+            AppActions.fetchBrowserProfilesSuccess({ browserProfiles: r.browserProfiles }),
           ),
           catchError((e) => of(AppActions.fetchBrowserProfilesFailure({ error: errMsg(e) }))),
         ),
@@ -28,7 +28,7 @@ export const discoverBrowserProfiles$ = createEffect(
       switchMap(() =>
         from(window.api.browserProfiles.discover()).pipe(
           map((r) =>
-            AppActions.discoverBrowserProfilesSuccess({ browser_profiles: r.browser_profiles }),
+            AppActions.discoverBrowserProfilesSuccess({ browserProfiles: r.browserProfiles }),
           ),
           catchError((e) => of(AppActions.discoverBrowserProfilesFailure({ error: errMsg(e) }))),
         ),

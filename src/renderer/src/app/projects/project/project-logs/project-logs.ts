@@ -100,9 +100,9 @@ export class ProjectLogs {
       .map((r) => ({ label: r.path, value: r.id })),
   );
   browserProfileOptions = computed<FilterPanelOption<number>[]>(() =>
-    [...this.projectState().browser_profiles]
-      .sort((a, b) => a.browser_profile.name.localeCompare(b.browser_profile.name))
-      .map((p) => ({ label: p.browser_profile.name, value: p.browser_profile.id })),
+    [...this.projectState().browserProfiles]
+      .sort((a, b) => a.browserProfile.name.localeCompare(b.browserProfile.name))
+      .map((p) => ({ label: p.browserProfile.name, value: p.browserProfile.id })),
   );
 
   kindOptions = [
@@ -303,7 +303,7 @@ export class ProjectLogs {
     const hasFilePath = includePatterns.length > 0 || excludePatterns.length > 0;
     const urlRules = v.urlRules
       .filter((r) => r.pattern.trim().length > 0)
-      .map((r) => ({ pattern: r.pattern.trim(), match_type: r.match_type }));
+      .map((r) => ({ pattern: r.pattern.trim(), matchType: r.matchType }));
     const filters: EventFilters = {
       kinds: v.kinds.length > 0 ? v.kinds : undefined,
       changeTypes: v.changeTypes.length > 0 ? v.changeTypes : undefined,
@@ -406,11 +406,11 @@ function parseUrlRules(raw: string | null): UrlRuleInput[] {
     for (const r of parsed) {
       if (!r || typeof r !== 'object') continue;
       const pattern = typeof r.pattern === 'string' ? r.pattern : null;
-      const match_type = typeof r.match_type === 'string' && matchTypes.has(r.match_type)
-        ? (r.match_type as UrlMatchType)
+      const matchType = typeof r.matchType === 'string' && matchTypes.has(r.matchType)
+        ? (r.matchType as UrlMatchType)
         : null;
-      if (pattern == null || match_type == null) continue;
-      out.push({ pattern, match_type });
+      if (pattern == null || matchType == null) continue;
+      out.push({ pattern, matchType });
     }
     return out;
   } catch {
@@ -530,7 +530,7 @@ function arrayEqual<T>(a: readonly T[], b: readonly T[]): boolean {
 function urlRulesEqual(a: UrlRuleInput[], b: UrlRuleInput[]): boolean {
   if (a.length !== b.length) return false;
   for (let i = 0; i < a.length; i++) {
-    if (a[i].pattern !== b[i].pattern || a[i].match_type !== b[i].match_type) return false;
+    if (a[i].pattern !== b[i].pattern || a[i].matchType !== b[i].matchType) return false;
   }
   return true;
 }

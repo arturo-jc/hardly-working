@@ -15,13 +15,13 @@ export const appFeature = createFeature({
   name: 'app',
   reducer: createReducer(
     initialState,
-    on(AppActions.fetchBrowserProfilesSuccess, (s, { browser_profiles }) => ({
+    on(AppActions.fetchBrowserProfilesSuccess, (s, { browserProfiles }) => ({
       ...s,
-      browserProfiles: browser_profiles,
+      browserProfiles,
     })),
-    on(AppActions.discoverBrowserProfilesSuccess, (s, { browser_profiles }) => ({
+    on(AppActions.discoverBrowserProfilesSuccess, (s, { browserProfiles }) => ({
       ...s,
-      browserProfiles: browser_profiles,
+      browserProfiles,
     })),
   ),
 });

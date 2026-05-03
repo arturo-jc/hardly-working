@@ -1,8 +1,10 @@
 import chokidar, { type FSWatcher } from 'chokidar';
 import { existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { eq } from 'drizzle-orm';
 
 import { db } from '../db';
+import { browserProfiles, projectBrowserProfiles } from '../db/schema';
 import type { Logger } from '../lib/logger';
 import { SyncTrigger } from '../lib/sync-trigger';
 import { syncBrowserProfile } from './browser-sync.service';
@@ -26,10 +28,11 @@ type ProfileRoot = { id: number; path: string };
 
 function loadActiveBrowserProfiles(): ProfileRoot[] {
   return db
-    .prepare<[], ProfileRoot>(
-      `SELECT DISTINCT bp.id AS id, bp.path AS path
-         FROM browser_profiles bp
-         JOIN project_browser_profiles pbp ON pbp.browser_profile_id = bp.id`,
+    .selectDistinct({ id: browserProfiles.id, path: browserProfiles.path })
+    .from(browserProfiles)
+    .innerJoin(
+      projectBrowserProfiles,
+      eq(projectBrowserProfiles.browserProfileId, browserProfiles.id),
     )
     .all();
 }

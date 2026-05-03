@@ -1,8 +1,16 @@
 import chokidar, { type FSWatcher } from 'chokidar';
 import { statSync } from 'node:fs';
 import { basename } from 'node:path';
+import { eq } from 'drizzle-orm';
 
 import { db } from '../db';
+import {
+  directories,
+  fileChanges,
+  projectDirectories,
+  projectFileChanges,
+  type FileChangeType,
+} from '../db/schema';
 import { normalizeFilepath } from '../lib/filepath-matcher';
 import type { Logger } from '../lib/logger';
 
@@ -11,57 +19,40 @@ let log: Logger | null = null;
 
 let rootToDirectoryId = new Map<string, number>();
 
-const insertFileChange = db.prepare(
-  `INSERT INTO file_changes (change_type, time, filename, filepath, filepath_norm, directory_id, extra)
-   VALUES (?, ?, ?, ?, ?, ?, ?)`,
-);
-
-const insertAttributions = db.prepare(
-  `INSERT OR IGNORE INTO project_file_changes (project_id, file_change_id)
-   SELECT pd.project_id, ?
-     FROM project_directories pd
-    WHERE pd.directory_id = ?`,
-);
-
-const recordChangeTx = db.transaction(
-  (
-    changeType: 'create' | 'modify' | 'delete',
-    time: string,
-    filename: string,
-    filepath: string,
-    filepathNorm: string,
-    directoryId: number,
-    extraJson: string,
-  ) => {
-    const result = insertFileChange.run(
-      changeType,
-      time,
-      filename,
-      filepath,
-      filepathNorm,
-      directoryId,
-      extraJson,
-    );
-    const fileChangeId = Number(result.lastInsertRowid);
-    insertAttributions.run(fileChangeId, directoryId);
-  },
-);
-
 function recordChange(
-  changeType: 'create' | 'modify' | 'delete',
+  changeType: FileChangeType,
   filepath: string,
   directoryId: number,
   extra: Record<string, unknown> = {},
 ) {
-  recordChangeTx(
-    changeType,
-    new Date().toISOString(),
-    basename(filepath),
-    filepath,
-    normalizeFilepath(filepath),
-    directoryId,
-    JSON.stringify(extra),
-  );
+  db.transaction((tx) => {
+    const inserted = tx
+      .insert(fileChanges)
+      .values({
+        changeType,
+        time: new Date().toISOString(),
+        filename: basename(filepath),
+        filepath,
+        filepathNorm: normalizeFilepath(filepath),
+        directoryId,
+        extra: JSON.stringify(extra),
+      })
+      .returning({ id: fileChanges.id })
+      .get();
+    const fileChangeId = inserted!.id;
+
+    const targets = tx
+      .select({ projectId: projectDirectories.projectId })
+      .from(projectDirectories)
+      .where(eq(projectDirectories.directoryId, directoryId))
+      .all();
+    for (const t of targets) {
+      tx.insert(projectFileChanges)
+        .values({ projectId: t.projectId, fileChangeId })
+        .onConflictDoNothing()
+        .run();
+    }
+  });
 }
 
 function findRoot(filepath: string, roots: string[]): string {
@@ -86,10 +77,11 @@ type DirectoryRoot = { id: number; path: string };
 
 function loadActiveDirectories(): DirectoryRoot[] {
   return db
-    .prepare<[], DirectoryRoot>(
-      `SELECT DISTINCT d.id AS id, d.path AS path
-         FROM directories d
-         JOIN project_directories pd ON pd.directory_id = d.id`,
+    .selectDistinct({ id: directories.id, path: directories.path })
+    .from(directories)
+    .innerJoin(
+      projectDirectories,
+      eq(projectDirectories.directoryId, directories.id),
     )
     .all();
 }

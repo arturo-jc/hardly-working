@@ -1,7 +1,7 @@
 import { app, BrowserWindow, shell } from 'electron';
 import { join } from 'node:path';
 
-import { db } from './db';
+import { sqlite } from './db';
 import './ipc';
 import { createLogger } from './lib/logger';
 import {
@@ -76,5 +76,5 @@ app.on('before-quit', async () => {
   await stopFileWatcher();
   await stopGitWatcher();
   await stopBrowserWatcher();
-  db.close();
+  sqlite.close();
 });

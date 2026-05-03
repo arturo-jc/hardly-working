@@ -3,62 +3,60 @@
 export type Directory = {
   id: number;
   path: string;
-  created_at: string;
+  createdAt: string;
 };
 
 export type Repo = {
   id: number;
   path: string;
-  created_at: string;
-  sync_cursor: string | null;
-  last_synced_at: string | null;
+  createdAt: string;
+  syncCursor: string | null;
+  lastSyncedAt: string | null;
 };
 
 export type BrowserProfile = {
   id: number;
   name: string;
   path: string;
-  created_at: string;
-  sync_cursor: string | null;
-  last_synced_at: string | null;
+  createdAt: string;
+  syncCursor: string | null;
+  lastSyncedAt: string | null;
 };
 
 export type UrlMatchType = 'exact' | 'prefix' | 'contains' | 'regex' | 'domain';
 
 export type UrlRule = {
   id: number;
-  project_browser_profile_id: number;
+  projectBrowserProfileId: number;
   pattern: string;
-  match_type: UrlMatchType;
-  created_at: string;
+  matchType: UrlMatchType;
+  createdAt: string;
 };
 
 export type ProjectBrowserProfile = {
   id: number;
-  browser_profile: BrowserProfile;
-  url_rules: UrlRule[];
+  browserProfile: BrowserProfile;
+  urlRules: UrlRule[];
 };
 
 export type ProjectDetails = {
   id: number;
   name: string;
-  created_at: string;
-  last_updated_at: string;
-  idle_timeout_seconds: number;
-  trailing_duration_seconds: number;
+  createdAt: string;
+  lastUpdatedAt: string;
+  idleTimeoutSeconds: number;
+  trailingDurationSeconds: number;
   hourlyRateCents: number | null;
   currencyCode: string;
   directories: Directory[];
   repos: Repo[];
-  browser_profiles: ProjectBrowserProfile[];
+  browserProfiles: ProjectBrowserProfile[];
 };
 
 // `Project` is the narrow, list-view shape — only the fields that sidebar and
 // the projects list actually render. Derived via `Pick` so it stays in
-// lockstep with `ProjectDetails`. Anything else (timeouts, created_at,
-// directories, repos, browser_profiles) should be read from `projectFeature`
-// for the currently-loaded project.
-export type Project = Pick<ProjectDetails, 'id' | 'name' | 'last_updated_at'>;
+// lockstep with `ProjectDetails`.
+export type Project = Pick<ProjectDetails, 'id' | 'name' | 'lastUpdatedAt'>;
 
 export type EventKind = 'file_change' | 'website_visit' | 'commit';
 
@@ -97,7 +95,7 @@ export type FilePathFilter = {
   exclude?: string[];
 };
 
-export type UrlRuleInput = { pattern: string; match_type: UrlMatchType };
+export type UrlRuleInput = { pattern: string; matchType: UrlMatchType };
 
 export type EventFilters = {
   kinds?: EventKind[];
@@ -188,8 +186,8 @@ export type ElectronApi = {
     suggestPaths(query: string): Promise<ProjectPathSuggestionsResponse>;
   };
   browserProfiles: {
-    list(): Promise<{ browser_profiles: BrowserProfile[] }>;
-    discover(): Promise<{ browser_profiles: BrowserProfile[] }>;
+    list(): Promise<{ browserProfiles: BrowserProfile[] }>;
+    discover(): Promise<{ browserProfiles: BrowserProfile[] }>;
   };
   events: {
     query(projectId: number, filters: EventFilters): Promise<EventsResponse>;

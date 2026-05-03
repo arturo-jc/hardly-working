@@ -1,17 +1,22 @@
 import Database from 'better-sqlite3';
+import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { app } from 'electron';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+
+import * as schema from './schema';
 
 const DB_DIR = join(app.getPath('userData'), 'data');
 mkdirSync(DB_DIR, { recursive: true });
 const DB_PATH = join(DB_DIR, 'activity.sqlite');
 
-export const db: Database.Database = new Database(DB_PATH);
-db.pragma('journal_mode = WAL');
-db.pragma('foreign_keys = ON');
+export const sqlite: Database.Database = new Database(DB_PATH);
+sqlite.pragma('journal_mode = WAL');
+sqlite.pragma('foreign_keys = ON');
 
-db.exec(`
+// Bootstrap DDL — single source of truth for actual table creation, including
+// the runtime CHECK constraints. `schema.ts` mirrors this for type inference.
+sqlite.exec(`
   CREATE TABLE IF NOT EXISTS projects (
     id                        INTEGER PRIMARY KEY AUTOINCREMENT,
     name                      TEXT NOT NULL,
@@ -144,83 +149,5 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_pc_commit ON project_commits(commit_id);
 `);
 
-export type ProjectRow = {
-  id: number;
-  name: string;
-  created_at: string;
-  last_updated_at: string;
-  idle_timeout_seconds: number;
-  trailing_duration_seconds: number;
-  hourly_rate_cents: number | null;
-  currency_code: string;
-};
-
-export type DirectoryRow = {
-  id: number;
-  path: string;
-  created_at: string;
-};
-
-export type RepoRow = {
-  id: number;
-  path: string;
-  created_at: string;
-  sync_cursor: string | null;
-  last_synced_at: string | null;
-};
-
-export type BrowserProfileRow = {
-  id: number;
-  name: string;
-  path: string;
-  created_at: string;
-  sync_cursor: string | null;
-  last_synced_at: string | null;
-};
-
-export type ProjectBrowserProfileRow = {
-  id: number;
-  project_id: number;
-  browser_profile_id: number;
-};
-
-export type UrlRuleRow = {
-  id: number;
-  project_browser_profile_id: number;
-  pattern: string;
-  match_type: 'exact' | 'prefix' | 'contains' | 'regex' | 'domain';
-  created_at: string;
-};
-
-export type FileChangeRow = {
-  id: number;
-  change_type: 'create' | 'modify' | 'delete';
-  time: string;
-  filename: string;
-  filepath: string;
-  filepath_norm: string;
-  directory_id: number;
-  extra: string;
-  created_at: string;
-};
-
-export type WebsiteVisitRow = {
-  id: number;
-  name: string | null;
-  url: string;
-  time: string;
-  browser_profile_id: number;
-  extra: string;
-  created_at: string;
-};
-
-export type CommitRow = {
-  id: number;
-  hash: string;
-  message: string;
-  description: string;
-  time: string;
-  repo_id: number;
-  extra: string;
-  created_at: string;
-};
+export const db = drizzle(sqlite, { schema });
+export { schema };

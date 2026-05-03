@@ -1,8 +1,10 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { homedir, platform } from 'node:os';
 import { join } from 'node:path';
+import { eq } from 'drizzle-orm';
 
 import { db } from '../db';
+import { browserProfiles } from '../db/schema';
 import type { Logger } from '../lib/logger';
 
 type ChromeRootEntry = { root: string; browser: string };
@@ -82,16 +84,6 @@ export function discoverBrowserProfiles(log?: Logger): DiscoverySummary {
   let inserted = 0;
   let updatedNames = 0;
 
-  const insert = db.prepare(
-    `INSERT OR IGNORE INTO browser_profiles (name, path) VALUES (?, ?)`,
-  );
-  const selectByPath = db.prepare<[string], { id: number; name: string }>(
-    `SELECT id, name FROM browser_profiles WHERE path = ?`,
-  );
-  const updateName = db.prepare(
-    `UPDATE browser_profiles SET name = ? WHERE id = ?`,
-  );
-
   for (const { root, browser } of chromeRoots()) {
     if (!isDirectory(root)) continue;
     const nameLookup = readLocalStateNames(root);
@@ -113,13 +105,26 @@ export function discoverBrowserProfiles(log?: Logger): DiscoverySummary {
       const displayName =
         nameLookup.get(entry) ?? `${browser} — ${entry}`;
 
-      const result = insert.run(displayName, profilePath);
-      if (result.changes > 0) {
+      const result = db
+        .insert(browserProfiles)
+        .values({ name: displayName, path: profilePath })
+        .onConflictDoNothing()
+        .returning({ id: browserProfiles.id })
+        .get();
+
+      if (result) {
         inserted += 1;
       } else {
-        const existing = selectByPath.get(profilePath);
+        const existing = db
+          .select({ id: browserProfiles.id, name: browserProfiles.name })
+          .from(browserProfiles)
+          .where(eq(browserProfiles.path, profilePath))
+          .get();
         if (existing && existing.name !== displayName) {
-          updateName.run(displayName, existing.id);
+          db.update(browserProfiles)
+            .set({ name: displayName })
+            .where(eq(browserProfiles.id, existing.id))
+            .run();
           updatedNames += 1;
         }
       }

@@ -14,7 +14,7 @@
         <app-select-input-group
           class="flex-1 min-w-0"
           [options]="matchTypeOptions"
-          [selectValue]="r.match_type"
+          [selectValue]="r.matchType"
           (selectValueChange)="setRuleMatchType($index, $any($event))"
           [textValue]="r.pattern"
           (textValueChange)="setRulePattern($index, $event)"
@@ -38,7 +38,7 @@
         #addGroup
         class="flex-1 min-w-0"
         [options]="matchTypeOptions"
-        [selectValue]="draft().match_type"
+        [selectValue]="draft().matchType"
         (selectValueChange)="setDraftMatchType($any($event))"
         [textValue]="draft().pattern"
         (textValueChange)="setDraftPattern($event)"

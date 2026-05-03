@@ -1,25 +1,17 @@
-import { db } from '../db';
+import { eq } from 'drizzle-orm';
+
+import { db, sqlite } from '../db';
+import { projects } from '../db/schema';
 import type {
   ActivityPeriod,
   EventKind,
   ResolveActivityPeriodsResponse,
 } from '../../shared/ipc';
 
-type ProjectParams = {
-  idle_timeout_seconds: number;
-  trailing_duration_seconds: number;
-};
-
 type TimedEvent = {
   time: string;
   kind: EventKind;
 };
-
-const selectProjectParams = db.prepare<[number], ProjectParams>(
-  `SELECT idle_timeout_seconds, trailing_duration_seconds
-     FROM projects
-    WHERE id = ?`,
-);
 
 const selectEventsSql = `
   SELECT time, kind FROM (
@@ -46,7 +38,14 @@ export function resolveActivityPeriods(
   windowStart: string,
   windowEnd: string,
 ): ResolveActivityPeriodsResponse {
-  const params = selectProjectParams.get(projectId);
+  const params = db
+    .select({
+      idleTimeoutSeconds: projects.idleTimeoutSeconds,
+      trailingDurationSeconds: projects.trailingDurationSeconds,
+    })
+    .from(projects)
+    .where(eq(projects.id, projectId))
+    .get();
   if (!params) throw new Error('project not found');
 
   const windowStartMs = Date.parse(windowStart);
@@ -58,11 +57,11 @@ export function resolveActivityPeriods(
     return { periods: [] };
   }
 
-  const idleMs = params.idle_timeout_seconds * 1000;
-  const trailingMs = params.trailing_duration_seconds * 1000;
+  const idleMs = params.idleTimeoutSeconds * 1000;
+  const trailingMs = params.trailingDurationSeconds * 1000;
   const fetchStart = new Date(windowStartMs - idleMs).toISOString();
 
-  const events = db
+  const events = sqlite
     .prepare<[number, string, string, number, string, string, number, string, string], TimedEvent>(
       selectEventsSql,
     )

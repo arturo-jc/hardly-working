@@ -56,7 +56,7 @@ export const projectsFeature = createFeature({
           ? {
               id: project.id,
               name: project.name,
-              last_updated_at: project.last_updated_at,
+              lastUpdatedAt: project.lastUpdatedAt,
             }
           : p,
       ),

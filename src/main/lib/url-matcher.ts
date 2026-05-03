@@ -2,10 +2,10 @@ import type { UrlMatchType, UrlRuleInput } from '../../shared/ipc';
 
 export function matchesRule(
   url: string,
-  rule: { pattern: string; match_type: UrlMatchType },
+  rule: { pattern: string; matchType: UrlMatchType },
 ): boolean {
-  const { pattern, match_type } = rule;
-  switch (match_type) {
+  const { pattern, matchType } = rule;
+  switch (matchType) {
     case 'exact':
       return url === pattern;
     case 'prefix':
@@ -35,7 +35,7 @@ export function makeUrlPredicate(
   if (!rules || rules.length === 0) return null;
   const active = rules
     .filter((r) => r.pattern.trim().length > 0)
-    .map((r) => ({ pattern: r.pattern.trim(), match_type: r.match_type }));
+    .map((r) => ({ pattern: r.pattern.trim(), matchType: r.matchType }));
   if (active.length === 0) return null;
   return (url) => active.some((rule) => matchesRule(url, rule));
 }

@@ -1,8 +1,10 @@
 import chokidar, { type FSWatcher } from 'chokidar';
 import { existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { eq } from 'drizzle-orm';
 
 import { db } from '../db';
+import { projectRepos, repos } from '../db/schema';
 import type { Logger } from '../lib/logger';
 import { SyncTrigger } from '../lib/sync-trigger';
 import { syncRepo } from './git-sync.service';
@@ -26,11 +28,9 @@ type RepoRoot = { id: number; path: string };
 
 function loadActiveRepos(): RepoRoot[] {
   return db
-    .prepare<[], RepoRoot>(
-      `SELECT DISTINCT r.id AS id, r.path AS path
-         FROM repos r
-         JOIN project_repos pr ON pr.repo_id = r.id`,
-    )
+    .selectDistinct({ id: repos.id, path: repos.path })
+    .from(repos)
+    .innerJoin(projectRepos, eq(projectRepos.repoId, repos.id))
     .all();
 }
 

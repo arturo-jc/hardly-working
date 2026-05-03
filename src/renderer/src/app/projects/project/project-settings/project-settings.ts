@@ -35,12 +35,12 @@ const MATCH_TYPE_OPTIONS: { label: string; value: UrlMatchType }[] = [
 
 type DraftProfile = {
   browserProfileId: number;
-  rules: { pattern: string; match_type: UrlMatchType }[];
+  rules: { pattern: string; matchType: UrlMatchType }[];
 };
 
-type AddDraft = { pattern: string; match_type: UrlMatchType };
+type AddDraft = { pattern: string; matchType: UrlMatchType };
 
-const EMPTY_ADD_DRAFT: AddDraft = { pattern: '', match_type: 'contains' };
+const EMPTY_ADD_DRAFT: AddDraft = { pattern: '', matchType: 'contains' };
 
 @Component({
   selector: 'app-project-settings',
@@ -100,19 +100,19 @@ export class ProjectSettings {
       this.draftName.set(s.name);
       this.draftPaths.set(s.directories.map((d) => d.path));
       this.draftProfiles.set(
-        s.browser_profiles.map((p) => ({
-          browserProfileId: p.browser_profile.id,
-          rules: p.url_rules.map((r) => ({
+        s.browserProfiles.map((p) => ({
+          browserProfileId: p.browserProfile.id,
+          rules: p.urlRules.map((r) => ({
             pattern: r.pattern,
-            match_type: r.match_type,
+            matchType: r.matchType,
           })),
         })),
       );
       this.draftIdleTimeoutMinutes.set(
-        Math.max(1, Math.round(s.idle_timeout_seconds / 60)),
+        Math.max(1, Math.round(s.idleTimeoutSeconds / 60)),
       );
       this.draftTrailingMinutes.set(
-        Math.max(0, Math.round(s.trailing_duration_seconds / 60)),
+        Math.max(0, Math.round(s.trailingDurationSeconds / 60)),
       );
       this.draftHourlyRate.set(
         s.hourlyRateCents === null ? null : s.hourlyRateCents / 100,
@@ -252,13 +252,13 @@ export class ProjectSettings {
     this.draftProfiles.update((list) =>
       list.map((p) =>
         p.browserProfileId === browserProfileId
-          ? { ...p, rules: [{ pattern, match_type: draft.match_type }, ...p.rules] }
+          ? { ...p, rules: [{ pattern, matchType: draft.matchType }, ...p.rules] }
           : p,
       ),
     );
     this.addDrafts.update((m) => ({
       ...m,
-      [browserProfileId]: { pattern: '', match_type: draft.match_type },
+      [browserProfileId]: { pattern: '', matchType: draft.matchType },
     }));
     addGroup.focus();
   }
@@ -292,7 +292,7 @@ export class ProjectSettings {
         p.browserProfileId === browserProfileId
           ? {
               ...p,
-              rules: p.rules.map((r, i) => (i === index ? { ...r, match_type: value } : r)),
+              rules: p.rules.map((r, i) => (i === index ? { ...r, matchType: value } : r)),
             }
           : p,
       ),
@@ -326,7 +326,7 @@ export class ProjectSettings {
         browserProfileId: p.browserProfileId,
         rules: p.rules
           .filter((r) => r.pattern.trim().length > 0)
-          .map((r) => ({ pattern: r.pattern.trim(), match_type: r.match_type })),
+          .map((r) => ({ pattern: r.pattern.trim(), matchType: r.matchType })),
       }),
     );
     const idleMinutes = this.draftIdleTimeoutMinutes();

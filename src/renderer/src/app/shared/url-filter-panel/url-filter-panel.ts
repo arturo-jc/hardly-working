@@ -19,7 +19,7 @@ const MATCH_TYPE_OPTIONS: { label: string; value: UrlMatchType }[] = [
   { label: 'regex', value: 'regex' },
 ];
 
-const EMPTY_DRAFT: UrlRuleInput = { pattern: '', match_type: 'contains' };
+const EMPTY_DRAFT: UrlRuleInput = { pattern: '', matchType: 'contains' };
 
 @Component({
   selector: 'app-url-filter-panel',
@@ -73,7 +73,7 @@ export class UrlFilterPanel implements ControlValueAccessor {
   }
 
   setDraftMatchType(value: UrlMatchType) {
-    this.draft.update((d) => ({ ...d, match_type: value }));
+    this.draft.update((d) => ({ ...d, matchType: value }));
   }
 
   canCommitDraft(): boolean {
@@ -85,10 +85,10 @@ export class UrlFilterPanel implements ControlValueAccessor {
     const d = this.draft();
     const pattern = d.pattern.trim();
     this.rules.update((list) => [
-      { pattern, match_type: d.match_type },
+      { pattern, matchType: d.matchType },
       ...list,
     ]);
-    this.draft.set({ pattern: '', match_type: d.match_type });
+    this.draft.set({ pattern: '', matchType: d.matchType });
     this.emit();
     this.addGroup()?.focus();
   }
@@ -107,7 +107,7 @@ export class UrlFilterPanel implements ControlValueAccessor {
 
   setRuleMatchType(index: number, value: UrlMatchType) {
     this.rules.update((list) =>
-      list.map((r, i) => (i === index ? { ...r, match_type: value } : r)),
+      list.map((r, i) => (i === index ? { ...r, matchType: value } : r)),
     );
     this.emit();
   }

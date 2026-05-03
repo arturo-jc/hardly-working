@@ -139,7 +139,7 @@
                     <app-select-input-group
                       class="flex-1"
                       [options]="matchTypeOptions"
-                      [selectValue]="r.match_type"
+                      [selectValue]="r.matchType"
                       (selectValueChange)="
                         setRuleMatchType(bp.id, $index, $any($event))
                       "
@@ -164,7 +164,7 @@
                   #addGroup
                   class="flex-1"
                   [options]="matchTypeOptions"
-                  [selectValue]="addDraftFor(bp.id).match_type"
+                  [selectValue]="addDraftFor(bp.id).matchType"
                   (selectValueChange)="
                     setAddDraftMatchType(bp.id, $any($event))
                   "

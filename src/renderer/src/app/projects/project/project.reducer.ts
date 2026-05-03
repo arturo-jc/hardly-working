@@ -7,15 +7,15 @@ import type { Directory, ProjectBrowserProfile, Repo } from '@shared/ipc';
 export type ProjectState = {
   id: number | null;
   name: string;
-  created_at: string;
-  last_updated_at: string;
-  idle_timeout_seconds: number;
-  trailing_duration_seconds: number;
+  createdAt: string;
+  lastUpdatedAt: string;
+  idleTimeoutSeconds: number;
+  trailingDurationSeconds: number;
   hourlyRateCents: number | null;
   currencyCode: string;
   directories: Directory[];
   repos: Repo[];
-  browser_profiles: ProjectBrowserProfile[];
+  browserProfiles: ProjectBrowserProfile[];
   fetchLoading: boolean;
   fetchError: string | null;
   updateLoading: boolean;
@@ -25,15 +25,15 @@ export type ProjectState = {
 const initialState: ProjectState = {
   id: null,
   name: '',
-  created_at: '',
-  last_updated_at: '',
-  idle_timeout_seconds: 0,
-  trailing_duration_seconds: 0,
+  createdAt: '',
+  lastUpdatedAt: '',
+  idleTimeoutSeconds: 0,
+  trailingDurationSeconds: 0,
   hourlyRateCents: null,
   currencyCode: 'USD',
   directories: [],
   repos: [],
-  browser_profiles: [],
+  browserProfiles: [],
   fetchLoading: false,
   fetchError: null,
   updateLoading: false,

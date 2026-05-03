@@ -1,16 +1,22 @@
 import { ipcMain } from 'electron';
 import { readdir } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join } from 'node:path';
+import { and, desc, eq, inArray } from 'drizzle-orm';
 
+import { db, sqlite } from '../db';
 import {
-  db,
-  type BrowserProfileRow,
-  type DirectoryRow,
-  type ProjectBrowserProfileRow,
-  type ProjectRow,
-  type RepoRow,
-  type UrlRuleRow,
-} from '../db';
+  browserProfiles,
+  directories,
+  projectBrowserProfiles,
+  projectCommits,
+  projectDirectories,
+  projectFileChanges,
+  projectRepos,
+  projectWebsiteVisits,
+  projects,
+  repos,
+  urlRules,
+} from '../db/schema';
 import {
   IPC,
   type EventAttributionRef,
@@ -18,6 +24,8 @@ import {
   type FilePathFilter,
   type FileChangeType,
   type Project,
+  type ProjectBrowserProfile,
+  type ProjectDetails,
   type UrlRuleInput,
 } from '../../shared/ipc';
 import {
@@ -34,10 +42,13 @@ import {
   type UpdateProjectPatch,
 } from '../services/project-update.service';
 
-function getProject(projectId: number): ProjectRow | undefined {
-  return db
-    .prepare<[number], ProjectRow>(`SELECT * FROM projects WHERE id = ?`)
-    .get(projectId);
+function projectExists(projectId: number): boolean {
+  const row = db
+    .select({ id: projects.id })
+    .from(projects)
+    .where(eq(projects.id, projectId))
+    .get();
+  return row !== undefined;
 }
 
 function parsePathSuggestionQuery(
@@ -59,115 +70,129 @@ function parsePathSuggestionQuery(
   };
 }
 
-function getProjectDetails(projectId: number) {
-  const project = getProject(projectId);
+function getProjectDetails(projectId: number): ProjectDetails | null {
+  const project = db
+    .select()
+    .from(projects)
+    .where(eq(projects.id, projectId))
+    .get();
   if (!project) return null;
 
-  const directories = db
-    .prepare<[number], DirectoryRow>(
-      `SELECT d.id, d.path, d.created_at
-         FROM directories d
-         JOIN project_directories pd ON pd.directory_id = d.id
-        WHERE pd.project_id = ?
-        ORDER BY d.path`,
+  const dirs = db
+    .select({
+      id: directories.id,
+      path: directories.path,
+      createdAt: directories.createdAt,
+    })
+    .from(directories)
+    .innerJoin(
+      projectDirectories,
+      eq(projectDirectories.directoryId, directories.id),
     )
-    .all(projectId);
+    .where(eq(projectDirectories.projectId, projectId))
+    .orderBy(directories.path)
+    .all();
 
-  const repos = db
-    .prepare<[number], RepoRow>(
-      `SELECT r.id, r.path, r.created_at, r.sync_cursor, r.last_synced_at
-         FROM repos r
-         JOIN project_repos pr ON pr.repo_id = r.id
-        WHERE pr.project_id = ?
-        ORDER BY r.path`,
-    )
-    .all(projectId);
+  const repoRows = db
+    .select({
+      id: repos.id,
+      path: repos.path,
+      createdAt: repos.createdAt,
+      syncCursor: repos.syncCursor,
+      lastSyncedAt: repos.lastSyncedAt,
+    })
+    .from(repos)
+    .innerJoin(projectRepos, eq(projectRepos.repoId, repos.id))
+    .where(eq(projectRepos.projectId, projectId))
+    .orderBy(repos.path)
+    .all();
 
   const profilesRaw = db
-    .prepare<[number], ProjectBrowserProfileRow & BrowserProfileRow>(
-      `SELECT pbp.id          AS id,
-              pbp.project_id  AS project_id,
-              bp.id           AS browser_profile_id,
-              bp.name         AS name,
-              bp.path         AS path,
-              bp.created_at   AS created_at,
-              bp.sync_cursor  AS sync_cursor,
-              bp.last_synced_at AS last_synced_at
-         FROM project_browser_profiles pbp
-         JOIN browser_profiles bp ON bp.id = pbp.browser_profile_id
-        WHERE pbp.project_id = ?
-        ORDER BY bp.name`,
+    .select({
+      pbpId: projectBrowserProfiles.id,
+      browserProfile: {
+        id: browserProfiles.id,
+        name: browserProfiles.name,
+        path: browserProfiles.path,
+        createdAt: browserProfiles.createdAt,
+        syncCursor: browserProfiles.syncCursor,
+        lastSyncedAt: browserProfiles.lastSyncedAt,
+      },
+    })
+    .from(projectBrowserProfiles)
+    .innerJoin(
+      browserProfiles,
+      eq(browserProfiles.id, projectBrowserProfiles.browserProfileId),
     )
-    .all(projectId);
+    .where(eq(projectBrowserProfiles.projectId, projectId))
+    .orderBy(browserProfiles.name)
+    .all();
 
-  const urlRulesByPbp = new Map<number, UrlRuleRow[]>();
+  const rulesByPbp = new Map<number, ProjectBrowserProfile['urlRules']>();
   if (profilesRaw.length > 0) {
-    const placeholders = profilesRaw.map(() => '?').join(',');
+    const pbpIds = profilesRaw.map((p) => p.pbpId);
     const rules = db
-      .prepare<number[], UrlRuleRow>(
-        `SELECT id, project_browser_profile_id, pattern, match_type, created_at
-           FROM url_rules
-          WHERE project_browser_profile_id IN (${placeholders})
-          ORDER BY created_at`,
-      )
-      .all(...profilesRaw.map((p) => p.id));
+      .select()
+      .from(urlRules)
+      .where(inArray(urlRules.projectBrowserProfileId, pbpIds))
+      .orderBy(urlRules.createdAt)
+      .all();
     for (const r of rules) {
-      const list = urlRulesByPbp.get(r.project_browser_profile_id) ?? [];
+      const list = rulesByPbp.get(r.projectBrowserProfileId) ?? [];
       list.push(r);
-      urlRulesByPbp.set(r.project_browser_profile_id, list);
+      rulesByPbp.set(r.projectBrowserProfileId, list);
     }
   }
 
-  const browser_profiles = profilesRaw.map((p) => ({
-    id: p.id,
-    browser_profile: {
-      id: p.browser_profile_id,
-      name: p.name,
-      path: p.path,
-      created_at: p.created_at,
-      sync_cursor: p.sync_cursor,
-      last_synced_at: p.last_synced_at,
-    },
-    url_rules: urlRulesByPbp.get(p.id) ?? [],
+  const browserProfilesOut: ProjectBrowserProfile[] = profilesRaw.map((p) => ({
+    id: p.pbpId,
+    browserProfile: p.browserProfile,
+    urlRules: rulesByPbp.get(p.pbpId) ?? [],
   }));
 
-  const {
-    hourly_rate_cents: hourlyRateCents,
-    currency_code: currencyCode,
-    ...projectRest
-  } = project;
   return {
-    ...projectRest,
-    hourlyRateCents,
-    currencyCode,
-    directories,
-    repos,
-    browser_profiles,
+    id: project.id,
+    name: project.name,
+    createdAt: project.createdAt,
+    lastUpdatedAt: project.lastUpdatedAt,
+    idleTimeoutSeconds: project.idleTimeoutSeconds,
+    trailingDurationSeconds: project.trailingDurationSeconds,
+    hourlyRateCents: project.hourlyRateCents,
+    currencyCode: project.currencyCode,
+    directories: dirs,
+    repos: repoRows,
+    browserProfiles: browserProfilesOut,
   };
 }
 
 // ── projects ──────────────────────────────────────────────────────────
 
 ipcMain.handle(IPC.PROJECTS_LIST, () => {
-  const projects = db
-    .prepare<[], Project>(
-      `SELECT id, name, last_updated_at FROM projects ORDER BY last_updated_at DESC`,
-    )
+  const rows = db
+    .select({
+      id: projects.id,
+      name: projects.name,
+      lastUpdatedAt: projects.lastUpdatedAt,
+    })
+    .from(projects)
+    .orderBy(desc(projects.lastUpdatedAt))
     .all();
-  return { projects };
+  return { projects: rows satisfies Project[] };
 });
 
 ipcMain.handle(IPC.PROJECTS_CREATE, (_event, name: string) => {
   const trimmed = name?.trim();
   if (!trimmed) throw new Error('name is required');
-  const result = db.prepare(`INSERT INTO projects (name) VALUES (?)`).run(trimmed);
-  const row = getProject(Number(result.lastInsertRowid))!;
-  const project: Project = {
-    id: row.id,
-    name: row.name,
-    last_updated_at: row.last_updated_at,
-  };
-  return { project };
+  const inserted = db
+    .insert(projects)
+    .values({ name: trimmed })
+    .returning({
+      id: projects.id,
+      name: projects.name,
+      lastUpdatedAt: projects.lastUpdatedAt,
+    })
+    .get();
+  return { project: inserted satisfies Project };
 });
 
 ipcMain.handle(IPC.PROJECTS_GET, (_event, projectId: number) => {
@@ -192,7 +217,10 @@ ipcMain.handle(
 );
 
 ipcMain.handle(IPC.PROJECTS_DELETE, async (_event, projectId: number) => {
-  const result = db.prepare(`DELETE FROM projects WHERE id = ?`).run(projectId);
+  const result = db
+    .delete(projects)
+    .where(eq(projects.id, projectId))
+    .run();
   if (result.changes === 0) throw new Error('project not found');
   await restartFileWatcher();
   await restartGitWatcher();
@@ -224,22 +252,29 @@ ipcMain.handle(IPC.PROJECTS_SUGGEST_PATHS, async (_event, query: string) => {
 
 // ── browser profiles ─────────────────────────────────────────────────
 
-function listBrowserProfiles(): BrowserProfileRow[] {
+function listBrowserProfiles() {
   return db
-    .prepare<[], BrowserProfileRow>(`SELECT * FROM browser_profiles ORDER BY name`)
+    .select()
+    .from(browserProfiles)
+    .orderBy(browserProfiles.name)
     .all();
 }
 
 ipcMain.handle(IPC.BROWSER_PROFILES_LIST, () => {
-  return { browser_profiles: listBrowserProfiles() };
+  return { browserProfiles: listBrowserProfiles() };
 });
 
 ipcMain.handle(IPC.BROWSER_PROFILES_DISCOVER, () => {
   discoverBrowserProfiles();
-  return { browser_profiles: listBrowserProfiles() };
+  return { browserProfiles: listBrowserProfiles() };
 });
 
 // ── events ───────────────────────────────────────────────────────────
+//
+// EVENTS_QUERY is left as raw SQL against the `sqlite` handle. The unified
+// shape (UNION ALL across three tables, json_object payload, dynamic WHERE
+// composition, JS-side prefilters) doesn't get clearer through a query
+// builder, so it stays close to what SQLite executes.
 
 type UnifiedRow = {
   id: number;
@@ -267,7 +302,7 @@ ipcMain.handle(
       pageSize?: number;
     },
   ) => {
-    if (!getProject(projectId)) throw new Error('project not found');
+    if (!projectExists(projectId)) throw new Error('project not found');
 
     const q = filters ?? {};
     const hasKinds = !!(q.kinds && q.kinds.length > 0);
@@ -303,10 +338,6 @@ ipcMain.handle(
       Math.max(1, parseInt(String(q.pageSize ?? '50'), 10) || 50),
     );
 
-    // File-path filtering uses a friendly-glob matcher that can't be expressed
-    // purely in SQL. When it's active, restrict to file_change rows, pull the
-    // full candidate set (narrowed by a safe LIKE prefilter when possible),
-    // apply the predicate in JS, then paginate.
     if (filePathPredicate) {
       if (!wantFile) {
         return { total: 0, page, pageSize, rows: [] };
@@ -336,7 +367,7 @@ ipcMain.handle(
         params.push(...prefilter.params);
       }
 
-      const rows = db
+      const rows = sqlite
         .prepare(
           `SELECT fc.id AS id, fc.time AS time, fc.change_type AS changeType,
                   fc.filename AS filename, fc.filepath AS filepath,
@@ -378,10 +409,6 @@ ipcMain.handle(
       return { total, page, pageSize, rows: pageRows };
     }
 
-    // URL filtering uses the same rule matcher as URL attribution rules, which
-    // can't be expressed in SQL (regex/domain). When it's active, restrict to
-    // website_visit rows, pull the candidate set, apply the predicate in JS,
-    // then paginate.
     if (urlPredicate) {
       if (!wantVisit) {
         return { total: 0, page, pageSize, rows: [] };
@@ -404,7 +431,7 @@ ipcMain.handle(
         params.push(...q.browserProfileIds!);
       }
 
-      const rows = db
+      const rows = sqlite
         .prepare(
           `SELECT wv.id AS id, wv.time AS time, wv.name AS name, wv.url AS url,
                   bp.name AS browserProfile, wv.browser_profile_id AS browserProfileId,
@@ -532,18 +559,18 @@ ipcMain.handle(
       );
     }
 
-    const sql =
+    const querySql =
       parts.length === 0
         ? `SELECT NULL AS id, NULL AS kind, NULL AS time, NULL AS payload WHERE 0`
         : parts.join(' UNION ALL ');
 
     const offset = (page - 1) * pageSize;
 
-    const countSql = `SELECT COUNT(*) AS c FROM (${sql})`;
-    const total = (db.prepare(countSql).get(...params) as { c: number }).c;
+    const countSql = `SELECT COUNT(*) AS c FROM (${querySql})`;
+    const total = (sqlite.prepare(countSql).get(...params) as { c: number }).c;
 
-    const dataSql = `${sql} ORDER BY time DESC LIMIT ? OFFSET ?`;
-    const rows = db.prepare(dataSql).all(...params, pageSize, offset) as UnifiedRow[];
+    const dataSql = `${querySql} ORDER BY time DESC LIMIT ? OFFSET ?`;
+    const rows = sqlite.prepare(dataSql).all(...params, pageSize, offset) as UnifiedRow[];
 
     return {
       total,
@@ -562,26 +589,46 @@ ipcMain.handle(
 ipcMain.handle(
   IPC.EVENTS_DELETE_ATTRIBUTIONS,
   (_event, projectId: number, items: EventAttributionRef[]) => {
-    const stmts = {
-      file_change: db.prepare<[number, number]>(
-        `DELETE FROM project_file_changes WHERE project_id = ? AND file_change_id = ?`,
-      ),
-      website_visit: db.prepare<[number, number]>(
-        `DELETE FROM project_website_visits WHERE project_id = ? AND website_visit_id = ?`,
-      ),
-      commit: db.prepare<[number, number]>(
-        `DELETE FROM project_commits WHERE project_id = ? AND commit_id = ?`,
-      ),
-    } satisfies Record<EventKind, unknown>;
-    const tx = db.transaction((xs: EventAttributionRef[]) => {
-      let deleted = 0;
-      for (const x of xs) {
-        const stmt = stmts[x.kind];
-        if (!stmt) throw new Error('invalid kind');
-        deleted += stmt.run(projectId, x.id).changes;
+    const deleted = db.transaction((tx) => {
+      let count = 0;
+      for (const x of items) {
+        if (x.kind === 'file_change') {
+          count += tx
+            .delete(projectFileChanges)
+            .where(
+              and(
+                eq(projectFileChanges.projectId, projectId),
+                eq(projectFileChanges.fileChangeId, x.id),
+              ),
+            )
+            .run().changes;
+        } else if (x.kind === 'website_visit') {
+          count += tx
+            .delete(projectWebsiteVisits)
+            .where(
+              and(
+                eq(projectWebsiteVisits.projectId, projectId),
+                eq(projectWebsiteVisits.websiteVisitId, x.id),
+              ),
+            )
+            .run().changes;
+        } else if (x.kind === 'commit') {
+          count += tx
+            .delete(projectCommits)
+            .where(
+              and(
+                eq(projectCommits.projectId, projectId),
+                eq(projectCommits.commitId, x.id),
+              ),
+            )
+            .run().changes;
+        } else {
+          throw new Error('invalid kind');
+        }
       }
-      return deleted;
+      return count;
     });
-    return { deleted: tx(items) };
+    return { deleted };
   },
 );
+

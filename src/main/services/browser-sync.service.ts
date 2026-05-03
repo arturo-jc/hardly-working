@@ -2,8 +2,17 @@ import Database from 'better-sqlite3';
 import { copyFileSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { and, eq, sql } from 'drizzle-orm';
 
-import { db, type UrlRuleRow } from '../db';
+import { db } from '../db';
+import {
+  browserProfiles,
+  projectBrowserProfiles,
+  projectWebsiteVisits,
+  urlRules,
+  websiteVisits,
+  type UrlRule,
+} from '../db/schema';
 import { matchesRule } from '../lib/url-matcher';
 
 type ChromeVisitRow = {
@@ -20,49 +29,6 @@ function chromeTimeToIso(visitTimeUs: number | bigint): string {
   const unixMs = Number((us - WINDOWS_EPOCH_OFFSET_US) / 1000n);
   return new Date(unixMs).toISOString();
 }
-
-// ── Prepared statements ─────────────────────────────────────────────────
-
-const selectProfile = db.prepare<
-  [number],
-  { id: number; path: string; sync_cursor: string | null }
->(`SELECT id, path, sync_cursor FROM browser_profiles WHERE id = ?`);
-
-const updateProfileCursor = db.prepare(
-  `UPDATE browser_profiles
-      SET sync_cursor = ?, last_synced_at = datetime('now')
-    WHERE id = ?`,
-);
-
-const insertVisit = db.prepare(
-  `INSERT OR IGNORE INTO website_visits (name, url, time, browser_profile_id, extra)
-   VALUES (?, ?, ?, ?, '{}')`,
-);
-
-const findVisit = db.prepare<[number, string, string], { id: number }>(
-  `SELECT id FROM website_visits
-    WHERE browser_profile_id = ? AND url = ? AND time = ?`,
-);
-
-const selectProjectProfilePairs = db.prepare<
-  [number],
-  { pbp_id: number; project_id: number }
->(
-  `SELECT id AS pbp_id, project_id
-     FROM project_browser_profiles
-    WHERE browser_profile_id = ?`,
-);
-
-const selectRulesForPbp = db.prepare<[number], UrlRuleRow>(
-  `SELECT id, project_browser_profile_id, pattern, match_type, created_at
-     FROM url_rules
-    WHERE project_browser_profile_id = ?`,
-);
-
-const insertProjectVisit = db.prepare(
-  `INSERT OR IGNORE INTO project_website_visits (project_id, website_visit_id)
-   VALUES (?, ?)`,
-);
 
 // ── History snapshot ────────────────────────────────────────────────────
 
@@ -116,13 +82,28 @@ function readMaxVisitId(snapshotDbPath: string): number {
   }
 }
 
+function setProfileCursor(profileId: number, cursor: string): void {
+  db.update(browserProfiles)
+    .set({ syncCursor: cursor, lastSyncedAt: sql`(datetime('now'))` })
+    .where(eq(browserProfiles.id, profileId))
+    .run();
+}
+
 export async function syncBrowserProfile(
   profileId: number,
 ): Promise<{ imported: number }> {
-  const profile = selectProfile.get(profileId);
+  const profile = db
+    .select({
+      id: browserProfiles.id,
+      path: browserProfiles.path,
+      syncCursor: browserProfiles.syncCursor,
+    })
+    .from(browserProfiles)
+    .where(eq(browserProfiles.id, profileId))
+    .get();
   if (!profile) return { imported: 0 };
 
-  if (profile.sync_cursor === null) {
+  if (profile.syncCursor === null) {
     let snapshot: ReturnType<typeof copyHistorySnapshot>;
     try {
       snapshot = copyHistorySnapshot(profile.path);
@@ -131,14 +112,14 @@ export async function syncBrowserProfile(
     }
     try {
       const maxId = readMaxVisitId(snapshot.dbPath);
-      updateProfileCursor.run(String(maxId), profileId);
+      setProfileCursor(profileId, String(maxId));
     } finally {
       snapshot.cleanup();
     }
     return { imported: 0 };
   }
 
-  const cursor = Number(profile.sync_cursor);
+  const cursor = Number(profile.syncCursor);
 
   let snapshot: ReturnType<typeof copyHistorySnapshot>;
   try {
@@ -175,50 +156,80 @@ export async function syncBrowserProfile(
 
   if (rows.length === 0) return { imported: 0 };
 
-  const pairs = selectProjectProfilePairs.all(profileId);
-  const rulesByPbp = new Map<number, UrlRuleRow[]>();
+  const pairs = db
+    .select({
+      pbpId: projectBrowserProfiles.id,
+      projectId: projectBrowserProfiles.projectId,
+    })
+    .from(projectBrowserProfiles)
+    .where(eq(projectBrowserProfiles.browserProfileId, profileId))
+    .all();
+
+  const rulesByPbp = new Map<number, UrlRule[]>();
   for (const p of pairs) {
-    rulesByPbp.set(p.pbp_id, selectRulesForPbp.all(p.pbp_id));
+    const list = db
+      .select()
+      .from(urlRules)
+      .where(eq(urlRules.projectBrowserProfileId, p.pbpId))
+      .all();
+    rulesByPbp.set(p.pbpId, list);
   }
 
   let maxVisitId = cursor;
 
-  const importTx = db.transaction(() => {
-    let imported = 0;
+  const imported = db.transaction((tx) => {
+    let count = 0;
     for (const r of rows) {
       const isoTime = chromeTimeToIso(r.visit_time);
 
-      const insertResult = insertVisit.run(
-        r.title ?? null,
-        r.url,
-        isoTime,
-        profileId,
-      );
+      const inserted = tx
+        .insert(websiteVisits)
+        .values({
+          name: r.title ?? null,
+          url: r.url,
+          time: isoTime,
+          browserProfileId: profileId,
+        })
+        .onConflictDoNothing()
+        .returning({ id: websiteVisits.id })
+        .get();
 
       let visitId: number;
-      if (insertResult.changes > 0) {
-        visitId = Number(insertResult.lastInsertRowid);
-        imported++;
+      if (inserted) {
+        visitId = inserted.id;
+        count++;
       } else {
-        const existing = findVisit.get(profileId, r.url, isoTime);
+        const existing = tx
+          .select({ id: websiteVisits.id })
+          .from(websiteVisits)
+          .where(
+            and(
+              eq(websiteVisits.browserProfileId, profileId),
+              eq(websiteVisits.url, r.url),
+              eq(websiteVisits.time, isoTime),
+            ),
+          )
+          .get();
         if (!existing) continue;
         visitId = existing.id;
       }
 
       for (const pair of pairs) {
-        const rules = rulesByPbp.get(pair.pbp_id) ?? [];
+        const rules = rulesByPbp.get(pair.pbpId) ?? [];
         if (rules.length === 0) continue;
         if (rules.some((rule) => matchesRule(r.url, rule))) {
-          insertProjectVisit.run(pair.project_id, visitId);
+          tx.insert(projectWebsiteVisits)
+            .values({ projectId: pair.projectId, websiteVisitId: visitId })
+            .onConflictDoNothing()
+            .run();
         }
       }
 
       if (r.id > maxVisitId) maxVisitId = r.id;
     }
-    return imported;
+    return count;
   });
 
-  const imported = importTx();
-  updateProfileCursor.run(String(maxVisitId), profileId);
+  setProfileCursor(profileId, String(maxVisitId));
   return { imported };
 }

@@ -1,15 +1,21 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, statSync } from 'node:fs';
+import { and, eq, sql } from 'drizzle-orm';
 
+import { db } from '../db';
 import {
-  db,
-  type DirectoryRow,
-  type ProjectBrowserProfileRow,
-  type RepoRow,
-} from '../db';
-import type { UrlMatchType } from '../../shared/ipc';
+  browserProfiles,
+  directories,
+  projectBrowserProfiles,
+  projectDirectories,
+  projectRepos,
+  projects,
+  repos,
+  urlRules,
+  type UrlMatchType,
+} from '../db/schema';
 
-export type UrlRuleInput = { pattern: string; match_type: UrlMatchType };
+export type UrlRuleInput = { pattern: string; matchType: UrlMatchType };
 export type ProjectBrowserProfileInput = {
   browserProfileId: number;
   rules: UrlRuleInput[];
@@ -61,21 +67,21 @@ function resolveGitRoot(path: string): string | null {
 }
 
 function projectExists(projectId: number): boolean {
-  return (
-    db
-      .prepare<[number], { c: number }>(`SELECT COUNT(*) AS c FROM projects WHERE id = ?`)
-      .get(projectId)!.c > 0
-  );
+  const row = db
+    .select({ id: projects.id })
+    .from(projects)
+    .where(eq(projects.id, projectId))
+    .get();
+  return row !== undefined;
 }
 
 function browserProfileExists(id: number): boolean {
-  return (
-    db
-      .prepare<[number], { c: number }>(
-        `SELECT COUNT(*) AS c FROM browser_profiles WHERE id = ?`,
-      )
-      .get(id)!.c > 0
-  );
+  const row = db
+    .select({ id: browserProfiles.id })
+    .from(browserProfiles)
+    .where(eq(browserProfiles.id, id))
+    .get();
+  return row !== undefined;
 }
 
 function isNonNegativeInteger(value: unknown): value is number {
@@ -84,17 +90,15 @@ function isNonNegativeInteger(value: unknown): value is number {
 
 function getProjectParams(
   projectId: number,
-): { idle_timeout_seconds: number; trailing_duration_seconds: number } {
+): { idleTimeoutSeconds: number; trailingDurationSeconds: number } {
   const row = db
-    .prepare<
-      [number],
-      { idle_timeout_seconds: number; trailing_duration_seconds: number }
-    >(
-      `SELECT idle_timeout_seconds, trailing_duration_seconds
-         FROM projects
-        WHERE id = ?`,
-    )
-    .get(projectId);
+    .select({
+      idleTimeoutSeconds: projects.idleTimeoutSeconds,
+      trailingDurationSeconds: projects.trailingDurationSeconds,
+    })
+    .from(projects)
+    .where(eq(projects.id, projectId))
+    .get();
   if (!row) throw new Error('project not found');
   return row;
 }
@@ -160,9 +164,9 @@ function validate(projectId: number, patch: UpdateProjectPatch): void {
           if (!r || typeof r.pattern !== 'string' || r.pattern.trim().length === 0) {
             errors.push('rule pattern must be a non-empty string');
           }
-          if (!URL_MATCH_TYPES.includes(r?.match_type)) {
+          if (!URL_MATCH_TYPES.includes(r?.matchType)) {
             errors.push(
-              `rule match_type must be one of ${URL_MATCH_TYPES.join(', ')}`,
+              `rule matchType must be one of ${URL_MATCH_TYPES.join(', ')}`,
             );
           }
         }
@@ -198,10 +202,10 @@ function validate(projectId: number, patch: UpdateProjectPatch): void {
     const current = getProjectParams(projectId);
     const effectiveIdle = updatesIdle
       ? patch.idleTimeoutSeconds!
-      : current.idle_timeout_seconds;
+      : current.idleTimeoutSeconds;
     const effectiveTrailing = updatesTrailing
       ? patch.trailingDurationSeconds!
-      : current.trailing_duration_seconds;
+      : current.trailingDurationSeconds;
     if (
       isNonNegativeInteger(effectiveIdle) &&
       isNonNegativeInteger(effectiveTrailing) &&
@@ -216,18 +220,22 @@ function validate(projectId: number, patch: UpdateProjectPatch): void {
   }
 }
 
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
 function reconcileDirectories(
+  tx: Tx,
   projectId: number,
   desiredPaths: string[],
 ): { changed: boolean; directoryIds: number[] } {
-  const current = db
-    .prepare<[number], DirectoryRow>(
-      `SELECT d.id, d.path, d.created_at
-         FROM directories d
-         JOIN project_directories pd ON pd.directory_id = d.id
-        WHERE pd.project_id = ?`,
+  const current = tx
+    .select({ id: directories.id, path: directories.path })
+    .from(directories)
+    .innerJoin(
+      projectDirectories,
+      eq(projectDirectories.directoryId, directories.id),
     )
-    .all(projectId);
+    .where(eq(projectDirectories.projectId, projectId))
+    .all();
 
   const currentByPath = new Map(current.map((d) => [d.path, d.id]));
   const desiredSet = new Set(desiredPaths);
@@ -235,9 +243,14 @@ function reconcileDirectories(
 
   for (const [path, id] of currentByPath) {
     if (!desiredSet.has(path)) {
-      db.prepare(
-        `DELETE FROM project_directories WHERE project_id = ? AND directory_id = ?`,
-      ).run(projectId, id);
+      tx.delete(projectDirectories)
+        .where(
+          and(
+            eq(projectDirectories.projectId, projectId),
+            eq(projectDirectories.directoryId, id),
+          ),
+        )
+        .run();
       changed = true;
     }
   }
@@ -246,13 +259,17 @@ function reconcileDirectories(
   for (const path of desiredPaths) {
     let id = currentByPath.get(path);
     if (id === undefined) {
-      db.prepare(`INSERT OR IGNORE INTO directories (path) VALUES (?)`).run(path);
-      id = db
-        .prepare<[string], { id: number }>(`SELECT id FROM directories WHERE path = ?`)
-        .get(path)!.id;
-      db.prepare(
-        `INSERT OR IGNORE INTO project_directories (project_id, directory_id) VALUES (?, ?)`,
-      ).run(projectId, id);
+      tx.insert(directories).values({ path }).onConflictDoNothing().run();
+      const row = tx
+        .select({ id: directories.id })
+        .from(directories)
+        .where(eq(directories.path, path))
+        .get();
+      id = row!.id;
+      tx.insert(projectDirectories)
+        .values({ projectId, directoryId: id })
+        .onConflictDoNothing()
+        .run();
       changed = true;
     }
     desiredIds.push(id);
@@ -261,15 +278,13 @@ function reconcileDirectories(
   return { changed, directoryIds: desiredIds };
 }
 
-function reconcileRepos(projectId: number, paths: string[]): boolean {
-  const current = db
-    .prepare<[number], RepoRow>(
-      `SELECT r.id, r.path, r.created_at, r.sync_cursor, r.last_synced_at
-         FROM repos r
-         JOIN project_repos pr ON pr.repo_id = r.id
-        WHERE pr.project_id = ?`,
-    )
-    .all(projectId);
+function reconcileRepos(tx: Tx, projectId: number, paths: string[]): boolean {
+  const current = tx
+    .select({ id: repos.id, path: repos.path })
+    .from(repos)
+    .innerJoin(projectRepos, eq(projectRepos.repoId, repos.id))
+    .where(eq(projectRepos.projectId, projectId))
+    .all();
   const currentByPath = new Map(current.map((r) => [r.path, r.id]));
 
   const desiredRoots = new Set<string>();
@@ -284,23 +299,28 @@ function reconcileRepos(projectId: number, paths: string[]): boolean {
 
   for (const [path, id] of currentByPath) {
     if (!desiredRoots.has(path)) {
-      db.prepare(`DELETE FROM project_repos WHERE project_id = ? AND repo_id = ?`).run(
-        projectId,
-        id,
-      );
+      tx.delete(projectRepos)
+        .where(
+          and(eq(projectRepos.projectId, projectId), eq(projectRepos.repoId, id)),
+        )
+        .run();
       changed = true;
     }
   }
 
   for (const root of desiredRoots) {
     if (currentByPath.has(root)) continue;
-    db.prepare(`INSERT OR IGNORE INTO repos (path) VALUES (?)`).run(root);
-    const repoId = db
-      .prepare<[string], { id: number }>(`SELECT id FROM repos WHERE path = ?`)
-      .get(root)!.id;
-    db.prepare(
-      `INSERT OR IGNORE INTO project_repos (project_id, repo_id) VALUES (?, ?)`,
-    ).run(projectId, repoId);
+    tx.insert(repos).values({ path: root }).onConflictDoNothing().run();
+    const row = tx
+      .select({ id: repos.id })
+      .from(repos)
+      .where(eq(repos.path, root))
+      .get();
+    const repoId = row!.id;
+    tx.insert(projectRepos)
+      .values({ projectId, repoId })
+      .onConflictDoNothing()
+      .run();
     changed = true;
   }
 
@@ -308,22 +328,25 @@ function reconcileRepos(projectId: number, paths: string[]): boolean {
 }
 
 function reconcileBrowserProfiles(
+  tx: Tx,
   projectId: number,
   desired: ProjectBrowserProfileInput[],
 ): boolean {
-  const current = db
-    .prepare<[number], ProjectBrowserProfileRow>(
-      `SELECT * FROM project_browser_profiles WHERE project_id = ?`,
-    )
-    .all(projectId);
-  const currentByBpId = new Map(current.map((p) => [p.browser_profile_id, p]));
+  const current = tx
+    .select()
+    .from(projectBrowserProfiles)
+    .where(eq(projectBrowserProfiles.projectId, projectId))
+    .all();
+  const currentByBpId = new Map(current.map((p) => [p.browserProfileId, p]));
   const desiredBpIds = new Set(desired.map((d) => d.browserProfileId));
 
   let changed = false;
 
   for (const [bpId, row] of currentByBpId) {
     if (!desiredBpIds.has(bpId)) {
-      db.prepare(`DELETE FROM project_browser_profiles WHERE id = ?`).run(row.id);
+      tx.delete(projectBrowserProfiles)
+        .where(eq(projectBrowserProfiles.id, row.id))
+        .run();
       changed = true;
     }
   }
@@ -331,26 +354,30 @@ function reconcileBrowserProfiles(
   for (const entry of desired) {
     let pbp = currentByBpId.get(entry.browserProfileId);
     if (!pbp) {
-      const result = db
-        .prepare(
-          `INSERT INTO project_browser_profiles (project_id, browser_profile_id)
-           VALUES (?, ?)`,
-        )
-        .run(projectId, entry.browserProfileId);
+      const inserted = tx
+        .insert(projectBrowserProfiles)
+        .values({ projectId, browserProfileId: entry.browserProfileId })
+        .returning({ id: projectBrowserProfiles.id })
+        .get();
       pbp = {
-        id: Number(result.lastInsertRowid),
-        project_id: projectId,
-        browser_profile_id: entry.browserProfileId,
+        id: inserted!.id,
+        projectId,
+        browserProfileId: entry.browserProfileId,
       };
       changed = true;
     }
 
-    db.prepare(`DELETE FROM url_rules WHERE project_browser_profile_id = ?`).run(pbp.id);
+    tx.delete(urlRules)
+      .where(eq(urlRules.projectBrowserProfileId, pbp.id))
+      .run();
     for (const rule of entry.rules) {
-      db.prepare(
-        `INSERT INTO url_rules (project_browser_profile_id, pattern, match_type)
-         VALUES (?, ?, ?)`,
-      ).run(pbp.id, rule.pattern.trim(), rule.match_type);
+      tx.insert(urlRules)
+        .values({
+          projectBrowserProfileId: pbp.id,
+          pattern: rule.pattern.trim(),
+          matchType: rule.matchType,
+        })
+        .run();
     }
     changed = true;
   }
@@ -371,51 +398,55 @@ export function updateProject(
     browserProfilesChanged: false,
   };
 
-  db.transaction(() => {
+  db.transaction((tx) => {
     if ('name' in patch) {
-      db.prepare(`UPDATE projects SET name = ? WHERE id = ?`).run(
-        patch.name!.trim(),
-        projectId,
-      );
+      tx.update(projects)
+        .set({ name: patch.name!.trim() })
+        .where(eq(projects.id, projectId))
+        .run();
     }
 
     if ('paths' in patch) {
       const trimmed = patch.paths!.map((p) => p.trim());
-      const { changed: dirChanged } = reconcileDirectories(projectId, trimmed);
+      const { changed: dirChanged } = reconcileDirectories(tx, projectId, trimmed);
       result.directoriesChanged = dirChanged;
-      result.reposChanged = reconcileRepos(projectId, trimmed);
+      result.reposChanged = reconcileRepos(tx, projectId, trimmed);
     }
 
     if ('browserProfiles' in patch) {
       result.browserProfilesChanged = reconcileBrowserProfiles(
+        tx,
         projectId,
         patch.browserProfiles!,
       );
     }
 
     if ('idleTimeoutSeconds' in patch) {
-      db.prepare(
-        `UPDATE projects SET idle_timeout_seconds = ? WHERE id = ?`,
-      ).run(patch.idleTimeoutSeconds!, projectId);
+      tx.update(projects)
+        .set({ idleTimeoutSeconds: patch.idleTimeoutSeconds! })
+        .where(eq(projects.id, projectId))
+        .run();
     }
 
     if ('trailingDurationSeconds' in patch) {
-      db.prepare(
-        `UPDATE projects SET trailing_duration_seconds = ? WHERE id = ?`,
-      ).run(patch.trailingDurationSeconds!, projectId);
+      tx.update(projects)
+        .set({ trailingDurationSeconds: patch.trailingDurationSeconds! })
+        .where(eq(projects.id, projectId))
+        .run();
     }
 
     if ('hourlyRateCents' in patch) {
-      db.prepare(`UPDATE projects SET hourly_rate_cents = ? WHERE id = ?`).run(
-        patch.hourlyRateCents ?? null,
-        projectId,
-      );
+      tx.update(projects)
+        .set({ hourlyRateCents: patch.hourlyRateCents ?? null })
+        .where(eq(projects.id, projectId))
+        .run();
     }
 
-    db.prepare(`UPDATE projects SET last_updated_at = datetime('now') WHERE id = ?`).run(
-      projectId,
-    );
-  })();
+    tx.update(projects)
+      .set({ lastUpdatedAt: sql`(datetime('now'))` })
+      .where(eq(projects.id, projectId))
+      .run();
+  });
 
   return result;
 }

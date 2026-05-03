@@ -1,34 +1,21 @@
 import { execFile } from 'node:child_process';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
+import { and, eq, sql } from 'drizzle-orm';
 
-import { db } from '../db';
+import { db, sqlite } from '../db';
+import { commits, projectCommits, repos } from '../db/schema';
 
 const execFileP = promisify(execFile);
 
 const FIELD_SEP = '\x1f';
 const RECORD_SEP = '\x1e';
 
-const selectRepo = db.prepare<
-  [number],
-  { id: number; path: string; sync_cursor: string | null }
->(`SELECT id, path, sync_cursor FROM repos WHERE id = ?`);
-
-const updateRepoCursor = db.prepare(
-  `UPDATE repos
-      SET sync_cursor = ?, last_synced_at = datetime('now')
-    WHERE id = ?`,
-);
-
-const insertCommit = db.prepare(
-  `INSERT OR IGNORE INTO commits (hash, message, description, time, repo_id, extra)
-   VALUES (?, ?, ?, ?, ?, '{}')`,
-);
-
 // Attribute a commit to every project that (a) links this repo AND
 // (b) has at least one linked directory that contains one of the
 // commit's touched file paths. Directories filter commit attribution.
-const insertCommitAttribution = db.prepare(
+// json_each is SQLite-specific; kept as raw SQL.
+const insertCommitAttribution = sqlite.prepare(
   `INSERT OR IGNORE INTO project_commits (project_id, commit_id)
    SELECT DISTINCT pr.project_id, ?
      FROM project_repos pr
@@ -116,21 +103,32 @@ function parseNameOnly(stdout: string): Map<string, string[]> {
   return out;
 }
 
+function setRepoCursor(repoId: number, cursor: string): void {
+  db.update(repos)
+    .set({ syncCursor: cursor, lastSyncedAt: sql`(datetime('now'))` })
+    .where(eq(repos.id, repoId))
+    .run();
+}
+
 export async function syncRepo(repoId: number): Promise<{ imported: number }> {
-  const repo = selectRepo.get(repoId);
+  const repo = db
+    .select({ id: repos.id, path: repos.path, syncCursor: repos.syncCursor })
+    .from(repos)
+    .where(eq(repos.id, repoId))
+    .get();
   if (!repo) return { imported: 0 };
 
   const head = await getHead(repo.path);
   if (!head) return { imported: 0 };
 
-  if (repo.sync_cursor === null || repo.sync_cursor.length === 0) {
-    updateRepoCursor.run(head, repoId);
+  if (repo.syncCursor === null || repo.syncCursor.length === 0) {
+    setRepoCursor(repoId, head);
     return { imported: 0 };
   }
 
-  const useCursor = await commitExists(repo.path, repo.sync_cursor);
+  const useCursor = await commitExists(repo.path, repo.syncCursor);
 
-  const range = useCursor ? `${repo.sync_cursor}..HEAD` : 'HEAD';
+  const range = useCursor ? `${repo.syncCursor}..HEAD` : 'HEAD';
   const format = `%H${FIELD_SEP}%aI${FIELD_SEP}%s${FIELD_SEP}%b${RECORD_SEP}`;
 
   let metaOut: string;
@@ -148,32 +146,38 @@ export async function syncRepo(repoId: number): Promise<{ imported: number }> {
   const filesByHash = parseNameOnly(filesOut);
 
   if (parsed.length === 0) {
-    updateRepoCursor.run(head, repoId);
+    setRepoCursor(repoId, head);
     return { imported: 0 };
   }
 
-  const importTx = db.transaction((items: ParsedCommit[]) => {
-    let imported = 0;
-    for (const it of items) {
-      const result = insertCommit.run(
-        it.hash,
-        it.subject,
-        it.body,
-        it.isoTime,
-        repoId,
-      );
+  const imported = db.transaction((tx) => {
+    let count = 0;
+    for (const it of parsed) {
+      const inserted = tx
+        .insert(commits)
+        .values({
+          hash: it.hash,
+          message: it.subject,
+          description: it.body,
+          time: it.isoTime,
+          repoId,
+        })
+        .onConflictDoNothing()
+        .returning({ id: commits.id })
+        .get();
+
       let commitId: number;
-      if (result.changes > 0) {
-        commitId = Number(result.lastInsertRowid);
-        imported++;
+      if (inserted) {
+        commitId = inserted.id;
+        count++;
       } else {
-        const row = db
-          .prepare<[number, string], { id: number }>(
-            `SELECT id FROM commits WHERE repo_id = ? AND hash = ?`,
-          )
-          .get(repoId, it.hash);
-        if (!row) continue;
-        commitId = row.id;
+        const existing = tx
+          .select({ id: commits.id })
+          .from(commits)
+          .where(and(eq(commits.repoId, repoId), eq(commits.hash, it.hash)))
+          .get();
+        if (!existing) continue;
+        commitId = existing.id;
       }
 
       const files = filesByHash.get(it.hash) ?? [];
@@ -181,10 +185,9 @@ export async function syncRepo(repoId: number): Promise<{ imported: number }> {
       const absolute = files.map((f) => join(repo.path, f));
       insertCommitAttribution.run(commitId, repoId, JSON.stringify(absolute));
     }
-    return imported;
+    return count;
   });
 
-  const imported = importTx(parsed);
-  updateRepoCursor.run(head, repoId);
+  setRepoCursor(repoId, head);
   return { imported };
 }
