@@ -1,7 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { Store } from '@ngrx/store';
 
-import { dashboardFeature } from './dashboard.reducer';
+import { dashboardFeature } from './project-dashboard.reducer';
 import { PeriodSummaryCard } from './period-summary-card/period-summary-card';
 import { projectFeature } from '../project.reducer';
 

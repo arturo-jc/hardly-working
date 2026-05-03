@@ -1,6 +1,6 @@
 import { createFeature, createReducer, on } from '@ngrx/store';
 
-import { DashboardActions, type DashboardPeriodKey } from './dashboard.actions';
+import { DashboardActions, type DashboardPeriodKey } from './project-dashboard.actions';
 import { ProjectsActions } from '../../projects.actions';
 
 export type PeriodSlice = {

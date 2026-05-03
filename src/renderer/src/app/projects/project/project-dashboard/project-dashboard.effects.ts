@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { catchError, filter, from, map, of, switchMap, takeUntil } from 'rxjs';
 
-import { DashboardActions, type DashboardPeriodKey } from './dashboard.actions';
+import { DashboardActions, type DashboardPeriodKey } from './project-dashboard.actions';
 import { ProjectsActions } from '../../projects.actions';
 import { errMsg } from '../../../shared/err-msg';
 import { createOnProjectRouteEffect } from '../../../shared/on-project-route-effect';

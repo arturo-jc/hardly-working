@@ -13,8 +13,8 @@ import { TableModule, TableLazyLoadEvent } from 'primeng/table';
 import { FilterPanel, FilterPanelOption } from '../../../shared/filter-panel/filter-panel';
 import { FilepathFilterPanel } from '../../../shared/filepath-filter-panel/filepath-filter-panel';
 import { UrlFilterPanel } from '../../../shared/url-filter-panel/url-filter-panel';
-import { LogsActions } from './logs.actions';
-import { logsFeature } from './logs.reducer';
+import { LogsActions } from './project-logs.actions';
+import { logsFeature } from './project-logs.reducer';
 import { projectFeature } from '../project.reducer';
 import { selectCurrentProjectId } from '../../../shared/selectors';
 import type {

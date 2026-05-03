@@ -16,8 +16,8 @@ import { ButtonModule } from 'primeng/button';
 import { ButtonGroupModule } from 'primeng/buttongroup';
 import { SelectButtonModule } from 'primeng/selectbutton';
 
-import { TimelineActions } from './timeline.actions';
-import { timelineFeature } from './timeline.reducer';
+import { TimelineActions } from './project-timeline.actions';
+import { timelineFeature } from './project-timeline.reducer';
 import { selectCurrentProjectId } from '../../../shared/selectors';
 import type { ActivityPeriod } from '@shared/ipc';
 

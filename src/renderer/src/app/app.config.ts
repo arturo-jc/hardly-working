@@ -11,12 +11,12 @@ import { projectsFeature } from './projects/projects.reducer';
 import * as projectsEffects from './projects/projects.effects';
 import { projectFeature } from './projects/project/project.reducer';
 import * as projectEffects from './projects/project/project.effects';
-import { logsFeature } from './projects/project/project-logs/logs.reducer';
-import * as logsEffects from './projects/project/project-logs/logs.effects';
-import { timelineFeature } from './projects/project/project-timeline/timeline.reducer';
-import * as timelineEffects from './projects/project/project-timeline/timeline.effects';
-import { dashboardFeature } from './projects/project/project-dashboard/dashboard.reducer';
-import * as dashboardEffects from './projects/project/project-dashboard/dashboard.effects';
+import { logsFeature } from './projects/project/project-logs/project-logs.reducer';
+import * as logsEffects from './projects/project/project-logs/project-logs.effects';
+import { timelineFeature } from './projects/project/project-timeline/project-timeline.reducer';
+import * as timelineEffects from './projects/project/project-timeline/project-timeline.effects';
+import { dashboardFeature } from './projects/project/project-dashboard/project-dashboard.reducer';
+import * as dashboardEffects from './projects/project/project-dashboard/project-dashboard.effects';
 import { providePrimeNG } from 'primeng/config';
 import Aura from '@primeuix/themes/aura';
 

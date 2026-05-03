@@ -1,6 +1,6 @@
 import { createFeature, createReducer, on } from '@ngrx/store';
 
-import { LogsActions } from './logs.actions';
+import { LogsActions } from './project-logs.actions';
 import type { EventsResponse } from '@shared/ipc';
 
 export type LogsState = {

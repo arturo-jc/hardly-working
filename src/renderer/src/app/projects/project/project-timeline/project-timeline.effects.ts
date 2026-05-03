@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { catchError, from, map, of, switchMap, takeUntil } from 'rxjs';
 
-import { TimelineActions } from './timeline.actions';
+import { TimelineActions } from './project-timeline.actions';
 import { ProjectsActions } from '../../projects.actions';
 import { errMsg } from '../../../shared/err-msg';
 import { createOnProjectRouteEffect } from '../../../shared/on-project-route-effect';

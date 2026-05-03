@@ -1,6 +1,6 @@
 import { createFeature, createReducer, on } from '@ngrx/store';
 
-import { TimelineActions } from './timeline.actions';
+import { TimelineActions } from './project-timeline.actions';
 import type { ActivityPeriod } from '@shared/ipc';
 
 export type TimelineState = {

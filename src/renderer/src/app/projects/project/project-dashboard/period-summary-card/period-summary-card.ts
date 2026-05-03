@@ -1,6 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 
-import type { PeriodSlice } from '../dashboard.reducer';
+import type { PeriodSlice } from '../project-dashboard.reducer';
 
 @Component({
   selector: 'app-period-summary-card',
