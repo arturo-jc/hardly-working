@@ -46,6 +46,8 @@ export type ProjectDetails = {
   last_updated_at: string;
   idle_timeout_seconds: number;
   trailing_duration_seconds: number;
+  hourly_rate_cents: number | null;
+  currency_code: string;
   directories: Directory[];
   repos: Repo[];
   browser_profiles: ProjectBrowserProfile[];
@@ -142,6 +144,7 @@ export type UpdateProjectPatch = {
   browserProfiles?: ProjectBrowserProfileInput[];
   idleTimeoutSeconds?: number;
   trailingDurationSeconds?: number;
+  hourlyRateCents?: number | null;
 };
 export type ProjectPathSuggestionsResponse = {
   paths: string[];

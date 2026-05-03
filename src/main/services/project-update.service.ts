@@ -20,6 +20,7 @@ export type UpdateProjectPatch = {
   browserProfiles?: ProjectBrowserProfileInput[];
   idleTimeoutSeconds?: number;
   trailingDurationSeconds?: number;
+  hourlyRateCents?: number | null;
 };
 
 const MAX_IDLE_TIMEOUT_SECONDS = 14400;
@@ -184,6 +185,13 @@ function validate(projectId: number, patch: UpdateProjectPatch): void {
 
   if (updatesTrailing && !isNonNegativeInteger(patch.trailingDurationSeconds)) {
     errors.push('trailingDurationSeconds must be a non-negative integer');
+  }
+
+  if ('hourlyRateCents' in patch) {
+    const v = patch.hourlyRateCents;
+    if (v !== null && !isNonNegativeInteger(v)) {
+      errors.push('hourlyRateCents must be null or a non-negative integer');
+    }
   }
 
   if (updatesIdle || updatesTrailing) {
@@ -395,6 +403,13 @@ export function updateProject(
       db.prepare(
         `UPDATE projects SET trailing_duration_seconds = ? WHERE id = ?`,
       ).run(patch.trailingDurationSeconds!, projectId);
+    }
+
+    if ('hourlyRateCents' in patch) {
+      db.prepare(`UPDATE projects SET hourly_rate_cents = ? WHERE id = ?`).run(
+        patch.hourlyRateCents ?? null,
+        projectId,
+      );
     }
 
     db.prepare(`UPDATE projects SET last_updated_at = datetime('now') WHERE id = ?`).run(

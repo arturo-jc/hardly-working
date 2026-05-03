@@ -81,6 +81,9 @@ export class ProjectSettings {
   pathSuggestions = signal<string[]>([]);
   draftIdleTimeoutMinutes = signal(15);
   draftTrailingMinutes = signal(2);
+  draftHourlyRate = signal<number | null>(null);
+
+  currencyCode = computed(() => this.state().currency_code);
 
   browserMenuItems: MenuItem[] = [
     {
@@ -110,6 +113,9 @@ export class ProjectSettings {
       );
       this.draftTrailingMinutes.set(
         Math.max(0, Math.round(s.trailing_duration_seconds / 60)),
+      );
+      this.draftHourlyRate.set(
+        s.hourly_rate_cents === null ? null : s.hourly_rate_cents / 100,
       );
     });
   }
@@ -325,6 +331,9 @@ export class ProjectSettings {
     );
     const idleMinutes = this.draftIdleTimeoutMinutes();
     const trailingMinutes = Math.min(this.draftTrailingMinutes(), idleMinutes);
+    const rateDollars = this.draftHourlyRate();
+    const hourlyRateCents =
+      rateDollars === null ? null : Math.round(rateDollars * 100);
     this.store.dispatch(
       ProjectActions.updateProjectTriggered({
         projectId,
@@ -334,6 +343,7 @@ export class ProjectSettings {
           browserProfiles,
           idleTimeoutSeconds: idleMinutes * 60,
           trailingDurationSeconds: trailingMinutes * 60,
+          hourlyRateCents,
         },
       }),
     );

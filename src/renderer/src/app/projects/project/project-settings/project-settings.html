@@ -27,6 +27,25 @@
             (ngModelChange)="draftName.set($event)"
           />
         </div>
+
+        <div>
+          <div class="font-medium">Hourly rate</div>
+          <p class="mt-1 text-xs text-muted-color">
+            Used to estimate revenue from time tracked on this project.
+          </p>
+        </div>
+        <div>
+          <p-inputNumber
+            [ngModel]="draftHourlyRate()"
+            (ngModelChange)="draftHourlyRate.set($event)"
+            mode="currency"
+            [currency]="currencyCode()"
+            [min]="0"
+            [minFractionDigits]="2"
+            [maxFractionDigits]="2"
+            fluid
+          />
+        </div>
       </div>
     </section>
 
