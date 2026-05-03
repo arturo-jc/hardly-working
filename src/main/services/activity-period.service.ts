@@ -1,37 +1,21 @@
-import { eq } from 'drizzle-orm';
+import { and, eq, gte, lte, sql } from 'drizzle-orm';
+import { unionAll } from 'drizzle-orm/sqlite-core';
 
-import { db, sqlite } from '../db';
-import { projects } from '../db/schema';
+import { db } from '../db';
+import {
+  commits,
+  fileChanges,
+  projectCommits,
+  projectFileChanges,
+  projectWebsiteVisits,
+  projects,
+  websiteVisits,
+} from '../db/schema';
 import type {
   ActivityPeriod,
   EventKind,
   ResolveActivityPeriodsResponse,
 } from '../../shared/ipc';
-
-type TimedEvent = {
-  time: string;
-  kind: EventKind;
-};
-
-const selectEventsSql = `
-  SELECT time, kind FROM (
-    SELECT fc.time AS time, 'file_change' AS kind
-      FROM project_file_changes pfc
-      JOIN file_changes fc ON fc.id = pfc.file_change_id
-     WHERE pfc.project_id = ? AND fc.time >= ? AND fc.time <= ?
-    UNION ALL
-    SELECT wv.time AS time, 'website_visit' AS kind
-      FROM project_website_visits pwv
-      JOIN website_visits wv ON wv.id = pwv.website_visit_id
-     WHERE pwv.project_id = ? AND wv.time >= ? AND wv.time <= ?
-    UNION ALL
-    SELECT c.time AS time, 'commit' AS kind
-      FROM project_commits pc
-      JOIN commits c ON c.id = pc.commit_id
-     WHERE pc.project_id = ? AND c.time >= ? AND c.time <= ?
-  )
-  ORDER BY time ASC
-`;
 
 export function resolveActivityPeriods(
   projectId: number,
@@ -61,15 +45,54 @@ export function resolveActivityPeriods(
   const trailingMs = params.trailingDurationSeconds * 1000;
   const fetchStart = new Date(windowStartMs - idleMs).toISOString();
 
-  const events = sqlite
-    .prepare<[number, string, string, number, string, string, number, string, string], TimedEvent>(
-      selectEventsSql,
-    )
-    .all(
-      projectId, fetchStart, windowEnd,
-      projectId, fetchStart, windowEnd,
-      projectId, fetchStart, windowEnd,
+  const fileChangeEvents = db
+    .select({
+      time: fileChanges.time,
+      kind: sql<EventKind>`'file_change'`.as('kind'),
+    })
+    .from(projectFileChanges)
+    .innerJoin(fileChanges, eq(fileChanges.id, projectFileChanges.fileChangeId))
+    .where(
+      and(
+        eq(projectFileChanges.projectId, projectId),
+        gte(fileChanges.time, fetchStart),
+        lte(fileChanges.time, windowEnd),
+      ),
     );
+
+  const websiteVisitEvents = db
+    .select({
+      time: websiteVisits.time,
+      kind: sql<EventKind>`'website_visit'`.as('kind'),
+    })
+    .from(projectWebsiteVisits)
+    .innerJoin(websiteVisits, eq(websiteVisits.id, projectWebsiteVisits.websiteVisitId))
+    .where(
+      and(
+        eq(projectWebsiteVisits.projectId, projectId),
+        gte(websiteVisits.time, fetchStart),
+        lte(websiteVisits.time, windowEnd),
+      ),
+    );
+
+  const commitEvents = db
+    .select({
+      time: commits.time,
+      kind: sql<EventKind>`'commit'`.as('kind'),
+    })
+    .from(projectCommits)
+    .innerJoin(commits, eq(commits.id, projectCommits.commitId))
+    .where(
+      and(
+        eq(projectCommits.projectId, projectId),
+        gte(commits.time, fetchStart),
+        lte(commits.time, windowEnd),
+      ),
+    );
+
+  const events = unionAll(fileChangeEvents, websiteVisitEvents, commitEvents)
+    .orderBy(sql`time asc`)
+    .all();
 
   if (events.length === 0) return { periods: [] };
 
