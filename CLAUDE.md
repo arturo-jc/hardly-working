@@ -69,12 +69,48 @@ digest filesystem events directly for those two.
 
 ## Process split
 
-- **Main** owns all persistence and all watchers. SQLite via `better-sqlite3`. DB lives at
-  `app.getPath('userData') + '/data/activity.sqlite'` (Linux:
-  `~/.config/hardly-working/data/activity.sqlite`).
+- **Main** owns all persistence and all watchers. SQLite via Drizzle ORM over
+  `better-sqlite3`. DB lives at `app.getPath('userData') + '/data/activity.sqlite'`
+  (Linux: `~/.config/hardly-working/data/activity.sqlite`). Path resolution is
+  factored into `src/main/db/path.ts` so non-Electron contexts (drizzle-kit) can
+  reach the same file.
 - **Preload** exposes a typed `window.api` surface (see `src/preload/index.ts`).
 - **Renderer** is an Angular 21 standalone-component app with NgRx. It is a view over
   main-process state — no business logic, no direct DB access.
+
+## Data layer (Drizzle + drizzle-kit push)
+
+- **Schema is the source of truth**: `src/main/db/schema.ts` declares every
+  table, index, foreign key, default, and CHECK constraint. TS field names are
+  camelCase; the SQL column names (snake_case) are passed as the first argument
+  to each column helper (`integer('hourly_rate_cents')`). Inferred types come
+  via `typeof tableName.$inferSelect` / `$inferInsert` — do not hand-write
+  `Row` types.
+- **`src/main/db/index.ts`** exports two handles:
+  - `db` — Drizzle handle bound to `schema`. Use this for nearly everything.
+  - `sqlite` — raw `better-sqlite3` `Database`. Reserved for queries that
+    don't get clearer through a query builder: the unified `EVENTS_QUERY`
+    (UNION ALL with `json_object()` payloads, dynamic WHERE composition) and
+    `git-sync`'s `json_each(?)` commit-attribution insert.
+- **DDL drift is handled by `drizzle-kit push`** running automatically before
+  `dev` and `build` (`predev` / `prebuild` scripts). It diffs the live
+  `activity.sqlite` against `schema.ts` and applies whatever's needed. There
+  is **no** hand-written `CREATE TABLE` block at runtime — `schema.ts` is the
+  only place tables are defined.
+- **drizzle-kit's driver vs. the runtime driver**: the runtime uses
+  `better-sqlite3` (rebuilt against Electron's Node ABI by `postinstall`).
+  drizzle-kit can't load that build under system Node, so `drizzle.config.ts`
+  declares `dialect: 'turso'` to make drizzle-kit talk to the same `.sqlite`
+  file via `@libsql/client` instead. Both speak SQLite; schema portability is
+  unaffected. If you rename or restructure tables, run `npm run db:push`
+  manually first to confirm the diff is what you expect.
+- **No migration files yet.** drizzle-kit `push` mode aligns the DB to the
+  schema in place; we do not generate or check in migration SQL. If `push`
+  refuses a destructive change (e.g. a non-trivial column drop) and the
+  warning is acceptable for this dev DB, delete `activity.sqlite` and its
+  `-wal`/`-shm` sidecars and rerun. Don't introduce migration files without
+  being asked — that's the upgrade path for when the app starts shipping to
+  users with data we care about.
 
 ## Terminology: `logs` vs `events`
 
@@ -92,7 +128,10 @@ a reason.
 ```
 src/
   main/
-    db/index.ts                         # schema + Row types
+    db/
+      index.ts                          # `db` (Drizzle) + `sqlite` (raw) handles
+      schema.ts                         # Drizzle table definitions — source of truth
+      path.ts                           # userData path resolution (Electron-free)
     services/                           # watchers, sync, period resolver, project updates
     ipc/                                # one file per channel group; index.ts registers all
   preload/index.ts                      # typed window.api bridge
@@ -125,7 +164,7 @@ go here. Parent-route concerns stay at the plural level.
 
 ## NgRx feature organization
 
-The renderer state is split into five features along clear scope boundaries. When
+The renderer state is split into six features along clear scope boundaries. When
 adding new state, pick the feature that matches its lifetime and readers — don't
 staple onto the wrong one because it's small.
 
@@ -140,13 +179,13 @@ staple onto the wrong one because it's small.
 - **`project` feature** — the *current* project (singular). Flattened shape — no
   `Record<number, ProjectDetails>` map pattern, no "source-of-truth lives in the
   route param + detail map" lookup chains. The feature holds one project's worth of
-  data fields (`id`, `name`, timestamps, timeout params, `directories`, `repos`,
-  `browser_profiles`) plus per-operation loading/error pairs
-  (`fetchLoading`/`fetchError`, `updateLoading`/`updateError`). `id: number | null`
-  is the "not loaded" sentinel — set by `fetchProjectSuccess`, *not* by
-  `fetchProjectTriggered`, so `id !== null` honestly means "data has arrived." The
-  route param drives fetch/clear effects but is *not* the read-side source of
-  truth.
+  data fields (`id`, `name`, timestamps, timeout params, `hourlyRateCents`,
+  `currencyCode`, `directories`, `repos`, `browserProfiles`) plus per-operation
+  loading/error pairs (`fetchLoading`/`fetchError`, `updateLoading`/`updateError`).
+  `id: number | null` is the "not loaded" sentinel — set by `fetchProjectSuccess`,
+  *not* by `fetchProjectTriggered`, so `id !== null` honestly means "data has
+  arrived." The route param drives fetch/clear effects but is *not* the read-side
+  source of truth.
 - **`logs` feature** — colocated with the `project-logs` page at
   `projects/project/project-logs/logs.{reducer,actions,effects}.ts`. State:
   `{ logs, fetchLoading, fetchError, deleteError }` — fetch and delete get
@@ -154,6 +193,12 @@ staple onto the wrong one because it's small.
 - **`timeline` feature** — colocated with the `project-timeline` page at
   `projects/project/project-timeline/timeline.{reducer,actions,effects}.ts`.
   State: `{ activityPeriods, loading, error }`.
+- **`dashboard` feature** — colocated with the `project-dashboard` page at
+  `projects/project/project-dashboard/dashboard.{reducer,actions,effects}.ts`.
+  State: `Record<'thisMonth' | 'thisWeek' | 'lifetime', { totalSeconds, loading,
+  error }>`. Each period has its own fetch effect filtered by period key, so
+  loading one slice doesn't cancel another. A fan-out effect on `dashboardEntered`
+  computes local week/month start dates and dispatches the three triggers.
 
 ### Route-driven fetch/clear, not route-as-source-of-truth
 
@@ -262,9 +307,14 @@ nesting is needed for the Logs item's per-kind shortcuts (`?kinds=…`).
 - UI: PrimeNG 21 (theme via `@primeuix/themes`) + Tailwind 4. Prefer PrimeNG components over
   native wherever one fits; prefer Tailwind over custom CSS for spacing/layout.
 - Timeline: `@fullcalendar/{core,angular,timegrid,interaction}` (free plugins only).
-- Build: `electron-vite`. `npm run dev`, `npm run build`, `npm run package`.
-- No DB migrations yet — the user wipes `activity.sqlite` (with its `-wal`/`-shm` sidecars)
-  between schema changes. Do not write migration code without being asked.
+- Build: `electron-vite`. `npm run dev`, `npm run build`, `npm run package`. The
+  `predev` and `prebuild` hooks run `drizzle-kit push` to align the SQLite
+  schema with `src/main/db/schema.ts` before each. Run `npm run db:push`
+  directly if you want to preview the diff without launching the app.
+- DB driver split: runtime is `better-sqlite3` via Drizzle; drizzle-kit uses
+  `@libsql/client` (`dialect: 'turso'` in `drizzle.config.ts`) to avoid an
+  ABI clash with Electron's rebuild of `better-sqlite3`. See "Data layer"
+  for details.
 
 ## Conventions
 
