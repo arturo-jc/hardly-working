@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 
-import { Projects } from './projects/projects/projects';
+import { Projects } from './projects/projects';
 import { ProjectDashboard } from './projects/project/project-dashboard/project-dashboard';
 import { ProjectSettings } from './projects/project/project-settings/project-settings';
 import { ProjectLogs } from './projects/project/project-logs/project-logs';

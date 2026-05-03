@@ -3,8 +3,8 @@ import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Store } from '@ngrx/store';
 
-import { ProjectsActions } from '../projects.actions';
-import { projectsFeature } from '../projects.reducer';
+import { ProjectsActions } from './projects.actions';
+import { projectsFeature } from './projects.reducer';
 import { ButtonModule } from 'primeng/button';
 
 @Component({
