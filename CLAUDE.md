@@ -111,6 +111,11 @@ digest filesystem events directly for those two.
   `-wal`/`-shm` sidecars and rerun. Don't introduce migration files without
   being asked — that's the upgrade path for when the app starts shipping to
   users with data we care about.
+- **Diagnostics CLI:** `npm run hw -- db ...` runs a Node-only CLI against the
+  same `activity.sqlite` file without launching Electron. Output is JSON.
+  Useful commands: `path`, `tables`, `counts`, `query`, `project`, `events`,
+  `integrity`. Raw SQL defaults to SQLite `query_only` mode and rejects
+  non-read statements unless `db query --write` is passed.
 
 ## Terminology: `logs` vs `events`
 
