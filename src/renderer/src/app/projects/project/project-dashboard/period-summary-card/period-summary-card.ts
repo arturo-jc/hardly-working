@@ -1,6 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 
 import type { PeriodSlice } from '../project-dashboard.reducer';
+import { formatHoursMinutes } from '../../../../shared/format-duration';
 
 @Component({
   selector: 'app-period-summary-card',
@@ -17,10 +18,7 @@ export class PeriodSummaryCard {
     const s = this.slice();
     if (s.error !== null) return '—';
     if (s.totalSeconds === null) return '…';
-    const totalMinutes = Math.floor(s.totalSeconds / 60);
-    const hours = Math.floor(totalMinutes / 60);
-    const minutes = totalMinutes % 60;
-    return `${hours}h ${minutes}m`;
+    return formatHoursMinutes(s.totalSeconds);
   });
 
   revenue = computed<string>(() => {

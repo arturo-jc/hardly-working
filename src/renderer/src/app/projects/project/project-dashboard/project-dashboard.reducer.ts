@@ -1,7 +1,10 @@
-import { createFeature, createReducer, on } from '@ngrx/store';
+import { createFeature, createReducer, createSelector, on } from '@ngrx/store';
+
+import type { ActivityPeriod } from '@shared/ipc';
 
 import { DashboardActions, type DashboardPeriodKey } from './project-dashboard.actions';
 import { ProjectsActions } from '../../projects.actions';
+import { startOfLocalWeek } from '../../../shared/local-date';
 
 export type PeriodSlice = {
   totalSeconds: number | null;
@@ -9,18 +12,32 @@ export type PeriodSlice = {
   error: string | null;
 };
 
-export type DashboardState = Record<DashboardPeriodKey, PeriodSlice>;
+export type WeekPeriodsSlice = {
+  periods: ActivityPeriod[] | null;
+  loading: boolean;
+  error: string | null;
+};
 
-const emptySlice: PeriodSlice = {
+export type DashboardState = Record<DashboardPeriodKey, PeriodSlice> & {
+  thisWeek: WeekPeriodsSlice;
+};
+
+const emptyTotalSlice: PeriodSlice = {
   totalSeconds: null,
   loading: false,
   error: null,
 };
 
+const emptyWeekSlice: WeekPeriodsSlice = {
+  periods: null,
+  loading: false,
+  error: null,
+};
+
 const initialState: DashboardState = {
-  thisMonth: emptySlice,
-  thisWeek: emptySlice,
-  lifetime: emptySlice,
+  thisMonth: emptyTotalSlice,
+  lifetime: emptyTotalSlice,
+  thisWeek: emptyWeekSlice,
 };
 
 export const dashboardFeature = createFeature({
@@ -41,7 +58,72 @@ export const dashboardFeature = createFeature({
       [period]: { ...s[period], loading: false, error },
     })),
 
+    on(DashboardActions.fetchThisWeekPeriodsTriggered, (s) => ({
+      ...s,
+      thisWeek: { ...s.thisWeek, loading: true, error: null },
+    })),
+    on(DashboardActions.fetchThisWeekPeriodsSuccess, (s, { periods }) => ({
+      ...s,
+      thisWeek: { periods, loading: false, error: null },
+    })),
+    on(DashboardActions.fetchThisWeekPeriodsFailure, (s, { error }) => ({
+      ...s,
+      thisWeek: { ...s.thisWeek, loading: false, error },
+    })),
+
     on(DashboardActions.dashboardCleared, () => initialState),
     on(ProjectsActions.deleteProjectSuccess, () => initialState),
   ),
 });
+
+const WEEKDAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
+
+export type DailyBucket = { dayLabel: string; totalSeconds: number };
+
+function bucketPeriodsByLocalDay(periods: ActivityPeriod[]): DailyBucket[] {
+  const weekStart = startOfLocalWeek(new Date());
+  const boundsMs: number[] = [];
+  for (let i = 0; i <= 7; i++) {
+    boundsMs.push(
+      new Date(
+        weekStart.getFullYear(),
+        weekStart.getMonth(),
+        weekStart.getDate() + i,
+      ).getTime(),
+    );
+  }
+  const totals = new Array<number>(7).fill(0);
+  for (const p of periods) {
+    const startMs = Date.parse(p.start);
+    const endMs = Date.parse(p.end);
+    for (let i = 0; i < 7; i++) {
+      const clipStart = Math.max(startMs, boundsMs[i]);
+      const clipEnd = Math.min(endMs, boundsMs[i + 1]);
+      if (clipEnd > clipStart) {
+        totals[i] += (clipEnd - clipStart) / 1000;
+      }
+    }
+  }
+  return totals.map((totalSeconds, i) => ({
+    dayLabel: WEEKDAY_LABELS[i],
+    totalSeconds,
+  }));
+}
+
+export const selectThisWeekSummary = createSelector(
+  dashboardFeature.selectThisWeek,
+  (slice): PeriodSlice => ({
+    totalSeconds:
+      slice.periods === null
+        ? null
+        : slice.periods.reduce((acc, p) => acc + p.durationSeconds, 0),
+    loading: slice.loading,
+    error: slice.error,
+  }),
+);
+
+export const selectWeeklyHoursBuckets = createSelector(
+  dashboardFeature.selectThisWeek,
+  (slice): DailyBucket[] =>
+    bucketPeriodsByLocalDay(slice.periods ?? []),
+);

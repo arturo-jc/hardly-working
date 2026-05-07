@@ -23,6 +23,7 @@
     "@ngrx/operators": "^21.1.0",
     "@primeuix/themes": "^2.0.3",
     "better-sqlite3": "^11.7.0",
+    "chart.js": "^4.5.1",
     "chokidar": "^4.0.3",
     "drizzle-orm": "^0.45.2",
     "primeicons": "^7.0.0",

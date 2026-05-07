@@ -1,6 +1,8 @@
 import { createActionGroup, emptyProps, props } from '@ngrx/store';
 
-export type DashboardPeriodKey = 'thisMonth' | 'thisWeek' | 'lifetime';
+import type { ActivityPeriod } from '@shared/ipc';
+
+export type DashboardPeriodKey = 'thisMonth' | 'lifetime';
 
 export const DashboardActions = createActionGroup({
   source: 'Dashboard',
@@ -20,6 +22,18 @@ export const DashboardActions = createActionGroup({
     }>(),
     'Fetch Period Total Failure': props<{
       period: DashboardPeriodKey;
+      error: string;
+    }>(),
+
+    'Fetch This Week Periods Triggered': props<{
+      projectId: number;
+      start: string;
+      end: string;
+    }>(),
+    'Fetch This Week Periods Success': props<{
+      periods: ActivityPeriod[];
+    }>(),
+    'Fetch This Week Periods Failure': props<{
       error: string;
     }>(),
   },
