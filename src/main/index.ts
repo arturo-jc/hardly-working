@@ -2,6 +2,10 @@ import { app, BrowserWindow, shell } from 'electron';
 import { join } from 'node:path';
 
 import { sqlite } from './db';
+import {
+  startDiagnosticsServer,
+  stopDiagnosticsServer,
+} from './diagnostics/server';
 import './ipc';
 import { createLogger } from './lib/logger';
 import {
@@ -61,6 +65,10 @@ app.whenReady().then(async () => {
 
   log.info('watchers started');
 
+  if (process.env['HARDLY_WORKING_DIAGNOSTICS_HTTP'] === '1') {
+    startDiagnosticsServer();
+  }
+
   createWindow();
 
   app.on('activate', () => {
@@ -73,6 +81,7 @@ app.on('window-all-closed', () => {
 });
 
 app.on('before-quit', async () => {
+  await stopDiagnosticsServer();
   await stopFileWatcher();
   await stopGitWatcher();
   await stopBrowserWatcher();

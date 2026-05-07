@@ -116,6 +116,17 @@ digest filesystem events directly for those two.
   Useful commands: `path`, `tables`, `counts`, `query`, `project`, `events`,
   `integrity`. Raw SQL defaults to SQLite `query_only` mode and rejects
   non-read statements unless `db query --write` is passed.
+- **Dev diagnostics HTTP bridge:** `HARDLY_WORKING_DIAGNOSTICS_HTTP=1 npm run dev`
+  starts a main-process-only JSON server on `127.0.0.1` for local introspection
+  and IPC debugging. It is not a user-facing feature. The server lives in
+  `src/main/diagnostics/server.ts`, logs its selected URL, and shuts down during
+  `before-quit`. Use `HARDLY_WORKING_DIAGNOSTICS_HTTP_PORT` only when a fixed
+  local port is needed. IPC handlers are invoked via `POST /ipc/<channel>` with
+  body `{"args": [...]}`; the handler resolved is the same one
+  `ipcMain.handle` is bound to (registered through `src/main/ipc/registry.ts`),
+  so the bridge cannot diverge from the renderer's IPC surface. Non-IPC
+  endpoints — `GET /health`, `GET /debug/db-path`, `GET /debug/db/counts`,
+  `POST /debug/db/query` — exist for raw DB introspection.
 
 ## Terminology: `logs` vs `events`
 
@@ -137,6 +148,7 @@ src/
       index.ts                          # `db` (Drizzle) + `sqlite` (raw) handles
       schema.ts                         # Drizzle table definitions — source of truth
       path.ts                           # userData path resolution (Electron-free)
+    diagnostics/server.ts               # opt-in localhost JSON diagnostics bridge
     services/                           # watchers, sync, period resolver, project updates
     ipc/                                # one file per channel group; index.ts registers all
   preload/index.ts                      # typed window.api bridge

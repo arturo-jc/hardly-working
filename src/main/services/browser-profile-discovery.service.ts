@@ -138,3 +138,11 @@ export function discoverBrowserProfiles(log?: Logger): DiscoverySummary {
 
   return { discovered, inserted, updatedNames };
 }
+
+export function listBrowserProfiles() {
+  return db
+    .select()
+    .from(browserProfiles)
+    .orderBy(browserProfiles.name)
+    .all();
+}

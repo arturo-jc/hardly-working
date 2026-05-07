@@ -14,6 +14,8 @@ import {
   urlRules,
   type UrlMatchType,
 } from '../db/schema';
+import type { Project } from '../../shared/ipc';
+import { projectExists } from './project-query.service';
 
 export type UrlRuleInput = { pattern: string; matchType: UrlMatchType };
 export type ProjectBrowserProfileInput = {
@@ -64,15 +66,6 @@ function resolveGitRoot(path: string): string | null {
   } catch {
     return null;
   }
-}
-
-function projectExists(projectId: number): boolean {
-  const row = db
-    .select({ id: projects.id })
-    .from(projects)
-    .where(eq(projects.id, projectId))
-    .get();
-  return row !== undefined;
 }
 
 function browserProfileExists(id: number): boolean {
@@ -449,4 +442,28 @@ export function updateProject(
   });
 
   return result;
+}
+
+export function createProject(name: string): { project: Project } {
+  const trimmed = name?.trim();
+  if (!trimmed) throw new Error('name is required');
+  const inserted = db
+    .insert(projects)
+    .values({ name: trimmed })
+    .returning({
+      id: projects.id,
+      name: projects.name,
+      lastUpdatedAt: projects.lastUpdatedAt,
+    })
+    .get();
+  return { project: inserted satisfies Project };
+}
+
+export function deleteProject(projectId: number): { deleted: number } {
+  const result = db
+    .delete(projects)
+    .where(eq(projects.id, projectId))
+    .run();
+  if (result.changes === 0) throw new Error('project not found');
+  return { deleted: result.changes };
 }

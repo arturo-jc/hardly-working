@@ -11,6 +11,7 @@ import {
   projects,
   websiteVisits,
 } from '../db/schema';
+import { toIsoUtc } from '../lib/sqlite-datetime';
 import type {
   ActivityPeriod,
   EventKind,
@@ -140,4 +141,27 @@ export function resolveActivityPeriods(
   flushGroup();
 
   return { periods };
+}
+
+export function resolveTotalDuration(
+  projectId: number,
+  start: string | null,
+  end: string,
+): { totalSeconds: number } {
+  let resolvedStart: string;
+  if (start === null) {
+    const row = db
+      .select({ createdAt: projects.createdAt })
+      .from(projects)
+      .where(eq(projects.id, projectId))
+      .get();
+    if (!row) throw new Error('project not found');
+    resolvedStart = toIsoUtc(row.createdAt);
+  } else {
+    resolvedStart = start;
+  }
+  const { periods } = resolveActivityPeriods(projectId, resolvedStart, end);
+  return {
+    totalSeconds: periods.reduce((acc, p) => acc + p.durationSeconds, 0),
+  };
 }
