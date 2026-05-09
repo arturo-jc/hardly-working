@@ -1,6 +1,6 @@
-<div class="rounded border border-[var(--p-content-border-color)] bg-[var(--p-content-background)] p-4">
+<div class="rounded-md border border-surface p-4">
   <div class="flex items-center justify-between gap-2 mb-4">
-    <h3 class="text-base font-semibold m-0">Activity</h3>
+    <h3 class="text-base font-semibold">Activities</h3>
     <p-multiselect
       [options]="kindOptions"
       [ngModel]="kinds()"
@@ -21,7 +21,9 @@
       </div>
     }
     @if (error(); as e) {
-      <div class="absolute inset-0 flex items-center justify-center text-sm text-[var(--p-text-muted-color)]">
+      <div
+        class="absolute inset-0 flex items-center justify-center text-sm text-[var(--p-text-muted-color)]"
+      >
         {{ e }}
       </div>
     }

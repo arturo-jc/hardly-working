@@ -1,4 +1,7 @@
-<div class="relative w-full h-64">
+<div class="rounded-md border border-surface p-4">
+  <div class="flex items-center justify-between gap-2 mb-4">
+    <h3 class="text-base font-semibold">Hours Per Day This Week</h3>
+  </div>
   <p-chart type="bar" [data]="data()" [options]="options" [responsive]="true" />
   @if (loading()) {
     <div class="absolute inset-0">
@@ -6,7 +9,9 @@
     </div>
   }
   @if (error(); as e) {
-    <div class="absolute inset-0 flex items-center justify-center text-sm text-[var(--p-text-muted-color)]">
+    <div
+      class="absolute inset-0 flex items-center justify-center text-sm text-[var(--p-text-muted-color)]"
+    >
       {{ e }}
     </div>
   }
