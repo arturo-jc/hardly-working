@@ -2,28 +2,14 @@ import { app, BrowserWindow, shell } from 'electron';
 import { join } from 'node:path';
 
 import { sqlite } from '../core/db/client';
+import { discoverBrowserProfiles } from '../core/ingest/browser/discovery';
+import { getAllWatchers } from '../core/ingest/registry';
 import {
   startDiagnosticsServer,
   stopDiagnosticsServer,
 } from './diagnostics/server';
 import './ipc';
 import { createLogger } from '../shared/logger';
-import {
-  initFileWatcher,
-  startFileWatcher,
-  stopFileWatcher,
-} from './services/file-watcher.service';
-import {
-  initGitWatcher,
-  startGitWatcher,
-  stopGitWatcher,
-} from './services/git-watcher.service';
-import {
-  initBrowserWatcher,
-  startBrowserWatcher,
-  stopBrowserWatcher,
-} from './services/browser-watcher.service';
-import { discoverBrowserProfiles } from './services/browser-profile-discovery.service';
 
 const log = createLogger('main');
 
@@ -53,15 +39,12 @@ function createWindow(): BrowserWindow {
 
 app.whenReady().then(async () => {
   const watcherLog = createLogger('watcher');
-  initFileWatcher(watcherLog);
-  initGitWatcher(watcherLog);
-  initBrowserWatcher(watcherLog);
+  const watchers = getAllWatchers();
+  for (const w of watchers) w.init(watcherLog);
 
   discoverBrowserProfiles(watcherLog);
 
-  await startFileWatcher();
-  await startGitWatcher();
-  await startBrowserWatcher();
+  for (const w of watchers) await w.start();
 
   log.info('watchers started');
 
@@ -82,8 +65,6 @@ app.on('window-all-closed', () => {
 
 app.on('before-quit', async () => {
   await stopDiagnosticsServer();
-  await stopFileWatcher();
-  await stopGitWatcher();
-  await stopBrowserWatcher();
+  for (const w of getAllWatchers()) await w.stop();
   sqlite.close();
 });

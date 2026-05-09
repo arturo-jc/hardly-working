@@ -3,8 +3,8 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { and, eq, sql } from 'drizzle-orm';
 
-import { db, sqlite } from '../../core/db/client';
-import { commits, projectCommits, repos } from '../../core/db/schema';
+import { db, sqlite } from '../../db/client';
+import { commits, projectCommits, repos } from '../../db/schema';
 
 const execFileP = promisify(execFile);
 

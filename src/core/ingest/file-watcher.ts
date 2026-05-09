@@ -3,15 +3,15 @@ import { statSync } from 'node:fs';
 import { basename } from 'node:path';
 import { eq } from 'drizzle-orm';
 
-import { db } from '../../core/db/client';
+import { db } from '../db/client';
 import {
   directories,
   fileChanges,
   projectDirectories,
   projectFileChanges,
   type FileChangeType,
-} from '../../core/db/schema';
-import { normalizeFilepath } from '../../core/events/filepath-matcher';
+} from '../db/schema';
+import { normalizeFilepath } from '../events/filepath-matcher';
 import type { Logger } from '../../shared/logger';
 
 let watcher: FSWatcher | null = null;

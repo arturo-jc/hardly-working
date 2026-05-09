@@ -16,10 +16,10 @@ import {
 import {
   discoverBrowserProfiles,
   listBrowserProfiles,
-} from '../services/browser-profile-discovery.service';
-import { restartBrowserWatcher } from '../services/browser-watcher.service';
-import { restartFileWatcher } from '../services/file-watcher.service';
-import { restartGitWatcher } from '../services/git-watcher.service';
+} from '../../core/ingest/browser/discovery';
+import { restartBrowserWatcher } from '../../core/ingest/browser/watcher';
+import { restartFileWatcher } from '../../core/ingest/file-watcher';
+import { restartGitWatcher } from '../../core/ingest/git/watcher';
 import { registerIpc } from './registry';
 
 // ── projects ──────────────────────────────────────────────────────────

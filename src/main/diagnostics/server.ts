@@ -4,11 +4,9 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { DB_PATH } from '../../shared/app-paths.mjs';
+import { getAllWatchers, type WatcherStatus } from '../../core/ingest/registry';
 import { invokeIpc, listIpcChannels } from '../ipc/registry';
 import { createLogger } from '../../shared/logger';
-import { getBrowserWatcherStatus } from '../services/browser-watcher.service';
-import { getFileWatcherStatus } from '../services/file-watcher.service';
-import { getGitWatcherStatus } from '../services/git-watcher.service';
 
 const HOST = '127.0.0.1';
 const DEFAULT_PORT = 0;
@@ -150,11 +148,9 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
   }
 
   if (method === 'GET' && pathname === '/debug/watcher/status') {
-    sendJson(res, 200, {
-      file: getFileWatcherStatus(),
-      git: getGitWatcherStatus(),
-      browser: getBrowserWatcherStatus(),
-    });
+    const status: Record<string, WatcherStatus> = {};
+    for (const w of getAllWatchers()) status[w.name] = w.getStatus();
+    sendJson(res, 200, status);
     return;
   }
 
