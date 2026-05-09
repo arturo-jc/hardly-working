@@ -13,7 +13,7 @@ import {
   websiteVisits,
   type UrlRule,
 } from '../../core/db/schema';
-import { matchesRule } from '../lib/url-matcher';
+import { matchesRule } from '../../core/events/url-matcher';
 
 type ChromeVisitRow = {
   id: number;

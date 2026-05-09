@@ -12,7 +12,7 @@ import { restartBrowserWatcher } from '../services/browser-watcher.service';
 import {
   deleteEventAttributions,
   queryEvents,
-} from '../services/event.service';
+} from '../../core/events/query';
 import { restartFileWatcher } from '../services/file-watcher.service';
 import { restartGitWatcher } from '../services/git-watcher.service';
 import * as projectQueries from '../services/project-query.service';

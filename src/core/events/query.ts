@@ -1,11 +1,11 @@
 import { and, eq } from 'drizzle-orm';
 
-import { db, sqlite } from '../../core/db/client';
+import { db, sqlite } from '../db/client';
 import {
   projectCommits,
   projectFileChanges,
   projectWebsiteVisits,
-} from '../../core/db/schema';
+} from '../db/schema';
 import {
   type EventAttributionRef,
   type EventKind,
@@ -13,12 +13,13 @@ import {
   type FileChangeType,
 } from '../../shared/types/event';
 import { type EventFilters } from '../../shared/types/filters';
+import { buildEventsQuery, flattenEventRow } from '../db/queries/events.mjs';
 import {
   buildFilePathIncludePrefilter,
   makeFilePathPredicate,
-} from '../lib/filepath-matcher';
-import { makeUrlPredicate } from '../lib/url-matcher';
-import { projectExists } from './project-query.service';
+} from './filepath-matcher';
+import { makeUrlPredicate } from './url-matcher';
+import { projectExists } from '../../main/services/project-query.service';
 
 type UnifiedRow = {
   id: number;
@@ -42,24 +43,6 @@ export function queryEvents(
   const filePathPredicate = q.filePath ? makeFilePathPredicate(q.filePath) : null;
   const urlPredicate = makeUrlPredicate(q.urlRules);
   const kindAllowed = (k: EventKind) => !hasKinds || q.kinds!.includes(k);
-  const wantFile =
-    kindAllowed('file_change') &&
-    !hasRepoFilter &&
-    !hasProfileFilter &&
-    !urlPredicate;
-  const wantVisit =
-    kindAllowed('website_visit') &&
-    !hasDirFilter &&
-    !hasRepoFilter &&
-    !hasChangeTypeFilter &&
-    !filePathPredicate;
-  const wantCommit =
-    kindAllowed('commit') &&
-    !hasDirFilter &&
-    !hasProfileFilter &&
-    !hasChangeTypeFilter &&
-    !filePathPredicate &&
-    !urlPredicate;
 
   const page = Math.max(1, parseInt(String(q.page ?? '1'), 10) || 1);
   const pageSize = Math.min(
@@ -68,6 +51,8 @@ export function queryEvents(
   );
 
   if (filePathPredicate) {
+    const wantFile =
+      kindAllowed('file_change') && !hasRepoFilter && !hasProfileFilter;
     if (!wantFile) return { total: 0, page, pageSize, rows: [] };
 
     const where: string[] = ['pfc.project_id = ?'];
@@ -137,6 +122,11 @@ export function queryEvents(
   }
 
   if (urlPredicate) {
+    const wantVisit =
+      kindAllowed('website_visit') &&
+      !hasDirFilter &&
+      !hasRepoFilter &&
+      !hasChangeTypeFilter;
     if (!wantVisit) return { total: 0, page, pageSize, rows: [] };
 
     const where: string[] = ['pwv.project_id = ?'];
@@ -194,118 +184,19 @@ export function queryEvents(
     return { total, page, pageSize, rows: pageRows };
   }
 
-  const parts: string[] = [];
-  const params: unknown[] = [];
-
-  if (wantFile) {
-    const where: string[] = ['pfc.project_id = ?'];
-    params.push(projectId);
-    if (q.start) {
-      where.push('fc.time >= ?');
-      params.push(q.start);
-    }
-    if (q.end) {
-      where.push('fc.time <= ?');
-      params.push(q.end);
-    }
-    if (hasDirFilter) {
-      where.push(`fc.directory_id IN (${q.directoryIds!.map(() => '?').join(',')})`);
-      params.push(...q.directoryIds!);
-    }
-    if (hasChangeTypeFilter) {
-      where.push(`fc.change_type IN (${q.changeTypes!.map(() => '?').join(',')})`);
-      params.push(...q.changeTypes!);
-    }
-    parts.push(
-      `SELECT fc.id AS id, 'file_change' AS kind, fc.time AS time,
-              json_object('changeType', fc.change_type, 'filename', fc.filename,
-                          'filepath', fc.filepath, 'directory', d.path,
-                          'directoryId', fc.directory_id, 'extra', json(fc.extra)) AS payload
-         FROM project_file_changes pfc
-         JOIN file_changes fc ON fc.id = pfc.file_change_id
-         JOIN directories d   ON d.id = fc.directory_id
-        WHERE ${where.join(' AND ')}`,
-    );
-  }
-
-  if (wantVisit) {
-    const where: string[] = ['pwv.project_id = ?'];
-    params.push(projectId);
-    if (q.start) {
-      where.push('wv.time >= ?');
-      params.push(q.start);
-    }
-    if (q.end) {
-      where.push('wv.time <= ?');
-      params.push(q.end);
-    }
-    if (hasProfileFilter) {
-      where.push(
-        `wv.browser_profile_id IN (${q.browserProfileIds!.map(() => '?').join(',')})`,
-      );
-      params.push(...q.browserProfileIds!);
-    }
-    parts.push(
-      `SELECT wv.id AS id, 'website_visit' AS kind, wv.time AS time,
-              json_object('name', wv.name, 'url', wv.url,
-                          'browserProfile', bp.name, 'browserProfileId', wv.browser_profile_id,
-                          'extra', json(wv.extra)) AS payload
-         FROM project_website_visits pwv
-         JOIN website_visits wv  ON wv.id = pwv.website_visit_id
-         JOIN browser_profiles bp ON bp.id = wv.browser_profile_id
-        WHERE ${where.join(' AND ')}`,
-    );
-  }
-
-  if (wantCommit) {
-    const where: string[] = ['pc.project_id = ?'];
-    params.push(projectId);
-    if (q.start) {
-      where.push('c.time >= ?');
-      params.push(q.start);
-    }
-    if (q.end) {
-      where.push('c.time <= ?');
-      params.push(q.end);
-    }
-    if (hasRepoFilter) {
-      where.push(`c.repo_id IN (${q.repoIds!.map(() => '?').join(',')})`);
-      params.push(...q.repoIds!);
-    }
-    parts.push(
-      `SELECT c.id AS id, 'commit' AS kind, c.time AS time,
-              json_object('hash', c.hash, 'message', c.message,
-                          'description', c.description, 'repo', r.path,
-                          'repoId', c.repo_id, 'extra', json(c.extra)) AS payload
-         FROM project_commits pc
-         JOIN commits c ON c.id = pc.commit_id
-         JOIN repos r   ON r.id = c.repo_id
-        WHERE ${where.join(' AND ')}`,
-    );
-  }
-
-  const querySql =
-    parts.length === 0
-      ? `SELECT NULL AS id, NULL AS kind, NULL AS time, NULL AS payload WHERE 0`
-      : parts.join(' UNION ALL ');
-
-  const offset = (page - 1) * pageSize;
-  const countSql = `SELECT COUNT(*) AS c FROM (${querySql})`;
-  const total = (sqlite.prepare(countSql).get(...params) as { c: number }).c;
-
-  const dataSql = `${querySql} ORDER BY time DESC LIMIT ? OFFSET ?`;
-  const rows = sqlite.prepare(dataSql).all(...params, pageSize, offset) as UnifiedRow[];
+  const built = buildEventsQuery(projectId, q);
+  const total = (sqlite.prepare(built.countSql).get(...built.params) as { count: number })
+    .count;
+  const offset = (built.page - 1) * built.pageSize;
+  const rows = sqlite
+    .prepare(built.dataSql)
+    .all(...built.params, built.pageSize, offset) as UnifiedRow[];
 
   return {
     total,
-    page,
-    pageSize,
-    rows: rows.map((r) => ({
-      id: r.id,
-      kind: r.kind,
-      time: r.time,
-      ...JSON.parse(r.payload),
-    })),
+    page: built.page,
+    pageSize: built.pageSize,
+    rows: rows.map(flattenEventRow),
   };
 }
 

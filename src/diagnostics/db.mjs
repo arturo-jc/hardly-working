@@ -2,6 +2,7 @@ import { createClient } from '@libsql/client';
 import { existsSync } from 'node:fs';
 
 import { DB_PATH } from '../shared/app-paths.mjs';
+import { buildEventsQuery, flattenEventRow } from '../core/db/queries/events.mjs';
 
 const READONLY_FIRST_KEYWORDS = new Set(['select', 'pragma', 'explain']);
 
@@ -22,15 +23,6 @@ export function assertReadonlySql(sql, write = false) {
   const keyword = firstSqlKeyword(sql);
   if (!keyword || !READONLY_FIRST_KEYWORDS.has(keyword)) {
     throw new Error('Refusing to run non-read SQL without --write');
-  }
-}
-
-function parseJsonFields(row) {
-  if (typeof row.extra !== 'string') return row;
-  try {
-    return { ...row, extra: JSON.parse(row.extra) };
-  } catch {
-    return row;
   }
 }
 
@@ -174,100 +166,6 @@ export function createDiagnosticsDb(options = {}) {
     };
   }
 
-  function buildEventsQuery(projectId, filters) {
-    const kinds = new Set(filters.kinds ?? ['file_change', 'website_visit', 'commit']);
-    const params = [];
-    const parts = [];
-
-    const page = Math.max(1, Number.parseInt(String(filters.page ?? '1'), 10) || 1);
-    const pageSize = Math.min(
-      500,
-      Math.max(1, Number.parseInt(String(filters.pageSize ?? '50'), 10) || 50),
-    );
-
-    function addTimeWhere(alias, where) {
-      if (filters.start) {
-        where.push(`${alias}.time >= ?`);
-        params.push(filters.start);
-      }
-      if (filters.end) {
-        where.push(`${alias}.time <= ?`);
-        params.push(filters.end);
-      }
-    }
-
-    if (kinds.has('file_change')) {
-      const where = ['pfc.project_id = ?'];
-      params.push(projectId);
-      addTimeWhere('fc', where);
-      parts.push(
-        `SELECT fc.id AS id, 'file_change' AS kind, fc.time AS time,
-                fc.change_type AS changeType, fc.filename AS filename,
-                fc.filepath AS filepath, d.path AS directory,
-                fc.directory_id AS directoryId,
-                NULL AS name, NULL AS url, NULL AS browserProfile,
-                NULL AS browserProfileId, NULL AS hash, NULL AS message,
-                NULL AS description, NULL AS repo, NULL AS repoId,
-                json(fc.extra) AS extra
-           FROM project_file_changes pfc
-           JOIN file_changes fc ON fc.id = pfc.file_change_id
-           JOIN directories d ON d.id = fc.directory_id
-          WHERE ${where.join(' AND ')}`,
-      );
-    }
-
-    if (kinds.has('website_visit')) {
-      const where = ['pwv.project_id = ?'];
-      params.push(projectId);
-      addTimeWhere('wv', where);
-      parts.push(
-        `SELECT wv.id AS id, 'website_visit' AS kind, wv.time AS time,
-                NULL AS changeType, NULL AS filename, NULL AS filepath,
-                NULL AS directory, NULL AS directoryId,
-                wv.name AS name, wv.url AS url, bp.name AS browserProfile,
-                wv.browser_profile_id AS browserProfileId,
-                NULL AS hash, NULL AS message, NULL AS description,
-                NULL AS repo, NULL AS repoId, json(wv.extra) AS extra
-           FROM project_website_visits pwv
-           JOIN website_visits wv ON wv.id = pwv.website_visit_id
-           JOIN browser_profiles bp ON bp.id = wv.browser_profile_id
-          WHERE ${where.join(' AND ')}`,
-      );
-    }
-
-    if (kinds.has('commit')) {
-      const where = ['pc.project_id = ?'];
-      params.push(projectId);
-      addTimeWhere('c', where);
-      parts.push(
-        `SELECT c.id AS id, 'commit' AS kind, c.time AS time,
-                NULL AS changeType, NULL AS filename, NULL AS filepath,
-                NULL AS directory, NULL AS directoryId,
-                NULL AS name, NULL AS url, NULL AS browserProfile,
-                NULL AS browserProfileId,
-                c.hash AS hash, c.message AS message, c.description AS description,
-                r.path AS repo, c.repo_id AS repoId, json(c.extra) AS extra
-           FROM project_commits pc
-           JOIN commits c ON c.id = pc.commit_id
-           JOIN repos r ON r.id = c.repo_id
-          WHERE ${where.join(' AND ')}`,
-      );
-    }
-
-    const querySql =
-      parts.length === 0
-        ? `SELECT NULL AS id, NULL AS kind, NULL AS time WHERE 0`
-        : parts.join(' UNION ALL ');
-
-    return {
-      countSql: `SELECT COUNT(*) AS count FROM (${querySql})`,
-      dataSql: `${querySql} ORDER BY time DESC LIMIT ? OFFSET ?`,
-      params,
-      page,
-      pageSize,
-    };
-  }
-
   async function projectEvents(projectId, filters = {}) {
     const eventsQuery = buildEventsQuery(projectId, filters);
     const count = await getOne(eventsQuery.countSql, eventsQuery.params);
@@ -282,7 +180,7 @@ export function createDiagnosticsDb(options = {}) {
       total: Number(count?.count ?? 0),
       page: eventsQuery.page,
       pageSize: eventsQuery.pageSize,
-      rows: rows.map(parseJsonFields),
+      rows: rows.map(flattenEventRow),
     };
   }
 

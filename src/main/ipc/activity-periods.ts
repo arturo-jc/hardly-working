@@ -2,7 +2,7 @@ import { IPC } from '../../shared/ipc';
 import {
   resolveActivityPeriods,
   resolveTotalDuration,
-} from '../services/activity-period.service';
+} from '../../core/events/activity-periods';
 import { registerIpc } from './registry';
 
 registerIpc(

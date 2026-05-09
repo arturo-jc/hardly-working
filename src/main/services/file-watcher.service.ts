@@ -11,7 +11,7 @@ import {
   projectFileChanges,
   type FileChangeType,
 } from '../../core/db/schema';
-import { normalizeFilepath } from '../lib/filepath-matcher';
+import { normalizeFilepath } from '../../core/events/filepath-matcher';
 import type { Logger } from '../../shared/logger';
 
 let watcher: FSWatcher | null = null;
