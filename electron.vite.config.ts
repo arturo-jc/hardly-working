@@ -7,6 +7,9 @@ export default defineConfig({
   main: {
     build: {
       lib: { entry: { index: resolve(__dirname, 'src/app/main.ts') } },
+      rollupOptions: {
+        external: [/^@libsql\//],
+      },
     },
     plugins: [externalizeDepsPlugin()],
   },

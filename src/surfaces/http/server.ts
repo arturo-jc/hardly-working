@@ -1,11 +1,10 @@
 import { existsSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
-import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 
-import { DB_PATH } from '../../shared/app-paths.mjs';
+import { invokeIpc, listIpcChannels } from '../../app/ipc/registry';
 import { getAllWatchers, type WatcherStatus } from '../../core/ingest/registry';
-import { invokeIpc, listIpcChannels } from '../ipc/registry';
+import { createDiagnosticsDb } from '../../diagnostics/db.mjs';
+import { DB_PATH } from '../../shared/app-paths.mjs';
 import { createLogger } from '../../shared/logger';
 
 const HOST = '127.0.0.1';
@@ -77,12 +76,6 @@ function requireObject(value: unknown): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
-async function diagnosticsDb() {
-  const moduleUrl = pathToFileURL(join(process.cwd(), 'src/diagnostics/db.mjs')).href;
-  const { createDiagnosticsDb } = await import(/* @vite-ignore */ moduleUrl);
-  return createDiagnosticsDb();
-}
-
 async function runDbQuery(body: Record<string, unknown>): Promise<unknown> {
   const sql = body['sql'];
   if (typeof sql !== 'string' || sql.length === 0) {
@@ -94,8 +87,6 @@ async function runDbQuery(body: Record<string, unknown>): Promise<unknown> {
   }
   const args = (params ?? []) as unknown[];
   const write = body['write'] === true;
-  const moduleUrl = pathToFileURL(join(process.cwd(), 'src/diagnostics/db.mjs')).href;
-  const { createDiagnosticsDb } = await import(/* @vite-ignore */ moduleUrl);
   return createDiagnosticsDb({ write }).query(sql, args, write);
 }
 
@@ -128,17 +119,17 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
   }
 
   if (method === 'GET' && pathname === '/debug/db/counts') {
-    sendJson(res, 200, await (await diagnosticsDb()).counts());
+    sendJson(res, 200, await createDiagnosticsDb().counts());
     return;
   }
 
   if (method === 'GET' && pathname === '/debug/db/schema') {
-    sendJson(res, 200, await (await diagnosticsDb()).schema());
+    sendJson(res, 200, await createDiagnosticsDb().schema());
     return;
   }
 
   if (method === 'GET' && pathname === '/debug/db/integrity') {
-    sendJson(res, 200, await (await diagnosticsDb()).integrity());
+    sendJson(res, 200, await createDiagnosticsDb().integrity());
     return;
   }
 
@@ -168,7 +159,7 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
   throw new HttpError(404, 'not found');
 }
 
-export function startDiagnosticsServer(): Server | null {
+export function startHttpServer(): Server | null {
   if (server) return server;
 
   const port = Number.parseInt(
@@ -195,7 +186,7 @@ export function startDiagnosticsServer(): Server | null {
   return server;
 }
 
-export function stopDiagnosticsServer(): Promise<void> {
+export function stopHttpServer(): Promise<void> {
   return new Promise((resolve, reject) => {
     if (!server) {
       resolve();

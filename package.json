@@ -6,9 +6,9 @@
   "main": "out/main/index.js",
   "scripts": {
     "db:push": "drizzle-kit push",
-    "hw": "node src/cli/index.mjs",
-    "hw:db": "node src/cli/index.mjs db",
-    "mcp": "node src/mcp/server.mjs",
+    "hw": "node src/surfaces/cli/index.mjs",
+    "hw:db": "node src/surfaces/cli/index.mjs db",
+    "mcp": "node src/surfaces/mcp/server.mjs",
     "predev": "drizzle-kit push",
     "dev": "electron-vite dev",
     "prebuild": "drizzle-kit push",

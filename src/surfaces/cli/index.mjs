@@ -2,7 +2,7 @@
 import { Command } from 'commander';
 import { readFile } from 'node:fs/promises';
 
-import { createDiagnosticsDb, dbPath } from '../diagnostics/db.mjs';
+import { createDiagnosticsDb, dbPath } from '../../diagnostics/db.mjs';
 
 function printJson(value) {
   process.stdout.write(`${JSON.stringify(value, null, 2)}\n`);

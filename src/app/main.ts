@@ -5,9 +5,9 @@ import { sqlite } from '../core/db/client';
 import { discoverBrowserProfiles } from '../core/ingest/browser/discovery';
 import { getAllWatchers } from '../core/ingest/registry';
 import {
-  startDiagnosticsServer,
-  stopDiagnosticsServer,
-} from './diagnostics/server';
+  startHttpServer,
+  stopHttpServer,
+} from '../surfaces/http/server';
 import './ipc';
 import { createLogger } from '../shared/logger';
 
@@ -49,7 +49,7 @@ app.whenReady().then(async () => {
   log.info('watchers started');
 
   if (process.env['HARDLY_WORKING_DIAGNOSTICS_HTTP'] === '1') {
-    startDiagnosticsServer();
+    startHttpServer();
   }
 
   createWindow();
@@ -64,7 +64,7 @@ app.on('window-all-closed', () => {
 });
 
 app.on('before-quit', async () => {
-  await stopDiagnosticsServer();
+  await stopHttpServer();
   for (const w of getAllWatchers()) await w.stop();
   sqlite.close();
 });

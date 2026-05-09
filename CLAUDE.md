@@ -21,7 +21,7 @@ derivation (stored in seconds, surfaced in minutes):
 - Constraint: `trailing ≤ idle`. This is what keeps periods non-overlapping and makes
   durations sum additively across time windows.
 
-Resolver lives in `src/main/services/activity-period.service.ts`. The fetch window is
+Resolver lives in `src/core/events/activity-periods.ts`. The fetch window is
 `[W_start − idle_timeout, W_end]`; truncation at the window boundary is built in so summed
 durations over any tiling of windows equal the true total.
 
@@ -51,42 +51,57 @@ Consequences that keep biting if you forget:
 Each watcher owns: source loading, filesystem paths to watch, which FS events count as
 relevant, debounce/coalesce behaviour, what sync it schedules.
 
-- **File watcher** (`file-watcher.service.ts`) — canonical. Records file-change events
+- **File watcher** (`src/core/ingest/file-watcher.ts`) — canonical. Records file-change events
   *directly* into the DB.
-- **Git watcher** (`git-watcher.service.ts`) — watches `.git` metadata as a **signal**.
-  Triggers `git-sync.service.ts`, which walks commits on the current branch using the repo's
-  last-imported hash as the incremental cursor. Commits are deduped by
+- **Git watcher** (`src/core/ingest/git/watcher.ts`) — watches `.git` metadata as a **signal**.
+  Triggers `src/core/ingest/git/sync.ts`, which walks commits on the current branch using the
+  repo's last-imported hash as the incremental cursor. Commits are deduped by
   `UNIQUE (repo_id, hash)` — treat the cursor as an optimisation, not the correctness
   backstop.
-- **Browser watcher** (`browser-watcher.service.ts`) — watches the browser's history DB file
-  as a **signal**. Triggers `browser-sync.service.ts`, which reads canonical visit rows from
-  the browser's history DB using the browser's own visit ID as the incremental cursor.
-- Browser profiles discovered via `browser-profile-discovery.service.ts` are *registered* on
+- **Browser watcher** (`src/core/ingest/browser/watcher.ts`) — watches the browser's history DB
+  file as a **signal**. Triggers `src/core/ingest/browser/sync.ts`, which reads canonical visit
+  rows from the browser's history DB (snapshot/read split out into
+  `chrome-history-reader.ts`) using the browser's own visit ID as the incremental cursor.
+- Browser profiles discovered via `src/core/ingest/browser/discovery.ts` are *registered* on
   startup but only *watched* once linked to at least one project.
+- All three watchers are enumerated through `src/core/ingest/registry.ts#getAllWatchers()`,
+  which is what `src/app/main.ts` and `src/surfaces/http/server.ts` iterate — neither has to
+  name watchers individually.
 
 Filesystem watching for git/browser is a wake-up signal, not the source of truth — never
 digest filesystem events directly for those two.
 
 ## Process split
 
-- **Main** owns all persistence and all watchers. SQLite via Drizzle ORM over
-  `better-sqlite3`. DB lives at `app.getPath('userData') + '/data/activity.sqlite'`
-  (Linux: `~/.config/hardly-working/data/activity.sqlite`). Path resolution is
-  factored into `src/main/db/path.ts` so non-Electron contexts (drizzle-kit) can
-  reach the same file.
-- **Preload** exposes a typed `window.api` surface (see `src/preload/index.ts`).
-- **Renderer** is an Angular 21 standalone-component app with NgRx. It is a view over
-  main-process state — no business logic, no direct DB access.
+- **Electron host** (`src/app/`) owns lifecycle, IPC wiring, and the BrowserWindow.
+  The main entry is `src/app/main.ts`, the preload is `src/app/preload.ts`, IPC
+  handlers live in `src/app/ipc/{projects,browser-profiles,events,activity-periods}.ts`.
+  None of these own domain logic — they wire `core/*` into Electron.
+- **Process-agnostic core** (`src/core/`) owns all persistence and all watchers,
+  free of any `electron` import. SQLite via Drizzle ORM over `better-sqlite3`. DB
+  lives at `app.getPath('userData') + '/data/activity.sqlite'` (Linux:
+  `~/.config/hardly-working/data/activity.sqlite`). Path resolution lives in
+  `src/shared/app-paths.mjs` so non-Electron contexts (drizzle-kit, CLI, MCP, HTTP
+  bridge) can reach the same file.
+- **Renderer** (`src/renderer/`) is an Angular 21 standalone-component app with
+  NgRx. It is a view over main-process state — no business logic, no direct DB
+  access.
+
+Dependency rule: `surfaces/* → core/* → core/db/* → shared/*`. `app/*` wires
+`core/*` into Electron lifecycle. `core/*` must not import `electron`.
+`diagnostics/db.mjs` and `core/db/queries/events.mjs` stay Node-pure (`.mjs`) so
+they can be loaded under both Electron's rebuilt `better-sqlite3` ABI and system
+Node via `@libsql/client`.
 
 ## Data layer (Drizzle + drizzle-kit push)
 
-- **Schema is the source of truth**: `src/main/db/schema.ts` declares every
+- **Schema is the source of truth**: `src/core/db/schema.ts` declares every
   table, index, foreign key, default, and CHECK constraint. TS field names are
   camelCase; the SQL column names (snake_case) are passed as the first argument
   to each column helper (`integer('hourly_rate_cents')`). Inferred types come
   via `typeof tableName.$inferSelect` / `$inferInsert` — do not hand-write
   `Row` types.
-- **`src/main/db/index.ts`** exports two handles:
+- **`src/core/db/client.ts`** exports two handles:
   - `db` — Drizzle handle bound to `schema`. Use this for nearly everything.
   - `sqlite` — raw `better-sqlite3` `Database`. Reserved for queries that
     don't get clearer through a query builder: the unified `EVENTS_QUERY`
@@ -122,18 +137,20 @@ digest filesystem events directly for those two.
 - **Dev diagnostics HTTP bridge:** `HARDLY_WORKING_DIAGNOSTICS_HTTP=1 npm run dev`
   starts a main-process-only JSON server on `127.0.0.1` for local introspection
   and IPC debugging. It is not a user-facing feature. The server lives in
-  `src/main/diagnostics/server.ts`, logs its selected URL, and shuts down during
-  `before-quit`. Use `HARDLY_WORKING_DIAGNOSTICS_HTTP_PORT` only when a fixed
-  local port is needed. IPC handlers are invoked via `POST /ipc/<channel>` with
-  body `{"args": [...]}`; the handler resolved is the same one
-  `ipcMain.handle` is bound to (registered through `src/main/ipc/registry.ts`),
+  `src/surfaces/http/server.ts` (started by `src/app/main.ts` on flag, exporting
+  `startHttpServer` / `stopHttpServer`), logs its selected URL, and shuts down
+  during `before-quit`. Use `HARDLY_WORKING_DIAGNOSTICS_HTTP_PORT` only when a
+  fixed local port is needed. IPC handlers are invoked via `POST /ipc/<channel>`
+  with body `{"args": [...]}`; the handler resolved is the same one
+  `ipcMain.handle` is bound to (registered through `src/app/ipc/registry.ts`),
   so the bridge cannot diverge from the renderer's IPC surface. Non-IPC
   endpoints — `GET /health`, `GET /debug/db-path`, `GET /debug/db/counts`,
   `GET /debug/db/schema`, `GET /debug/db/integrity`, `POST /debug/db/query`,
   and `GET /debug/watcher/status` — exist for raw DB and watcher
-  introspection. DB endpoints call the same shared diagnostics DB helpers as the
-  CLI.
-- **MCP diagnostics wrapper:** `npm run mcp` starts `src/mcp/server.mjs`, a
+  introspection. DB endpoints `import { createDiagnosticsDb }` directly from
+  `src/diagnostics/db.mjs` (no cwd-dynamic-import), so they call the same
+  shared DB helpers as the CLI.
+- **MCP diagnostics wrapper:** `npm run mcp` starts `src/surfaces/mcp/server.mjs`, a
   stdio MCP server for coding agents. It must stay a strict wrapper: DB tools
   call `src/diagnostics/db.mjs`; live tools call the local HTTP diagnostics API
   configured with `HARDLY_WORKING_DIAGNOSTICS_URL`. Do not import or launch
@@ -143,8 +160,8 @@ digest filesystem events directly for those two.
 
 ## Terminology: `logs` vs `events`
 
-The canonical name in the data layer is **events**. In `src/shared/ipc.ts`, the preload, and
-`src/main/` everything says `event` / `EventKind` / `EventRow` / `events:query`.
+The canonical name in the data layer is **events**. In `src/shared/ipc.ts`, the preload,
+`src/app/`, and `src/core/` everything says `event` / `EventKind` / `EventRow` / `events:query`.
 
 The renderer keeps `logs` on user-facing surfaces only: the `/projects/:id/logs` route, the
 `ProjectLogs` component, the sidebar label "Logs", the NgRx state field `logs`/`logFilters`,
@@ -156,18 +173,55 @@ a reason.
 
 ```
 src/
-  main/
+  app/                                  # Electron host — only file allowed to import 'electron'
+    main.ts                             # main entry; lifecycle, BrowserWindow, watchers init
+    preload.ts                          # typed window.api bridge
+    ipc/
+      index.ts                          # imports the four channel-group files
+      registry.ts                       # registerIpc / invokeIpc / listIpcChannels
+      projects.ts                       # PROJECTS_* channels
+      browser-profiles.ts               # BROWSER_PROFILES_* channels
+      events.ts                         # EVENTS_* channels
+      activity-periods.ts               # ACTIVITY_PERIODS_* channels
+  core/                                 # process-agnostic — must NOT import 'electron'
     db/
-      index.ts                          # `db` (Drizzle) + `sqlite` (raw) handles
+      client.ts                         # `db` (Drizzle) + `sqlite` (raw) handles
       schema.ts                         # Drizzle table definitions — source of truth
-      path.ts                           # userData path resolution (Electron-free)
-    diagnostics/server.ts               # opt-in localhost JSON diagnostics bridge
-    services/                           # watchers, sync, period resolver, project updates
-    ipc/                                # one file per channel group; index.ts registers all
-  preload/index.ts                      # typed window.api bridge
-  diagnostics/                          # Node-only shared diagnostics helpers for CLI/MCP/HTTP
-  mcp/server.mjs                        # stdio MCP wrapper over diagnostics helpers + HTTP
-  shared/ipc.ts                         # shared types + IPC channel constants
+      datetime.ts                       # SQLite ISO datetime helpers
+      queries/events.mjs                # Node-pure unified-events SQL builder (shared
+                                        # between core/events/query.ts and diagnostics/db.mjs)
+    ingest/
+      registry.ts                       # getAllWatchers() — enumerated by app/main.ts and
+                                        # surfaces/http/server.ts
+      sync-trigger.ts                   # debounce + pending-state helper for git/browser sync
+      file-watcher.ts                   # canonical file-change ingest
+      git/                              # watcher.ts, sync.ts, root-resolver.ts
+      browser/                          # watcher.ts, sync.ts, discovery.ts,
+                                        # chrome-history-reader.ts (snapshot + read)
+    events/
+      query.ts                          # events:query handler (TS fast-paths +
+                                        # core/db/queries/events.mjs for the union path)
+      activity-periods.ts               # period resolver
+      filepath-matcher.ts               # path glob matcher
+      url-matcher.ts                    # URL pattern matcher
+    projects/
+      query.ts                          # projectExists / listProjects / getProjectDetails
+      update.ts                         # createProject / updateProject / deleteProject
+      path-suggestions.ts               # readdir-backed PROJECTS_SUGGEST_PATHS handler
+  surfaces/                             # outward-facing adapters; depend on core/, never on app/
+    cli/index.mjs                       # `npm run hw -- ...` diagnostics CLI
+    mcp/server.mjs                      # stdio MCP wrapper over diagnostics + live HTTP
+    http/server.ts                      # opt-in localhost JSON diagnostics bridge
+                                        # (started by app/main.ts on flag)
+  diagnostics/                          # Node-pure shared core (kept .mjs for ABI isolation)
+    db.mjs                              # createDiagnosticsDb / dbPath
+    db.d.mts
+  shared/                               # cross-runtime contract
+    ipc.ts                              # IPC channel constants + ElectronApi
+    types/                              # project, event, activity-period, filters
+    logger.ts                           # createLogger
+    app-paths.mjs                       # DB_PATH, DB_DIR (used by Electron + drizzle-kit + CLI)
+    app-paths.d.mts
   renderer/src/app/
     app.{ts,html,routes.ts,config.ts}
     app.{actions,reducer,effects}.ts    # app feature — singleton system resources
@@ -341,8 +395,15 @@ nesting is needed for the Logs item's per-kind shortcuts (`?kinds=…`).
 - Timeline: `@fullcalendar/{core,angular,timegrid,interaction}` (free plugins only).
 - Build: `electron-vite`. `npm run dev`, `npm run build`, `npm run package`. The
   `predev` and `prebuild` hooks run `drizzle-kit push` to align the SQLite
-  schema with `src/main/db/schema.ts` before each. Run `npm run db:push`
+  schema with `src/core/db/schema.ts` before each. Run `npm run db:push`
   directly if you want to preview the diff without launching the app.
+  `electron.vite.config.ts` declares explicit named entries for `main` and
+  `preload` (`{ index: 'src/app/main.ts' }` etc.) so the output filenames
+  stay `out/{main,preload}/index.js`. `@libsql/client` is in
+  `main.build.rollupOptions.external` because it's reached transitively via
+  the static import of `src/diagnostics/db.mjs` and `externalizeDepsPlugin()`
+  doesn't follow the `.mjs` traversal — without the explicit external the
+  main bundle balloons by ~300 kB.
 - DB driver split: runtime is `better-sqlite3` via Drizzle; drizzle-kit uses
   `@libsql/client` (`dialect: 'turso'` in `drizzle.config.ts`) to avoid an
   ABI clash with Electron's rebuild of `better-sqlite3`. See "Data layer"
@@ -356,6 +417,7 @@ nesting is needed for the Logs item's per-kind shortcuts (`?kinds=…`).
   true })`).
 - ISO-8601 UTC strings everywhere for timestamps; lexical comparison is safe, convert to
   `Date.parse` ms only for arithmetic.
-- When adding a new IPC channel: add the constant and types to `src/shared/ipc.ts`, expose
-  via `src/preload/index.ts`, register the handler in `src/main/ipc/<group>.ts`, and
-  import that file from `src/main/ipc/index.ts`.
+- When adding a new IPC channel: add the constant to `src/shared/ipc.ts` (and the matching
+  type to `src/shared/types/<domain>.ts`), expose via `src/app/preload.ts`, register the
+  handler in `src/app/ipc/<group>.ts`, and ensure that file is imported from
+  `src/app/ipc/index.ts`.
