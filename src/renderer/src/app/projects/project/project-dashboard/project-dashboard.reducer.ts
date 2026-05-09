@@ -1,6 +1,6 @@
 import { createFeature, createReducer, createSelector, on } from '@ngrx/store';
 
-import type { ActivityPeriod } from '@shared/ipc';
+import type { ActivityPeriod } from '@shared/types/activity-period';
 
 import { DashboardActions, type DashboardPeriodKey } from './project-dashboard.actions';
 import { ProjectsActions } from '../../projects.actions';

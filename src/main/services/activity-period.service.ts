@@ -14,9 +14,9 @@ import {
 import { toIsoUtc } from '../lib/sqlite-datetime';
 import type {
   ActivityPeriod,
-  EventKind,
   ResolveActivityPeriodsResponse,
-} from '../../shared/ipc';
+} from '../../shared/types/activity-period';
+import type { EventKind } from '../../shared/types/event';
 
 export function resolveActivityPeriods(
   projectId: number,

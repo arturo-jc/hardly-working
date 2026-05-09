@@ -7,7 +7,7 @@ import {
 import { PanelModule } from 'primeng/panel';
 import { PanelDesignTokens } from '@primeuix/themes/types/panel';
 
-import type { FilePathFilter } from '@shared/ipc';
+import type { FilePathFilter } from '@shared/types/filters';
 
 @Component({
   selector: 'app-filepath-filter-panel',

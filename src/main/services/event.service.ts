@@ -8,11 +8,11 @@ import {
 } from '../db/schema';
 import {
   type EventAttributionRef,
-  type EventFilters,
   type EventKind,
   type EventsResponse,
   type FileChangeType,
-} from '../../shared/ipc';
+} from '../../shared/types/event';
+import { type EventFilters } from '../../shared/types/filters';
 import {
   buildFilePathIncludePrefilter,
   makeFilePathPredicate,

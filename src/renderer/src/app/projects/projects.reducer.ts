@@ -2,7 +2,7 @@ import { createFeature, createReducer, on } from '@ngrx/store';
 
 import { ProjectsActions } from './projects.actions';
 import { ProjectActions } from './project/project.actions';
-import type { Project } from '@shared/ipc';
+import type { Project } from '@shared/types/project';
 
 export type ProjectsState = {
   projects: Project[];

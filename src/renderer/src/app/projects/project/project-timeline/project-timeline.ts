@@ -19,7 +19,7 @@ import { SelectButtonModule } from 'primeng/selectbutton';
 import { TimelineActions } from './project-timeline.actions';
 import { timelineFeature } from './project-timeline.reducer';
 import { selectCurrentProjectId } from '../../../shared/selectors';
-import type { ActivityPeriod } from '@shared/ipc';
+import type { ActivityPeriod } from '@shared/types/activity-period';
 
 type ViewName = 'timeGridWeek' | 'timeGridDay';
 

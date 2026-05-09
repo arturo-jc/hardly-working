@@ -5,7 +5,7 @@ import { eq } from 'drizzle-orm';
 
 import { db } from '../db';
 import { browserProfiles } from '../db/schema';
-import type { Logger } from '../lib/logger';
+import type { Logger } from '../../shared/logger';
 
 type ChromeRootEntry = { root: string; browser: string };
 

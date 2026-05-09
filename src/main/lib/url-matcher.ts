@@ -1,4 +1,4 @@
-import type { UrlMatchType, UrlRuleInput } from '../../shared/ipc';
+import type { UrlMatchType, UrlRuleInput } from '../../shared/types/project';
 
 export function matchesRule(
   url: string,

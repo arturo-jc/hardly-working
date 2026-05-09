@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 
 import { DB_PATH } from '../../shared/app-paths.mjs';
 import { invokeIpc, listIpcChannels } from '../ipc/registry';
-import { createLogger } from '../lib/logger';
+import { createLogger } from '../../shared/logger';
 import { getBrowserWatcherStatus } from '../services/browser-watcher.service';
 import { getFileWatcherStatus } from '../services/file-watcher.service';
 import { getGitWatcherStatus } from '../services/git-watcher.service';

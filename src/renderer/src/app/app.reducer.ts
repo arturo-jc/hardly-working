@@ -1,7 +1,7 @@
 import { createFeature, createReducer, on } from '@ngrx/store';
 
 import { AppActions } from './app.actions';
-import type { BrowserProfile } from '@shared/ipc';
+import type { BrowserProfile } from '@shared/types/project';
 
 export type AppState = {
   browserProfiles: BrowserProfile[];

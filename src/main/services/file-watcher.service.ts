@@ -12,7 +12,7 @@ import {
   type FileChangeType,
 } from '../db/schema';
 import { normalizeFilepath } from '../lib/filepath-matcher';
-import type { Logger } from '../lib/logger';
+import type { Logger } from '../../shared/logger';
 
 let watcher: FSWatcher | null = null;
 let log: Logger | null = null;

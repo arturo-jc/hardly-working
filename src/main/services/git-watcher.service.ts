@@ -5,7 +5,7 @@ import { eq } from 'drizzle-orm';
 
 import { db } from '../db';
 import { projectRepos, repos } from '../db/schema';
-import type { Logger } from '../lib/logger';
+import type { Logger } from '../../shared/logger';
 import { SyncTrigger } from '../lib/sync-trigger';
 import { syncRepo } from './git-sync.service';
 

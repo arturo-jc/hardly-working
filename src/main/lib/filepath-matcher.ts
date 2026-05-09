@@ -1,4 +1,4 @@
-import type { FilePathFilter } from '../../shared/ipc';
+import type { FilePathFilter } from '../../shared/types/filters';
 
 const GLOB_META = /[*?[\]]/;
 

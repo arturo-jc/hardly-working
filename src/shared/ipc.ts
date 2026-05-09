@@ -1,156 +1,19 @@
-// ── Domain types ────────────────────────────────────────────────────────
-
-export type Directory = {
-  id: number;
-  path: string;
-  createdAt: string;
-};
-
-export type Repo = {
-  id: number;
-  path: string;
-  createdAt: string;
-  syncCursor: string | null;
-  lastSyncedAt: string | null;
-};
-
-export type BrowserProfile = {
-  id: number;
-  name: string;
-  path: string;
-  createdAt: string;
-  syncCursor: string | null;
-  lastSyncedAt: string | null;
-};
-
-export type UrlMatchType = 'exact' | 'prefix' | 'contains' | 'regex' | 'domain';
-
-export type UrlRule = {
-  id: number;
-  projectBrowserProfileId: number;
-  pattern: string;
-  matchType: UrlMatchType;
-  createdAt: string;
-};
-
-export type ProjectBrowserProfile = {
-  id: number;
-  browserProfile: BrowserProfile;
-  urlRules: UrlRule[];
-};
-
-export type ProjectDetails = {
-  id: number;
-  name: string;
-  createdAt: string;
-  lastUpdatedAt: string;
-  idleTimeoutSeconds: number;
-  trailingDurationSeconds: number;
-  hourlyRateCents: number | null;
-  currencyCode: string;
-  directories: Directory[];
-  repos: Repo[];
-  browserProfiles: ProjectBrowserProfile[];
-};
-
-// `Project` is the narrow, list-view shape — only the fields that sidebar and
-// the projects list actually render. Derived via `Pick` so it stays in
-// lockstep with `ProjectDetails`.
-export type Project = Pick<ProjectDetails, 'id' | 'name' | 'lastUpdatedAt'>;
-
-export type EventKind = 'file_change' | 'website_visit' | 'commit';
-
-export type FileChangeType = 'create' | 'modify' | 'delete';
-
-export type EventRow = {
-  id: number;
-  kind: EventKind;
-  time: string;
-  changeType?: FileChangeType;
-  filename?: string;
-  filepath?: string;
-  directory?: string;
-  directoryId?: number;
-  name?: string | null;
-  url?: string;
-  browserProfile?: string;
-  browserProfileId?: number;
-  hash?: string;
-  message?: string;
-  description?: string;
-  repo?: string;
-  repoId?: number;
-  extra?: Record<string, unknown>;
-};
-
-export type EventsResponse = {
-  total: number;
-  page: number;
-  pageSize: number;
-  rows: EventRow[];
-};
-
-export type FilePathFilter = {
-  include?: string[];
-  exclude?: string[];
-};
-
-export type UrlRuleInput = { pattern: string; matchType: UrlMatchType };
-
-export type EventFilters = {
-  kinds?: EventKind[];
-  changeTypes?: FileChangeType[];
-  directoryIds?: number[];
-  repoIds?: number[];
-  browserProfileIds?: number[];
-  filePath?: FilePathFilter;
-  urlRules?: UrlRuleInput[];
-  start?: string;
-  end?: string;
-  page?: number;
-  pageSize?: number;
-};
-
-// ── Activity periods ────────────────────────────────────────────────────
-
-export type ActivityPeriod = {
-  start: string;
-  end: string;
-  durationSeconds: number;
-  counts: {
-    file_change: number;
-    website_visit: number;
-    commit: number;
-  };
-  truncatedLeft: boolean;
-  truncatedRight: boolean;
-};
-
-export type ResolveActivityPeriodsResponse = {
-  periods: ActivityPeriod[];
-};
-
-export type TotalActivityDurationResponse = {
-  totalSeconds: number;
-};
-
-// ── Update payload ──────────────────────────────────────────────────────
-
-export type ProjectBrowserProfileInput = {
-  browserProfileId: number;
-  rules: UrlRuleInput[];
-};
-export type UpdateProjectPatch = {
-  name?: string;
-  paths?: string[];
-  browserProfiles?: ProjectBrowserProfileInput[];
-  idleTimeoutSeconds?: number;
-  trailingDurationSeconds?: number;
-  hourlyRateCents?: number | null;
-};
-export type ProjectPathSuggestionsResponse = {
-  paths: string[];
-};
+import type {
+  ResolveActivityPeriodsResponse,
+  TotalActivityDurationResponse,
+} from './types/activity-period';
+import type {
+  EventAttributionRef,
+  EventsResponse,
+} from './types/event';
+import type { EventFilters } from './types/filters';
+import type {
+  BrowserProfile,
+  Project,
+  ProjectDetails,
+  ProjectPathSuggestionsResponse,
+  UpdateProjectPatch,
+} from './types/project';
 
 // ── IPC channel names ───────────────────────────────────────────────────
 
@@ -171,8 +34,6 @@ export const IPC = {
   ACTIVITY_PERIODS_RESOLVE: 'activity-periods:resolve',
   ACTIVITY_PERIODS_TOTAL_DURATION: 'activity-periods:total-duration',
 } as const;
-
-export type EventAttributionRef = { id: number; kind: EventKind };
 
 // ── API type (exposed via preload) ──────────────────────────────────────
 

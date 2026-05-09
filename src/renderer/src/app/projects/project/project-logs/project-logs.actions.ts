@@ -1,6 +1,7 @@
 import { createActionGroup, emptyProps, props } from '@ngrx/store';
 
-import type { EventAttributionRef, EventFilters, EventsResponse } from '@shared/ipc';
+import type { EventAttributionRef, EventsResponse } from '@shared/types/event';
+import type { EventFilters } from '@shared/types/filters';
 
 export const LogsActions = createActionGroup({
   source: 'Logs',

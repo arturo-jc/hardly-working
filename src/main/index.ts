@@ -7,7 +7,7 @@ import {
   stopDiagnosticsServer,
 } from './diagnostics/server';
 import './ipc';
-import { createLogger } from './lib/logger';
+import { createLogger } from '../shared/logger';
 import {
   initFileWatcher,
   startFileWatcher,

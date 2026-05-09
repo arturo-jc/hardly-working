@@ -15,7 +15,7 @@ import {
   type Project,
   type ProjectBrowserProfile,
   type ProjectDetails,
-} from '../../shared/ipc';
+} from '../../shared/types/project';
 
 export function projectExists(projectId: number): boolean {
   const row = db

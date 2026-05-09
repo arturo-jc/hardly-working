@@ -1,6 +1,6 @@
 import { createActionGroup, emptyProps, props } from '@ngrx/store';
 
-import type { Project } from '@shared/ipc';
+import type { Project } from '@shared/types/project';
 
 export const ProjectsActions = createActionGroup({
   source: 'Projects',

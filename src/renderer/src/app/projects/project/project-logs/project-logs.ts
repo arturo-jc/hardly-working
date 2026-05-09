@@ -17,14 +17,9 @@ import { LogsActions } from './project-logs.actions';
 import { logsFeature } from './project-logs.reducer';
 import { projectFeature } from '../project.reducer';
 import { selectCurrentProjectId } from '../../../shared/selectors';
-import type {
-  EventFilters,
-  EventKind,
-  FileChangeType,
-  FilePathFilter,
-  UrlMatchType,
-  UrlRuleInput,
-} from '@shared/ipc';
+import type { EventKind, FileChangeType } from '@shared/types/event';
+import type { EventFilters, FilePathFilter } from '@shared/types/filters';
+import type { UrlMatchType, UrlRuleInput } from '@shared/types/project';
 
 type ColumnKey =
   | 'time'

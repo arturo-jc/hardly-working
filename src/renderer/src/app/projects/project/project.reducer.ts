@@ -2,7 +2,7 @@ import { createFeature, createReducer, on } from '@ngrx/store';
 
 import { ProjectActions } from './project.actions';
 import { ProjectsActions } from '../projects.actions';
-import type { Directory, ProjectBrowserProfile, Repo } from '@shared/ipc';
+import type { Directory, ProjectBrowserProfile, Repo } from '@shared/types/project';
 
 export type ProjectState = {
   id: number | null;

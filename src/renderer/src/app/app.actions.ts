@@ -1,6 +1,6 @@
 import { createActionGroup, emptyProps, props } from '@ngrx/store';
 
-import type { BrowserProfile } from '@shared/ipc';
+import type { BrowserProfile } from '@shared/types/project';
 
 export const AppActions = createActionGroup({
   source: 'App',

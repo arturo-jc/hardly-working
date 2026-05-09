@@ -11,7 +11,7 @@ import { projectFeature } from '../project.reducer';
 import type {
   ProjectBrowserProfileInput,
   UrlMatchType,
-} from '@shared/ipc';
+} from '@shared/types/project';
 import { ButtonModule } from 'primeng/button';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';

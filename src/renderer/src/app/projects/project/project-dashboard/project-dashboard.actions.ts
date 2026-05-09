@@ -1,6 +1,6 @@
 import { createActionGroup, emptyProps, props } from '@ngrx/store';
 
-import type { ActivityPeriod } from '@shared/ipc';
+import type { ActivityPeriod } from '@shared/types/activity-period';
 
 export type DashboardPeriodKey = 'thisMonth' | 'lifetime';
 

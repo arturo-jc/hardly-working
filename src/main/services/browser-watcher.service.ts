@@ -5,7 +5,7 @@ import { eq } from 'drizzle-orm';
 
 import { db } from '../db';
 import { browserProfiles, projectBrowserProfiles } from '../db/schema';
-import type { Logger } from '../lib/logger';
+import type { Logger } from '../../shared/logger';
 import { SyncTrigger } from '../lib/sync-trigger';
 import { syncBrowserProfile } from './browser-sync.service';
 

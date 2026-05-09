@@ -14,7 +14,7 @@ import {
   urlRules,
   type UrlMatchType,
 } from '../db/schema';
-import type { Project } from '../../shared/ipc';
+import type { Project } from '../../shared/types/project';
 import { projectExists } from './project-query.service';
 
 export type UrlRuleInput = { pattern: string; matchType: UrlMatchType };

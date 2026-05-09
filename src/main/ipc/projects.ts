@@ -1,11 +1,9 @@
 import { readdir } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join } from 'node:path';
 
-import {
-  IPC,
-  type EventAttributionRef,
-  type EventFilters,
-} from '../../shared/ipc';
+import { IPC } from '../../shared/ipc';
+import type { EventAttributionRef } from '../../shared/types/event';
+import type { EventFilters } from '../../shared/types/filters';
 import {
   discoverBrowserProfiles,
   listBrowserProfiles,

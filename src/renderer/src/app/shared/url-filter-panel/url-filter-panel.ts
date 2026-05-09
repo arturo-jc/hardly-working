@@ -8,7 +8,7 @@ import { ButtonModule } from 'primeng/button';
 import { PanelModule } from 'primeng/panel';
 import { PanelDesignTokens } from '@primeuix/themes/types/panel';
 
-import type { UrlMatchType, UrlRuleInput } from '@shared/ipc';
+import type { UrlMatchType, UrlRuleInput } from '@shared/types/project';
 import { SelectInputGroup } from '../select-input-group/select-input-group';
 
 const MATCH_TYPE_OPTIONS: { label: string; value: UrlMatchType }[] = [
