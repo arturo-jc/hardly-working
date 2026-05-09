@@ -7,9 +7,8 @@
     "types": ["node"]
   },
   "include": [
-    "src/main/**/*.ts",
+    "src/app/**/*.ts",
     "src/core/**/*.ts",
-    "src/preload/**/*.ts",
     "src/shared/**/*.ts",
     "electron.vite.config.ts"
   ]

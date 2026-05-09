@@ -5,9 +5,15 @@ import tailwindcss from '@tailwindcss/postcss';
 
 export default defineConfig({
   main: {
+    build: {
+      lib: { entry: { index: resolve(__dirname, 'src/app/main.ts') } },
+    },
     plugins: [externalizeDepsPlugin()],
   },
   preload: {
+    build: {
+      lib: { entry: { index: resolve(__dirname, 'src/app/preload.ts') } },
+    },
     plugins: [externalizeDepsPlugin()],
   },
   renderer: {
