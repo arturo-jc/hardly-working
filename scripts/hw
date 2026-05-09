@@ -1,0 +1,39 @@
+#!/bin/bash
+set -euo pipefail
+
+PROJECT_DIR="$HOME/Code/hardly-working"
+TMUX_SOCKET="hardly-working"
+
+if tmux -L "$TMUX_SOCKET" has-session -t dev >/dev/null 2>&1 || \
+   tmux -L "$TMUX_SOCKET" has-session -t logs >/dev/null 2>&1; then
+  echo "hardly-working workspace is already running."
+  exit 1
+fi
+
+# Load nvm and use the version from .nvmrc
+export NVM_DIR="$HOME/.nvm"
+# shellcheck disable=SC1090
+[ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
+
+cd "$PROJECT_DIR"
+nvm use --silent
+
+# 0) Banner
+oh-my-logo "Hardly Working" matrix --filled --block-font=tiny
+
+# 1) Logs session: dev server
+tmux -L "$TMUX_SOCKET" new-session -d -s logs -n dev
+tmux -L "$TMUX_SOCKET" send-keys -t logs:1 "cd '$PROJECT_DIR'" C-m
+tmux -L "$TMUX_SOCKET" send-keys -t logs:1 "npm run dev" C-m
+
+# 2) Editor session
+tmux -L "$TMUX_SOCKET" new-session -d -s dev -n editor
+tmux -L "$TMUX_SOCKET" send-keys -t dev:1 "cd '$PROJECT_DIR'" C-m
+tmux -L "$TMUX_SOCKET" send-keys -t dev:1 "nvim" C-m
+
+tmux -L "$TMUX_SOCKET" new-window -t dev:2 -n claude
+tmux -L "$TMUX_SOCKET" send-keys -t dev:2 "cd '$PROJECT_DIR'" C-m
+tmux -L "$TMUX_SOCKET" send-keys -t dev:2 "claude" C-m
+
+# 3) Land on dev
+tmux -L "$TMUX_SOCKET" attach-session -t dev
