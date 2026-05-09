@@ -18,6 +18,7 @@ let watcher: FSWatcher | null = null;
 let log: Logger | null = null;
 
 let rootToDirectoryId = new Map<string, number>();
+let watchedRoots: string[] = [];
 
 function recordChange(
   changeType: FileChangeType,
@@ -96,6 +97,7 @@ export async function startFileWatcher(): Promise<void> {
     watcher = null;
   }
   rootToDirectoryId = new Map();
+  watchedRoots = [];
 
   const all = loadActiveDirectories();
   if (all.length === 0) {
@@ -121,6 +123,7 @@ export async function startFileWatcher(): Promise<void> {
 
   for (const d of valid) rootToDirectoryId.set(d.path, d.id);
   const roots = valid.map((d) => d.path);
+  watchedRoots = roots;
 
   watcher = chokidar.watch(roots, {
     ignoreInitial: true,
@@ -166,8 +169,21 @@ export async function stopFileWatcher(): Promise<void> {
     watcher = null;
   }
   rootToDirectoryId = new Map();
+  watchedRoots = [];
 }
 
 export function initFileWatcher(logger: Logger): void {
   log = logger;
+}
+
+export function getFileWatcherStatus(): {
+  initialized: boolean;
+  running: boolean;
+  watching: string[];
+} {
+  return {
+    initialized: log !== null,
+    running: watcher !== null,
+    watching: [...watchedRoots],
+  };
 }

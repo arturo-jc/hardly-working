@@ -14,6 +14,7 @@ let log: Logger | null = null;
 let trigger: SyncTrigger | null = null;
 
 let watchedFileToProfileId = new Map<string, number>();
+let watchedProfiles: string[] = [];
 
 function isValidBrowserProfile(path: string): boolean {
   try {
@@ -76,6 +77,7 @@ export async function startBrowserWatcher(): Promise<void> {
   }
   trigger.reset();
   watchedFileToProfileId = new Map();
+  watchedProfiles = [];
 
   const all = loadActiveBrowserProfiles();
   if (all.length === 0) {
@@ -107,6 +109,7 @@ export async function startBrowserWatcher(): Promise<void> {
       watchPaths.push(f);
     }
   }
+  watchedProfiles = valid.map((p) => p.path);
 
   watcher = chokidar.watch(watchPaths, {
     ignoreInitial: true,
@@ -142,4 +145,17 @@ export async function stopBrowserWatcher(): Promise<void> {
   }
   trigger?.reset();
   watchedFileToProfileId = new Map();
+  watchedProfiles = [];
+}
+
+export function getBrowserWatcherStatus(): {
+  initialized: boolean;
+  running: boolean;
+  watching: string[];
+} {
+  return {
+    initialized: log !== null && trigger !== null,
+    running: watcher !== null,
+    watching: [...watchedProfiles],
+  };
 }

@@ -19,6 +19,11 @@ Output is JSON. Raw SQL runs with SQLite `query_only` enabled and rejects
 non-read statements by default; use `--write` on `db query` only for intentional
 local repair work.
 
+The CLI is the human/script diagnostics surface for persisted local data. Its DB
+logic lives in shared Node diagnostics helpers so other wrappers can return the
+same results instead of rebuilding project snapshots, event queries, or
+integrity checks.
+
 ## Dev diagnostics HTTP bridge
 
 For local IPC/debug introspection, the Electron main process can expose a
@@ -43,5 +48,35 @@ curl -s 127.0.0.1:4017/ipc/projects:get -d '{"args":[1]}'
 ```
 
 Read-only DB introspection is available outside the IPC surface: `GET /health`,
-`GET /debug/db-path`, `GET /debug/db/counts`, and `POST /debug/db/query`. Raw
-SQL defaults to read-only; non-read statements require `"write": true`.
+`GET /debug/db-path`, `GET /debug/db/counts`, `GET /debug/db/schema`,
+`GET /debug/db/integrity`, and `POST /debug/db/query`. Raw SQL defaults to
+read-only; non-read statements require `"write": true`. Live watcher state is
+available at `GET /debug/watcher/status`.
+
+## MCP diagnostics server
+
+Coding agents can use the thin stdio MCP wrapper:
+
+```sh
+npm run mcp
+```
+
+DB tools (`db_path`, `db_schema`, `db_counts`, `db_query`, `db_integrity`,
+`project_snapshot`, `project_events`) call the same shared diagnostics helpers
+used by the CLI and do not launch Electron. Raw SQL remains read-only and
+rejects mutating first keywords by default.
+
+Live tools (`live_health`, `live_projects_list`, `live_project_get`,
+`live_events_query`, `live_activity_periods_resolve`,
+`live_activity_periods_total_duration`, `live_watcher_status`) call the local
+HTTP diagnostics API. Start Electron with diagnostics enabled, then point MCP at
+the logged URL:
+
+```sh
+HARDLY_WORKING_DIAGNOSTICS_HTTP=1 npm run dev
+HARDLY_WORKING_DIAGNOSTICS_URL=http://127.0.0.1:4017 npm run mcp
+```
+
+MCP intentionally does not re-implement DB, project, event, activity-period,
+IPC, or watcher logic. It wraps the CLI/shared DB helpers for persisted data and
+the HTTP diagnostics API for live main-process behavior.

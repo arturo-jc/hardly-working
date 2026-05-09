@@ -115,7 +115,10 @@ digest filesystem events directly for those two.
   same `activity.sqlite` file without launching Electron. Output is JSON.
   Useful commands: `path`, `tables`, `counts`, `query`, `project`, `events`,
   `integrity`. Raw SQL defaults to SQLite `query_only` mode and rejects
-  non-read statements unless `db query --write` is passed.
+  non-read statements unless `db query --write` is passed. DB diagnostics logic
+  lives in `src/diagnostics/db.mjs`; CLI and MCP both call that module so
+  project snapshots, event queries, counts, raw query safety, and integrity
+  checks do not drift.
 - **Dev diagnostics HTTP bridge:** `HARDLY_WORKING_DIAGNOSTICS_HTTP=1 npm run dev`
   starts a main-process-only JSON server on `127.0.0.1` for local introspection
   and IPC debugging. It is not a user-facing feature. The server lives in
@@ -126,7 +129,17 @@ digest filesystem events directly for those two.
   `ipcMain.handle` is bound to (registered through `src/main/ipc/registry.ts`),
   so the bridge cannot diverge from the renderer's IPC surface. Non-IPC
   endpoints — `GET /health`, `GET /debug/db-path`, `GET /debug/db/counts`,
-  `POST /debug/db/query` — exist for raw DB introspection.
+  `GET /debug/db/schema`, `GET /debug/db/integrity`, `POST /debug/db/query`,
+  and `GET /debug/watcher/status` — exist for raw DB and watcher
+  introspection. DB endpoints call the same shared diagnostics DB helpers as the
+  CLI.
+- **MCP diagnostics wrapper:** `npm run mcp` starts `src/mcp/server.mjs`, a
+  stdio MCP server for coding agents. It must stay a strict wrapper: DB tools
+  call `src/diagnostics/db.mjs`; live tools call the local HTTP diagnostics API
+  configured with `HARDLY_WORKING_DIAGNOSTICS_URL`. Do not import or launch
+  Electron from MCP, do not bind network listeners from MCP, and do not copy
+  project snapshot, event query, activity-period, IPC, watcher, or integrity
+  logic into MCP.
 
 ## Terminology: `logs` vs `events`
 
@@ -152,6 +165,8 @@ src/
     services/                           # watchers, sync, period resolver, project updates
     ipc/                                # one file per channel group; index.ts registers all
   preload/index.ts                      # typed window.api bridge
+  diagnostics/                          # Node-only shared diagnostics helpers for CLI/MCP/HTTP
+  mcp/server.mjs                        # stdio MCP wrapper over diagnostics helpers + HTTP
   shared/ipc.ts                         # shared types + IPC channel constants
   renderer/src/app/
     app.{ts,html,routes.ts,config.ts}

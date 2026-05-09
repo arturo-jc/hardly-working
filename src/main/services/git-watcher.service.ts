@@ -14,6 +14,7 @@ let log: Logger | null = null;
 let trigger: SyncTrigger | null = null;
 
 let gitDirToRepoId = new Map<string, number>();
+let watchedRepos: string[] = [];
 
 function isValidRepo(path: string): boolean {
   try {
@@ -77,6 +78,7 @@ export async function startGitWatcher(): Promise<void> {
   }
   trigger.reset();
   gitDirToRepoId = new Map();
+  watchedRepos = [];
 
   const all = loadActiveRepos();
   if (all.length === 0) {
@@ -114,6 +116,7 @@ export async function startGitWatcher(): Promise<void> {
       join(gitDir, 'logs', 'refs', 'heads'),
     );
   }
+  watchedRepos = valid.map((r) => r.path);
 
   watcher = chokidar.watch(watchPaths, {
     ignoreInitial: true,
@@ -148,4 +151,17 @@ export async function stopGitWatcher(): Promise<void> {
   }
   trigger?.reset();
   gitDirToRepoId = new Map();
+  watchedRepos = [];
+}
+
+export function getGitWatcherStatus(): {
+  initialized: boolean;
+  running: boolean;
+  watching: string[];
+} {
+  return {
+    initialized: log !== null && trigger !== null,
+    running: watcher !== null,
+    watching: [...watchedRepos],
+  };
 }

@@ -2,7 +2,7 @@ import Database from 'better-sqlite3';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { mkdirSync } from 'node:fs';
 
-import { DB_DIR, DB_PATH } from './path';
+import { DB_DIR, DB_PATH } from '../../shared/app-paths.mjs';
 import * as schema from './schema';
 
 mkdirSync(DB_DIR, { recursive: true });

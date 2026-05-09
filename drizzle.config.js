@@ -1,6 +1,6 @@
 import { defineConfig } from 'drizzle-kit';
 import { mkdirSync } from 'node:fs';
-import { DB_DIR, DB_PATH } from './src/main/db/path';
+import { DB_DIR, DB_PATH } from './src/shared/app-paths.mjs';
 mkdirSync(DB_DIR, { recursive: true });
 // drizzle-kit uses a separate driver for `push` than the runtime. Runtime is
 // still `better-sqlite3` (rebuilt for Electron's Node ABI by postinstall);
