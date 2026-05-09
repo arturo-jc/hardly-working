@@ -1,0 +1,10 @@
+@import 'cal-heatmap/cal-heatmap.css';
+
+.app-activity-heatmap .ch-domain-text {
+  fill: var(--p-text-muted-color);
+  font-size: 0.75rem;
+}
+
+.app-activity-heatmap .ch-subdomain-bg {
+  fill: var(--p-surface-800);
+}

@@ -8,12 +8,13 @@ import {
 } from './project-dashboard.reducer';
 import { PeriodSummaryCard } from './period-summary-card/period-summary-card';
 import { WeeklyHoursChart } from './weekly-hours-chart/weekly-hours-chart';
+import { ActivityHeatMap } from './activity-heatmap/activity-heatmap';
 import { projectFeature } from '../project.reducer';
 
 @Component({
   selector: 'app-project-dashboard',
   standalone: true,
-  imports: [PeriodSummaryCard, WeeklyHoursChart],
+  imports: [PeriodSummaryCard, WeeklyHoursChart, ActivityHeatMap],
   templateUrl: './project-dashboard.html',
 })
 export class ProjectDashboard {

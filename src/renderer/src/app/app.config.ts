@@ -17,6 +17,8 @@ import { timelineFeature } from './projects/project/project-timeline/project-tim
 import * as timelineEffects from './projects/project/project-timeline/project-timeline.effects';
 import { dashboardFeature } from './projects/project/project-dashboard/project-dashboard.reducer';
 import * as dashboardEffects from './projects/project/project-dashboard/project-dashboard.effects';
+import { activityHeatmapFeature } from './projects/project/project-dashboard/activity-heatmap/activity-heatmap.reducer';
+import * as activityHeatmapEffects from './projects/project/project-dashboard/activity-heatmap/activity-heatmap.effects';
 import { providePrimeNG } from 'primeng/config';
 import Aura from '@primeuix/themes/aura';
 
@@ -34,6 +36,7 @@ export const appConfig: ApplicationConfig = {
     provideState(logsFeature),
     provideState(timelineFeature),
     provideState(dashboardFeature),
+    provideState(activityHeatmapFeature),
     provideRouterStore(),
     provideEffects(
       appEffects,
@@ -42,6 +45,7 @@ export const appConfig: ApplicationConfig = {
       logsEffects,
       timelineEffects,
       dashboardEffects,
+      activityHeatmapEffects,
     ),
   ],
 };

@@ -13,6 +13,7 @@ import { TableModule, TableLazyLoadEvent } from 'primeng/table';
 import { FilterPanel, FilterPanelOption } from '../../../shared/filter-panel/filter-panel';
 import { FilepathFilterPanel } from '../../../shared/filepath-filter-panel/filepath-filter-panel';
 import { UrlFilterPanel } from '../../../shared/url-filter-panel/url-filter-panel';
+import { kindOptions } from '../../../shared/event-kind-options';
 import { LogsActions } from './project-logs.actions';
 import { logsFeature } from './project-logs.reducer';
 import { projectFeature } from '../project.reducer';
@@ -104,11 +105,7 @@ export class ProjectLogs {
       .map((p) => ({ label: p.browserProfile.name, value: p.browserProfile.id })),
   );
 
-  kindOptions = [
-    { label: 'File change', value: 'file_change', icon: 'pi pi-file-edit' },
-    { label: 'Website visit', value: 'website_visit', icon: 'pi pi-globe' },
-    { label: 'Commit', value: 'commit', icon: 'pi pi-github' },
-  ];
+  kindOptions = kindOptions;
 
   changeTypeOptions: { label: string; value: FileChangeType; icon: string }[] = [
     { label: 'Created', value: 'create', icon: 'pi pi-plus' },
