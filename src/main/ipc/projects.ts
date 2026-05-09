@@ -1,47 +1,26 @@
-import { readdir } from 'node:fs/promises';
-import { basename, dirname, isAbsolute, join } from 'node:path';
-
 import { IPC } from '../../shared/ipc';
 import type { EventAttributionRef } from '../../shared/types/event';
 import type { EventFilters } from '../../shared/types/filters';
+import type { UpdateProjectPatch } from '../../shared/types/project';
+import {
+  deleteEventAttributions,
+  queryEvents,
+} from '../../core/events/query';
+import { suggestProjectPaths } from '../../core/projects/path-suggestions';
+import * as projectQueries from '../../core/projects/query';
+import {
+  createProject,
+  deleteProject,
+  updateProject,
+} from '../../core/projects/update';
 import {
   discoverBrowserProfiles,
   listBrowserProfiles,
 } from '../services/browser-profile-discovery.service';
 import { restartBrowserWatcher } from '../services/browser-watcher.service';
-import {
-  deleteEventAttributions,
-  queryEvents,
-} from '../../core/events/query';
 import { restartFileWatcher } from '../services/file-watcher.service';
 import { restartGitWatcher } from '../services/git-watcher.service';
-import * as projectQueries from '../services/project-query.service';
-import {
-  createProject,
-  deleteProject,
-  updateProject,
-  type UpdateProjectPatch,
-} from '../services/project-update.service';
 import { registerIpc } from './registry';
-
-function parsePathSuggestionQuery(
-  query: string,
-): { parentDir: string; partialSegment: string } | null {
-  if (!query || !isAbsolute(query)) return null;
-
-  if (query.endsWith('/')) {
-    const trimmed = query.replace(/\/+$/, '');
-    return {
-      parentDir: trimmed === '' ? '/' : trimmed,
-      partialSegment: '',
-    };
-  }
-
-  return {
-    parentDir: dirname(query),
-    partialSegment: basename(query),
-  };
-}
 
 // ── projects ──────────────────────────────────────────────────────────
 
@@ -82,26 +61,8 @@ registerIpc(IPC.PROJECTS_DELETE, async (_event, projectId: number) => {
   return result;
 });
 
-registerIpc(IPC.PROJECTS_SUGGEST_PATHS, async (_event, query: string) => {
-  const parsed = parsePathSuggestionQuery(query);
-  if (!parsed) return { paths: [] };
-
-  try {
-    const partialSegmentLower = parsed.partialSegment.toLocaleLowerCase();
-    const entries = await readdir(parsed.parentDir, { withFileTypes: true });
-    const paths = entries
-      .filter((entry) => entry.isDirectory())
-      .filter((entry) => entry.name.toLocaleLowerCase().startsWith(partialSegmentLower))
-      .map((entry) => join(parsed.parentDir, entry.name))
-      .sort(
-        (a, b) =>
-          a.localeCompare(b, undefined, { sensitivity: 'base' }) ||
-          a.localeCompare(b),
-      );
-    return { paths };
-  } catch {
-    return { paths: [] };
-  }
+registerIpc(IPC.PROJECTS_SUGGEST_PATHS, (_event, query: string) => {
+  return suggestProjectPaths(query);
 });
 
 // ── browser profiles ─────────────────────────────────────────────────

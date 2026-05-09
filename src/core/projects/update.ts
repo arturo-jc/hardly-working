@@ -1,8 +1,7 @@
-import { execFileSync } from 'node:child_process';
 import { existsSync, statSync } from 'node:fs';
 import { and, eq, sql } from 'drizzle-orm';
 
-import { db } from '../../core/db/client';
+import { db } from '../db/client';
 import {
   browserProfiles,
   directories,
@@ -12,24 +11,15 @@ import {
   projects,
   repos,
   urlRules,
-  type UrlMatchType,
-} from '../../core/db/schema';
-import type { Project } from '../../shared/types/project';
-import { projectExists } from './project-query.service';
-
-export type UrlRuleInput = { pattern: string; matchType: UrlMatchType };
-export type ProjectBrowserProfileInput = {
-  browserProfileId: number;
-  rules: UrlRuleInput[];
-};
-export type UpdateProjectPatch = {
-  name?: string;
-  paths?: string[];
-  browserProfiles?: ProjectBrowserProfileInput[];
-  idleTimeoutSeconds?: number;
-  trailingDurationSeconds?: number;
-  hourlyRateCents?: number | null;
-};
+} from '../db/schema';
+import type {
+  Project,
+  ProjectBrowserProfileInput,
+  UpdateProjectPatch,
+  UrlMatchType,
+} from '../../shared/types/project';
+import { resolveGitRoot } from '../ingest/git/root-resolver';
+import { projectExists } from './query';
 
 const MAX_IDLE_TIMEOUT_SECONDS = 14400;
 
@@ -52,19 +42,6 @@ function isDirectory(path: string): boolean {
     return statSync(path).isDirectory();
   } catch {
     return false;
-  }
-}
-
-function resolveGitRoot(path: string): string | null {
-  try {
-    const out = execFileSync('git', ['-C', path, 'rev-parse', '--show-toplevel'], {
-      stdio: ['ignore', 'pipe', 'ignore'],
-    })
-      .toString('utf8')
-      .trim();
-    return out || null;
-  } catch {
-    return null;
   }
 }
 

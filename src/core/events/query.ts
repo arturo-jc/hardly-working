@@ -19,7 +19,7 @@ import {
   makeFilePathPredicate,
 } from './filepath-matcher';
 import { makeUrlPredicate } from './url-matcher';
-import { projectExists } from '../../main/services/project-query.service';
+import { projectExists } from '../projects/query';
 
 type UnifiedRow = {
   id: number;
