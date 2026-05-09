@@ -1,6 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import { UIChart } from 'primeng/chart';
 import { Skeleton } from 'primeng/skeleton';
+import { $dt } from '@primeuix/themes';
 
 import type { DailyBucket } from '../project-dashboard.reducer';
 import { formatHoursMinutes } from '../../../../shared/format-duration';
@@ -14,14 +15,6 @@ type ChartData = {
     borderRadius: number;
   }[];
 };
-
-function readThemePrimaryColor(): string {
-  return (
-    getComputedStyle(document.documentElement)
-      .getPropertyValue('--p-primary-color')
-      .trim() || '#6366f1'
-  );
-}
 
 @Component({
   selector: 'app-weekly-hours-chart',
@@ -40,7 +33,7 @@ export class WeeklyHoursChart {
       {
         label: 'Hours',
         data: this.buckets().map((b) => b.totalSeconds / 3600),
-        backgroundColor: readThemePrimaryColor(),
+        backgroundColor: $dt('primary.500').value as string,
         borderRadius: 4,
       },
     ],
