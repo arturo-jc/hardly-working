@@ -33,7 +33,7 @@ export class WeeklyHoursChart {
       {
         label: 'Hours',
         data: this.buckets().map((b) => b.totalSeconds / 3600),
-        backgroundColor: $dt('primary.500').value as string,
+        backgroundColor: $dt('primary.400').value as string,
         borderRadius: 4,
       },
     ],
