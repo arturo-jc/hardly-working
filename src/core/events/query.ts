@@ -13,7 +13,13 @@ import {
   type FileChangeType,
 } from '../../shared/types/event';
 import { type EventFilters } from '../../shared/types/filters';
-import { buildEventsQuery, flattenEventRow } from '../db/queries/events.mjs';
+import {
+  buildEventsQuery,
+  buildFileChangeWhere,
+  buildWebsiteVisitWhere,
+  flattenEventRow,
+  getIncludedKinds,
+} from '../db/queries/events.mjs';
 import {
   buildFilePathIncludePrefilter,
   makeFilePathPredicate,
@@ -35,14 +41,9 @@ export function queryEvents(
   if (!projectExists(projectId)) throw new Error('project not found');
 
   const q = filters ?? {};
-  const hasKinds = !!(q.kinds && q.kinds.length > 0);
-  const hasChangeTypeFilter = !!(q.changeTypes && q.changeTypes.length > 0);
-  const hasDirFilter = !!(q.directoryIds && q.directoryIds.length > 0);
-  const hasRepoFilter = !!(q.repoIds && q.repoIds.length > 0);
-  const hasProfileFilter = !!(q.browserProfileIds && q.browserProfileIds.length > 0);
   const filePathPredicate = q.filePath ? makeFilePathPredicate(q.filePath) : null;
   const urlPredicate = makeUrlPredicate(q.urlRules);
-  const kindAllowed = (k: EventKind) => !hasKinds || q.kinds!.includes(k);
+  const included = getIncludedKinds(q);
 
   const page = Math.max(1, parseInt(String(q.page ?? '1'), 10) || 1);
   const pageSize = Math.min(
@@ -51,31 +52,14 @@ export function queryEvents(
   );
 
   if (filePathPredicate) {
-    const wantFile =
-      kindAllowed('file_change') && !hasRepoFilter && !hasProfileFilter;
-    if (!wantFile) return { total: 0, page, pageSize, rows: [] };
+    if (!included.file_change) return { total: 0, page, pageSize, rows: [] };
 
-    const where: string[] = ['pfc.project_id = ?'];
-    const params: unknown[] = [projectId];
-    if (q.start) {
-      where.push('fc.time >= ?');
-      params.push(q.start);
-    }
-    if (q.end) {
-      where.push('fc.time <= ?');
-      params.push(q.end);
-    }
-    if (hasDirFilter) {
-      where.push(`fc.directory_id IN (${q.directoryIds!.map(() => '?').join(',')})`);
-      params.push(...q.directoryIds!);
-    }
-    if (hasChangeTypeFilter) {
-      where.push(`fc.change_type IN (${q.changeTypes!.map(() => '?').join(',')})`);
-      params.push(...q.changeTypes!);
-    }
+    const w = buildFileChangeWhere(projectId, q);
+    const whereParts = [w.where];
+    const params: unknown[] = [...w.params];
     const prefilter = buildFilePathIncludePrefilter(q.filePath?.include, 'fc.filepath_norm');
     if (prefilter) {
-      where.push(prefilter.clause);
+      whereParts.push(prefilter.clause);
       params.push(...prefilter.params);
     }
 
@@ -88,7 +72,7 @@ export function queryEvents(
            FROM project_file_changes pfc
            JOIN file_changes fc ON fc.id = pfc.file_change_id
            JOIN directories d   ON d.id = fc.directory_id
-          WHERE ${where.join(' AND ')}
+          WHERE ${whereParts.join(' AND ')}
           ORDER BY fc.time DESC`,
       )
       .all(...params) as {
@@ -122,29 +106,9 @@ export function queryEvents(
   }
 
   if (urlPredicate) {
-    const wantVisit =
-      kindAllowed('website_visit') &&
-      !hasDirFilter &&
-      !hasRepoFilter &&
-      !hasChangeTypeFilter;
-    if (!wantVisit) return { total: 0, page, pageSize, rows: [] };
+    if (!included.website_visit) return { total: 0, page, pageSize, rows: [] };
 
-    const where: string[] = ['pwv.project_id = ?'];
-    const params: unknown[] = [projectId];
-    if (q.start) {
-      where.push('wv.time >= ?');
-      params.push(q.start);
-    }
-    if (q.end) {
-      where.push('wv.time <= ?');
-      params.push(q.end);
-    }
-    if (hasProfileFilter) {
-      where.push(
-        `wv.browser_profile_id IN (${q.browserProfileIds!.map(() => '?').join(',')})`,
-      );
-      params.push(...q.browserProfileIds!);
-    }
+    const w = buildWebsiteVisitWhere(projectId, q);
 
     const rows = sqlite
       .prepare(
@@ -154,10 +118,10 @@ export function queryEvents(
            FROM project_website_visits pwv
            JOIN website_visits wv   ON wv.id = pwv.website_visit_id
            JOIN browser_profiles bp ON bp.id = wv.browser_profile_id
-          WHERE ${where.join(' AND ')}
+          WHERE ${w.where}
           ORDER BY wv.time DESC`,
       )
-      .all(...params) as {
+      .all(...w.params) as {
       id: number;
       time: string;
       name: string | null;

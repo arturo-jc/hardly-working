@@ -1,6 +1,7 @@
 import { IPC } from '../../shared/ipc';
 import type { EventAttributionRef } from '../../shared/types/event';
-import type { EventFilters } from '../../shared/types/filters';
+import type { EventDayCountFilters, EventFilters } from '../../shared/types/filters';
+import { queryEventDayCounts } from '../../core/events/day-counts';
 import {
   deleteEventAttributions,
   queryEvents,
@@ -11,6 +12,13 @@ registerIpc(
   IPC.EVENTS_QUERY,
   (_event, projectId: number, filters: EventFilters) => {
     return queryEvents(projectId, filters);
+  },
+);
+
+registerIpc(
+  IPC.EVENTS_DAY_COUNTS,
+  (_event, projectId: number, filters: EventDayCountFilters) => {
+    return queryEventDayCounts(projectId, filters);
   },
 );
 

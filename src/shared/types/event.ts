@@ -31,3 +31,9 @@ export type EventsResponse = {
 };
 
 export type EventAttributionRef = { id: number; kind: EventKind };
+
+export type DayCount = {
+  day: string;
+  kind: EventKind;
+  count: number;
+};

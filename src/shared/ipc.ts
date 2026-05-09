@@ -3,10 +3,11 @@ import type {
   TotalActivityDurationResponse,
 } from './types/activity-period';
 import type {
+  DayCount,
   EventAttributionRef,
   EventsResponse,
 } from './types/event';
-import type { EventFilters } from './types/filters';
+import type { EventDayCountFilters, EventFilters } from './types/filters';
 import type {
   BrowserProfile,
   Project,
@@ -29,6 +30,7 @@ export const IPC = {
   BROWSER_PROFILES_DISCOVER: 'browser-profiles:discover',
 
   EVENTS_QUERY: 'events:query',
+  EVENTS_DAY_COUNTS: 'events:day-counts',
   EVENTS_DELETE_ATTRIBUTIONS: 'events:delete-attributions',
 
   ACTIVITY_PERIODS_RESOLVE: 'activity-periods:resolve',
@@ -52,6 +54,7 @@ export type ElectronApi = {
   };
   events: {
     query(projectId: number, filters: EventFilters): Promise<EventsResponse>;
+    dayCounts(projectId: number, filters: EventDayCountFilters): Promise<DayCount[]>;
     deleteAttributions(projectId: number, items: EventAttributionRef[]): Promise<{ deleted: number }>;
   };
   activityPeriods: {

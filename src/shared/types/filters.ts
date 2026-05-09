@@ -19,3 +19,5 @@ export type EventFilters = {
   page?: number;
   pageSize?: number;
 };
+
+export type EventDayCountFilters = Pick<EventFilters, 'kinds' | 'start' | 'end'>;

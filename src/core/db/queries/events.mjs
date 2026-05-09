@@ -1,13 +1,20 @@
-// Shared SQL builder for the unified events query.
+// Shared SQL builders for project-attributed event queries.
 //
-// Produces a count + paged-data pair of statements that UNION ALL the three
-// per-kind selects, each emitting `{id, kind, time, payload}` where `payload`
-// is a JSON string carrying the kind-specific columns. Both the TS main
-// process (Drizzle/better-sqlite3) and the Node-pure diagnostics core (libsql)
-// consume the same SQL.
+// Two consumers exist today:
+//   - `buildEventsQuery` — count + paged-data pair that UNION ALLs the three
+//     per-kind selects, each emitting `{id, kind, time, payload}` where payload
+//     is a JSON string carrying the kind-specific columns. Used by the TS main
+//     process (Drizzle/better-sqlite3) and the Node-pure diagnostics core
+//     (libsql).
+//   - `buildEventDayCountsQuery` — UNION ALLs `{time, kind}` per kind (no
+//     dimension JOINs), wrapped in `date(time, 'localtime')` bucketing for the
+//     activity heatmap.
 //
-// JS-side post-filters (filePath glob, urlRules) are NOT handled here; callers
-// that need them apply their own predicates after fetching rows.
+// Both share `getIncludedKinds` (cross-kind suppression) and the per-kind
+// WHERE-fragment builders. JS-side post-filters (filePath glob, urlRules) are
+// NOT handled here; callers that need them apply their own predicates after
+// fetching rows. The TS-side fast paths in core/events/query.ts also reuse the
+// per-kind WHERE helpers exported here.
 
 const ALL_KINDS = ['file_change', 'website_visit', 'commit'];
 
@@ -26,50 +33,92 @@ function clampPageSize(raw) {
   );
 }
 
+// Cross-kind suppression: a filter that targets one kind's dimension table
+// (e.g. `repoIds`) excludes the arms that have no such dimension.
+export function getIncludedKinds(filters = {}) {
+  const kindSet = new Set(
+    filters.kinds && filters.kinds.length > 0 ? filters.kinds : ALL_KINDS,
+  );
+  const hasDir = (filters.directoryIds?.length ?? 0) > 0;
+  const hasRepo = (filters.repoIds?.length ?? 0) > 0;
+  const hasProfile = (filters.browserProfileIds?.length ?? 0) > 0;
+  const hasChangeType = (filters.changeTypes?.length ?? 0) > 0;
+
+  return {
+    file_change: kindSet.has('file_change') && !hasRepo && !hasProfile,
+    website_visit:
+      kindSet.has('website_visit') && !hasDir && !hasRepo && !hasChangeType,
+    commit: kindSet.has('commit') && !hasDir && !hasProfile && !hasChangeType,
+  };
+}
+
+export function buildFileChangeWhere(projectId, filters = {}) {
+  const where = ['pfc.project_id = ?'];
+  const params = [projectId];
+  if (filters.start) {
+    where.push('fc.time >= ?');
+    params.push(filters.start);
+  }
+  if (filters.end) {
+    where.push('fc.time <= ?');
+    params.push(filters.end);
+  }
+  if (filters.directoryIds && filters.directoryIds.length > 0) {
+    where.push(`fc.directory_id IN (${inPlaceholders(filters.directoryIds)})`);
+    params.push(...filters.directoryIds);
+  }
+  if (filters.changeTypes && filters.changeTypes.length > 0) {
+    where.push(`fc.change_type IN (${inPlaceholders(filters.changeTypes)})`);
+    params.push(...filters.changeTypes);
+  }
+  return { where: where.join(' AND '), params };
+}
+
+export function buildWebsiteVisitWhere(projectId, filters = {}) {
+  const where = ['pwv.project_id = ?'];
+  const params = [projectId];
+  if (filters.start) {
+    where.push('wv.time >= ?');
+    params.push(filters.start);
+  }
+  if (filters.end) {
+    where.push('wv.time <= ?');
+    params.push(filters.end);
+  }
+  if (filters.browserProfileIds && filters.browserProfileIds.length > 0) {
+    where.push(
+      `wv.browser_profile_id IN (${inPlaceholders(filters.browserProfileIds)})`,
+    );
+    params.push(...filters.browserProfileIds);
+  }
+  return { where: where.join(' AND '), params };
+}
+
+export function buildCommitWhere(projectId, filters = {}) {
+  const where = ['pc.project_id = ?'];
+  const params = [projectId];
+  if (filters.start) {
+    where.push('c.time >= ?');
+    params.push(filters.start);
+  }
+  if (filters.end) {
+    where.push('c.time <= ?');
+    params.push(filters.end);
+  }
+  if (filters.repoIds && filters.repoIds.length > 0) {
+    where.push(`c.repo_id IN (${inPlaceholders(filters.repoIds)})`);
+    params.push(...filters.repoIds);
+  }
+  return { where: where.join(' AND '), params };
+}
+
 export function buildEventsQuery(projectId, filters = {}) {
-  const kindSet = new Set(filters.kinds && filters.kinds.length > 0 ? filters.kinds : ALL_KINDS);
-
-  const dirIds = filters.directoryIds ?? [];
-  const repoIds = filters.repoIds ?? [];
-  const profileIds = filters.browserProfileIds ?? [];
-  const changeTypes = filters.changeTypes ?? [];
-  const hasDir = dirIds.length > 0;
-  const hasRepo = repoIds.length > 0;
-  const hasProfile = profileIds.length > 0;
-  const hasChangeType = changeTypes.length > 0;
-
-  const wantFile = kindSet.has('file_change') && !hasRepo && !hasProfile;
-  const wantVisit =
-    kindSet.has('website_visit') && !hasDir && !hasRepo && !hasChangeType;
-  const wantCommit =
-    kindSet.has('commit') && !hasDir && !hasProfile && !hasChangeType;
-
+  const included = getIncludedKinds(filters);
   const params = [];
   const parts = [];
 
-  function addTimeWhere(alias, where) {
-    if (filters.start) {
-      where.push(`${alias}.time >= ?`);
-      params.push(filters.start);
-    }
-    if (filters.end) {
-      where.push(`${alias}.time <= ?`);
-      params.push(filters.end);
-    }
-  }
-
-  if (wantFile) {
-    const where = ['pfc.project_id = ?'];
-    params.push(projectId);
-    addTimeWhere('fc', where);
-    if (hasDir) {
-      where.push(`fc.directory_id IN (${inPlaceholders(dirIds)})`);
-      params.push(...dirIds);
-    }
-    if (hasChangeType) {
-      where.push(`fc.change_type IN (${inPlaceholders(changeTypes)})`);
-      params.push(...changeTypes);
-    }
+  if (included.file_change) {
+    const w = buildFileChangeWhere(projectId, filters);
     parts.push(
       `SELECT fc.id AS id, 'file_change' AS kind, fc.time AS time,
               json_object('changeType', fc.change_type, 'filename', fc.filename,
@@ -78,18 +127,13 @@ export function buildEventsQuery(projectId, filters = {}) {
          FROM project_file_changes pfc
          JOIN file_changes fc ON fc.id = pfc.file_change_id
          JOIN directories d   ON d.id = fc.directory_id
-        WHERE ${where.join(' AND ')}`,
+        WHERE ${w.where}`,
     );
+    params.push(...w.params);
   }
 
-  if (wantVisit) {
-    const where = ['pwv.project_id = ?'];
-    params.push(projectId);
-    addTimeWhere('wv', where);
-    if (hasProfile) {
-      where.push(`wv.browser_profile_id IN (${inPlaceholders(profileIds)})`);
-      params.push(...profileIds);
-    }
+  if (included.website_visit) {
+    const w = buildWebsiteVisitWhere(projectId, filters);
     parts.push(
       `SELECT wv.id AS id, 'website_visit' AS kind, wv.time AS time,
               json_object('name', wv.name, 'url', wv.url,
@@ -98,18 +142,13 @@ export function buildEventsQuery(projectId, filters = {}) {
          FROM project_website_visits pwv
          JOIN website_visits wv  ON wv.id = pwv.website_visit_id
          JOIN browser_profiles bp ON bp.id = wv.browser_profile_id
-        WHERE ${where.join(' AND ')}`,
+        WHERE ${w.where}`,
     );
+    params.push(...w.params);
   }
 
-  if (wantCommit) {
-    const where = ['pc.project_id = ?'];
-    params.push(projectId);
-    addTimeWhere('c', where);
-    if (hasRepo) {
-      where.push(`c.repo_id IN (${inPlaceholders(repoIds)})`);
-      params.push(...repoIds);
-    }
+  if (included.commit) {
+    const w = buildCommitWhere(projectId, filters);
     parts.push(
       `SELECT c.id AS id, 'commit' AS kind, c.time AS time,
               json_object('hash', c.hash, 'message', c.message,
@@ -118,8 +157,9 @@ export function buildEventsQuery(projectId, filters = {}) {
          FROM project_commits pc
          JOIN commits c ON c.id = pc.commit_id
          JOIN repos r   ON r.id = c.repo_id
-        WHERE ${where.join(' AND ')}`,
+        WHERE ${w.where}`,
     );
+    params.push(...w.params);
   }
 
   const querySql =
@@ -134,6 +174,56 @@ export function buildEventsQuery(projectId, filters = {}) {
     page: clampPage(filters.page),
     pageSize: clampPageSize(filters.pageSize),
   };
+}
+
+export function buildEventDayCountsQuery(projectId, filters = {}) {
+  const included = getIncludedKinds(filters);
+  const params = [];
+  const parts = [];
+
+  if (included.file_change) {
+    const w = buildFileChangeWhere(projectId, filters);
+    parts.push(
+      `SELECT fc.time AS time, 'file_change' AS kind
+         FROM project_file_changes pfc
+         JOIN file_changes fc ON fc.id = pfc.file_change_id
+        WHERE ${w.where}`,
+    );
+    params.push(...w.params);
+  }
+
+  if (included.website_visit) {
+    const w = buildWebsiteVisitWhere(projectId, filters);
+    parts.push(
+      `SELECT wv.time AS time, 'website_visit' AS kind
+         FROM project_website_visits pwv
+         JOIN website_visits wv ON wv.id = pwv.website_visit_id
+        WHERE ${w.where}`,
+    );
+    params.push(...w.params);
+  }
+
+  if (included.commit) {
+    const w = buildCommitWhere(projectId, filters);
+    parts.push(
+      `SELECT c.time AS time, 'commit' AS kind
+         FROM project_commits pc
+         JOIN commits c ON c.id = pc.commit_id
+        WHERE ${w.where}`,
+    );
+    params.push(...w.params);
+  }
+
+  if (parts.length === 0) {
+    return { sql: `SELECT NULL AS day, NULL AS kind, 0 AS count WHERE 0`, params };
+  }
+
+  const inner = parts.join(' UNION ALL ');
+  const sql = `SELECT date(time, 'localtime') AS day, kind, COUNT(*) AS count
+                 FROM (${inner})
+                GROUP BY day, kind
+                ORDER BY day, kind`;
+  return { sql, params };
 }
 
 export function flattenEventRow(row) {

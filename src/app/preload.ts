@@ -19,6 +19,8 @@ const api: ElectronApi = {
   events: {
     query: (projectId, filters) =>
       ipcRenderer.invoke(IPC.EVENTS_QUERY, projectId, filters),
+    dayCounts: (projectId, filters) =>
+      ipcRenderer.invoke(IPC.EVENTS_DAY_COUNTS, projectId, filters),
     deleteAttributions: (projectId, items) =>
       ipcRenderer.invoke(IPC.EVENTS_DELETE_ATTRIBUTIONS, projectId, items),
   },
