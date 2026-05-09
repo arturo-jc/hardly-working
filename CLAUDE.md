@@ -412,6 +412,35 @@ nesting is needed for the Logs item's per-kind shortcuts (`?kinds=…`).
   ABI clash with Electron's rebuild of `better-sqlite3`. See "Data layer"
   for details.
 
+## Dev server interaction (Claude: read this)
+
+Claude sessions in this project are launched from inside the tmux workspace
+created by `scripts/hw`. That script starts two tmux sessions on socket
+`hardly-working`: `logs` (window `electron` running `npm run dev`) and `dev`
+(window 1 `editor` running nvim, window 2 `claude` running `claude`). So a
+running dev server already exists alongside this session.
+
+**Do not start a second `npm run dev`.** Two servers strain the system for no
+benefit — the user usually notices breakage in their existing server right
+away. To verify changes, observe and control the existing pane via the
+`scripts/dev-ctl` wrapper:
+
+- `npm run dev:logs` — capture recent dev-server output (default last 200
+  lines; `-- --tail N` or `-- --full` for more).
+- `npm run dev:status` — running or stopped (detected via tmux's
+  `pane_current_command`).
+- `npm run dev:restart` — Ctrl-C, wait 2s, `npm run dev`. Use this when
+  changes don't pick up (main-process or config edits in particular).
+- `npm run dev:stop` / `npm run dev:start` — when only half of a restart is
+  wanted.
+
+The wrapper pins every `tmux` call to socket `hardly-working`, pane
+`logs:electron`, and never interpolates input into `send-keys`. Direct
+`tmux send-keys` is denied in settings — always go through the wrapper.
+
+If `dev:status` reports the pane missing, the workspace wasn't started by
+`scripts/hw`; ask the user before trying to bootstrap it.
+
 ## Conventions
 
 - No "component" suffix on Angular classes/selectors (latest Angular style).

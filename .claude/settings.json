@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run dev:logs)",
+      "Bash(npm run dev:logs:*)",
+      "Bash(npm run dev:status)",
+      "Bash(npm run dev:status:*)",
+      "Bash(npm run dev:start)",
+      "Bash(npm run dev:stop)",
+      "Bash(npm run dev:restart)",
+      "Bash(scripts/dev-ctl:*)"
+    ],
+    "deny": [
+      "Bash(tmux:*)",
+      "Bash(npm run dev)",
+      "Bash(npm run dev *)"
+    ]
+  }
+}

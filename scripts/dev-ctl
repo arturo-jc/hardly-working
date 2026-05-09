@@ -1,0 +1,128 @@
+#!/bin/bash
+set -euo pipefail
+
+TMUX_SOCKET="hardly-working"
+TARGET="logs:electron"
+SHUTDOWN_WAIT_SECONDS=2
+
+usage() {
+  cat <<EOF
+Usage: scripts/dev-ctl <subcommand> [args]
+
+Subcommands:
+  logs [--tail N] [--full]   Print recent dev server output (default: last 200 lines).
+  status                     Show whether the dev server is running.
+  start                      Start the dev server (refuses if already running).
+  stop                       Send Ctrl-C to the dev server pane.
+  restart                    Stop (if running), wait ${SHUTDOWN_WAIT_SECONDS}s, then start.
+
+All commands target tmux socket '${TMUX_SOCKET}', pane '${TARGET}'.
+The pane is created by scripts/hw and is assumed to be dedicated to the dev server.
+EOF
+}
+
+require_pane() {
+  if ! tmux -L "$TMUX_SOCKET" has-session -t logs >/dev/null 2>&1; then
+    echo "error: tmux session 'logs' not found on socket '$TMUX_SOCKET'." >&2
+    echo "       run scripts/hw to start the workspace." >&2
+    exit 1
+  fi
+  if ! tmux -L "$TMUX_SOCKET" list-panes -t "$TARGET" >/dev/null 2>&1; then
+    echo "error: tmux pane '$TARGET' not found on socket '$TMUX_SOCKET'." >&2
+    exit 1
+  fi
+}
+
+pane_command() {
+  tmux -L "$TMUX_SOCKET" display-message -p -t "$TARGET" '#{pane_current_command}'
+}
+
+is_running() {
+  case "$(pane_command)" in
+    bash|zsh|sh|fish|dash|ksh) return 1 ;;
+    *) return 0 ;;
+  esac
+}
+
+cmd_logs() {
+  local tail=200
+  local full=0
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --tail) tail="${2:-}"; shift 2 ;;
+      --tail=*) tail="${1#--tail=}"; shift ;;
+      --full) full=1; shift ;;
+      -h|--help) usage; return 0 ;;
+      *) echo "error: unknown flag: $1" >&2; exit 2 ;;
+    esac
+  done
+  if ! [[ "$tail" =~ ^[0-9]+$ ]]; then
+    echo "error: --tail must be a non-negative integer (got: '$tail')" >&2
+    exit 2
+  fi
+  require_pane
+  if [ "$full" -eq 1 ]; then
+    tmux -L "$TMUX_SOCKET" capture-pane -p -t "$TARGET" -S -
+  else
+    tmux -L "$TMUX_SOCKET" capture-pane -p -t "$TARGET" -S "-${tail}"
+  fi
+}
+
+cmd_status() {
+  require_pane
+  local cmd
+  cmd=$(pane_command)
+  if is_running; then
+    echo "running (foreground process: ${cmd})"
+  else
+    echo "stopped (pane is at ${cmd} prompt)"
+  fi
+}
+
+cmd_start() {
+  require_pane
+  if is_running; then
+    echo "error: dev server already running (foreground process: $(pane_command))." >&2
+    echo "       use 'restart' to bounce it, or 'stop' first." >&2
+    exit 1
+  fi
+  tmux -L "$TMUX_SOCKET" send-keys -t "$TARGET" "npm run dev" C-m
+  echo "sent: npm run dev"
+}
+
+cmd_stop() {
+  require_pane
+  if ! is_running; then
+    echo "already stopped (pane is at $(pane_command) prompt)"
+    return 0
+  fi
+  tmux -L "$TMUX_SOCKET" send-keys -t "$TARGET" C-c
+  echo "sent: C-c"
+}
+
+cmd_restart() {
+  require_pane
+  if is_running; then
+    tmux -L "$TMUX_SOCKET" send-keys -t "$TARGET" C-c
+    sleep "$SHUTDOWN_WAIT_SECONDS"
+  fi
+  tmux -L "$TMUX_SOCKET" send-keys -t "$TARGET" "npm run dev" C-m
+  echo "sent: C-c (if running), waited ${SHUTDOWN_WAIT_SECONDS}s, then npm run dev"
+}
+
+if [ $# -eq 0 ]; then
+  usage
+  exit 2
+fi
+
+sub="$1"
+shift
+case "$sub" in
+  logs)    cmd_logs "$@" ;;
+  status)  cmd_status "$@" ;;
+  start)   cmd_start "$@" ;;
+  stop)    cmd_stop "$@" ;;
+  restart) cmd_restart "$@" ;;
+  -h|--help|help) usage ;;
+  *) echo "error: unknown subcommand: $sub" >&2; usage >&2; exit 2 ;;
+esac
