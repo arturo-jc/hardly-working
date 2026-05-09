@@ -22,7 +22,7 @@ nvm use --silent
 oh-my-logo "Hardly Working" matrix --filled --block-font=tiny
 
 # 1) Logs session: dev server
-tmux -L "$TMUX_SOCKET" new-session -d -s logs -n dev
+tmux -L "$TMUX_SOCKET" new-session -d -s logs -n electron
 tmux -L "$TMUX_SOCKET" send-keys -t logs:1 "cd '$PROJECT_DIR'" C-m
 tmux -L "$TMUX_SOCKET" send-keys -t logs:1 "npm run dev" C-m
 
