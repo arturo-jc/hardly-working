@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { and, eq, sql } from 'drizzle-orm';
 
-import { db } from '../db';
+import { db } from '../../core/db/client';
 import {
   browserProfiles,
   projectBrowserProfiles,
@@ -12,7 +12,7 @@ import {
   urlRules,
   websiteVisits,
   type UrlRule,
-} from '../db/schema';
+} from '../../core/db/schema';
 import { matchesRule } from '../lib/url-matcher';
 
 type ChromeVisitRow = {

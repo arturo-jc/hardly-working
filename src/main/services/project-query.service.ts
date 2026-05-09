@@ -1,6 +1,6 @@
 import { desc, eq, inArray } from 'drizzle-orm';
 
-import { db } from '../db';
+import { db } from '../../core/db/client';
 import {
   browserProfiles,
   directories,
@@ -10,7 +10,7 @@ import {
   projects,
   repos,
   urlRules,
-} from '../db/schema';
+} from '../../core/db/schema';
 import {
   type Project,
   type ProjectBrowserProfile,

@@ -1,7 +1,7 @@
 import { app, BrowserWindow, shell } from 'electron';
 import { join } from 'node:path';
 
-import { sqlite } from './db';
+import { sqlite } from '../core/db/client';
 import {
   startDiagnosticsServer,
   stopDiagnosticsServer,

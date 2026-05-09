@@ -10,7 +10,7 @@ mkdirSync(DB_DIR, { recursive: true });
 // here we point drizzle-kit at libsql-the-JS-client so it can run under
 // system Node without a native-module ABI clash. Both speak SQLite.
 export default defineConfig({
-  schema: './src/main/db/schema.ts',
+  schema: './src/core/db/schema.ts',
   dialect: 'turso',
   dbCredentials: {
     url: `file:${DB_PATH}`,

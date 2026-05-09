@@ -3,14 +3,14 @@ import { statSync } from 'node:fs';
 import { basename } from 'node:path';
 import { eq } from 'drizzle-orm';
 
-import { db } from '../db';
+import { db } from '../../core/db/client';
 import {
   directories,
   fileChanges,
   projectDirectories,
   projectFileChanges,
   type FileChangeType,
-} from '../db/schema';
+} from '../../core/db/schema';
 import { normalizeFilepath } from '../lib/filepath-matcher';
 import type { Logger } from '../../shared/logger';
 

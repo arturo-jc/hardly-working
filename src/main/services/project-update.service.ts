@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, statSync } from 'node:fs';
 import { and, eq, sql } from 'drizzle-orm';
 
-import { db } from '../db';
+import { db } from '../../core/db/client';
 import {
   browserProfiles,
   directories,
@@ -13,7 +13,7 @@ import {
   repos,
   urlRules,
   type UrlMatchType,
-} from '../db/schema';
+} from '../../core/db/schema';
 import type { Project } from '../../shared/types/project';
 import { projectExists } from './project-query.service';
 

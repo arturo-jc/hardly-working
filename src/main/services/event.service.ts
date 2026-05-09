@@ -1,11 +1,11 @@
 import { and, eq } from 'drizzle-orm';
 
-import { db, sqlite } from '../db';
+import { db, sqlite } from '../../core/db/client';
 import {
   projectCommits,
   projectFileChanges,
   projectWebsiteVisits,
-} from '../db/schema';
+} from '../../core/db/schema';
 import {
   type EventAttributionRef,
   type EventKind,

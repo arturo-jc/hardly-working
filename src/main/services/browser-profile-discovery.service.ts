@@ -3,8 +3,8 @@ import { homedir, platform } from 'node:os';
 import { join } from 'node:path';
 import { eq } from 'drizzle-orm';
 
-import { db } from '../db';
-import { browserProfiles } from '../db/schema';
+import { db } from '../../core/db/client';
+import { browserProfiles } from '../../core/db/schema';
 import type { Logger } from '../../shared/logger';
 
 type ChromeRootEntry = { root: string; browser: string };

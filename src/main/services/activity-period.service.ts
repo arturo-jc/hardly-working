@@ -1,7 +1,7 @@
 import { and, eq, gte, lte, sql } from 'drizzle-orm';
 import { unionAll } from 'drizzle-orm/sqlite-core';
 
-import { db } from '../db';
+import { db } from '../../core/db/client';
 import {
   commits,
   fileChanges,
@@ -10,8 +10,8 @@ import {
   projectWebsiteVisits,
   projects,
   websiteVisits,
-} from '../db/schema';
-import { toIsoUtc } from '../lib/sqlite-datetime';
+} from '../../core/db/schema';
+import { toIsoUtc } from '../../core/db/datetime';
 import type {
   ActivityPeriod,
   ResolveActivityPeriodsResponse,
