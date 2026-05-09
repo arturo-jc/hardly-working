@@ -10,7 +10,7 @@
     "hw:db": "node src/surfaces/cli/index.mjs db",
     "mcp": "node src/surfaces/mcp/server.mjs",
     "predev": "drizzle-kit push",
-    "dev": "electron-vite dev",
+    "dev": "HARDLY_WORKING_DIAGNOSTICS_HTTP=1 electron-vite dev",
     "prebuild": "drizzle-kit push",
     "build": "electron-vite build",
     "preview": "electron-vite preview",

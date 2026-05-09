@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "hardly-working": {
+      "command": "node",
+      "args": ["src/surfaces/mcp/server.mjs"],
+      "env": {
+        "HARDLY_WORKING_DIAGNOSTICS_URL": "http://127.0.0.1:3100"
+      }
+    }
+  }
+}

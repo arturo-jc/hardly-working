@@ -134,9 +134,12 @@ Node via `@libsql/client`.
   lives in `src/diagnostics/db.mjs`; CLI and MCP both call that module so
   project snapshots, event queries, counts, raw query safety, and integrity
   checks do not drift.
-- **Dev diagnostics HTTP bridge:** `HARDLY_WORKING_DIAGNOSTICS_HTTP=1 npm run dev`
-  starts a main-process-only JSON server on `127.0.0.1` for local introspection
-  and IPC debugging. It is not a user-facing feature. The server lives in
+- **Dev diagnostics HTTP bridge:** `npm run dev` sets
+  `HARDLY_WORKING_DIAGNOSTICS_HTTP=1` for you, so it always starts a
+  main-process-only JSON server on `127.0.0.1` for local introspection and IPC
+  debugging. It is not a user-facing feature. To run dev without the bridge,
+  remove that prefix from the `dev` script. Production builds never start it
+  because the env var is unset there. The server lives in
   `src/surfaces/http/server.ts` (started by `src/app/main.ts` on flag, exporting
   `startHttpServer` / `stopHttpServer`), logs its selected URL, and shuts down
   during `before-quit`. Use `HARDLY_WORKING_DIAGNOSTICS_HTTP_PORT` only when a
