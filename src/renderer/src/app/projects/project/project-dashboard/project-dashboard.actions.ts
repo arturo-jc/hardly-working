@@ -2,7 +2,8 @@ import { createActionGroup, emptyProps, props } from '@ngrx/store';
 
 import type { ActivityPeriod } from '@shared/types/activity-period';
 
-export type DashboardPeriodKey = 'thisMonth' | 'lifetime';
+export type DashboardPeriod = 'thisWeek' | 'thisMonth' | 'lifetime';
+export type DashboardPeriodKey = Exclude<DashboardPeriod, 'thisWeek'>;
 
 export const DashboardActions = createActionGroup({
   source: 'Dashboard',

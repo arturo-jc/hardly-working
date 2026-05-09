@@ -1,7 +1,16 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
+import { Store } from '@ngrx/store';
 
+import type { DashboardPeriod } from '../project-dashboard.actions';
 import type { PeriodSlice } from '../project-dashboard.reducer';
+import { projectFeature } from '../../project.reducer';
 import { formatHoursMinutes } from '../../../../shared/format-duration';
+
+const PERIOD_ADJECTIVE: Record<DashboardPeriod, string> = {
+  thisWeek: 'Weekly',
+  thisMonth: 'Monthly',
+  lifetime: 'Lifetime',
+};
 
 @Component({
   selector: 'app-period-summary-card',
@@ -9,12 +18,21 @@ import { formatHoursMinutes } from '../../../../shared/format-duration';
   templateUrl: './period-summary-card.html',
 })
 export class PeriodSummaryCard {
-  label = input.required<string>();
-  slice = input.required<PeriodSlice>();
-  hourlyRateCents = input.required<number | null>();
-  currencyCode = input.required<string>();
+  private store = inject(Store);
 
-  time = computed<string>(() => {
+  period = input.required<DashboardPeriod>();
+  slice = input.required<PeriodSlice>();
+
+  private hourlyRateCents = this.store.selectSignal(projectFeature.selectHourlyRateCents);
+  private currencyCode = this.store.selectSignal(projectFeature.selectCurrencyCode);
+
+  hasRate = computed<boolean>(() => this.hourlyRateCents() !== null);
+
+  title = computed<string>(
+    () => `${PERIOD_ADJECTIVE[this.period()]} ${this.hasRate() ? 'Revenue' : 'Hours'}`,
+  );
+
+  hours = computed<string>(() => {
     const s = this.slice();
     if (s.error !== null) return '—';
     if (s.totalSeconds === null) return '…';
@@ -23,7 +41,7 @@ export class PeriodSummaryCard {
 
   revenue = computed<string>(() => {
     const rate = this.hourlyRateCents();
-    if (rate === null) return '—';
+    if (rate === null) return '';
     const s = this.slice();
     if (s.error !== null) return '—';
     if (s.totalSeconds === null) return '…';
@@ -33,4 +51,6 @@ export class PeriodSummaryCard {
       currency: this.currencyCode(),
     });
   });
+
+  primary = computed<string>(() => (this.hasRate() ? this.revenue() : this.hours()));
 }

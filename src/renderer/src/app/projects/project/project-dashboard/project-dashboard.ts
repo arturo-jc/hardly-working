@@ -9,7 +9,6 @@ import {
 import { PeriodSummaryCard } from './period-summary-card/period-summary-card';
 import { WeeklyHoursChart } from './weekly-hours-chart/weekly-hours-chart';
 import { ActivityHeatMap } from './activity-heatmap/activity-heatmap';
-import { projectFeature } from '../project.reducer';
 
 @Component({
   selector: 'app-project-dashboard',
@@ -26,7 +25,4 @@ export class ProjectDashboard {
 
   weeklyHoursBuckets = this.store.selectSignal(selectWeeklyHoursBuckets);
   thisWeekSlice = this.store.selectSignal(dashboardFeature.selectThisWeek);
-
-  hourlyRateCents = this.store.selectSignal(projectFeature.selectHourlyRateCents);
-  currencyCode = this.store.selectSignal(projectFeature.selectCurrencyCode);
 }
