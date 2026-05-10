@@ -8,6 +8,7 @@ import { kindMeta } from '../../../../shared/event-kind-options';
 import { formatDurationCompact } from '../../../../shared/format-duration';
 import type { ActivityPeriod } from '@shared/types/activity-period';
 import type { EventKind, EventRow } from '@shared/types/event';
+import { formatPeriodRange } from '../../../../shared/format-period';
 
 type DayRow =
   | { rowKind: 'single'; event: EventRow }
@@ -69,7 +70,12 @@ export class TimelineDay {
       )
       .map((p) => {
         const events = p.events ?? [];
-        return { ...p, events, rows: coalesceEvents(events) };
+        return {
+          ...p,
+          events,
+          range: formatPeriodRange(p),
+          rows: coalesceEvents(events),
+        };
       }),
   );
 

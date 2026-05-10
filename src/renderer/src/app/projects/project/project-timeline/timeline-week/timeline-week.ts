@@ -17,12 +17,11 @@ import interactionPlugin from '@fullcalendar/interaction';
 import { timelineWeekFeature } from './timeline-week.reducer';
 import { formatDurationCompact } from '../../../../shared/format-duration';
 import type { ActivityPeriod } from '@shared/types/activity-period';
+import { formatPeriodRange } from '../../../../shared/format-period';
 
 type PeriodProps = {
   counts: ActivityPeriod['counts'];
-  truncatedLeft: boolean;
-  truncatedRight: boolean;
-  durationSeconds: number;
+  range: string;
 };
 
 @Component({
@@ -47,9 +46,7 @@ export class TimelineWeek {
       end: p.end,
       extendedProps: {
         counts: p.counts,
-        truncatedLeft: p.truncatedLeft,
-        truncatedRight: p.truncatedRight,
-        durationSeconds: p.durationSeconds,
+        range: formatPeriodRange(p),
       } satisfies PeriodProps,
     })),
   );
