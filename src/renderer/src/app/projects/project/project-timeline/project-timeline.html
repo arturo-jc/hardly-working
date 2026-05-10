@@ -1,7 +1,4 @@
 <section class="flex h-full flex-col p-6 max-w-5xl mx-auto">
-  @if (error(); as e) {
-    <p class="mb-3 text-sm text-red-600">{{ e }}</p>
-  }
   <div class="mb-4 flex items-center gap-4">
     <p-buttongroup>
       <p-button
@@ -35,24 +32,11 @@
       [allowEmpty]="false"
     />
   </div>
-  <div class="flex-1 min-h-0">
-    <full-calendar [options]="calendarOptions()" [events]="events()">
-      <ng-template #eventContent let-arg>
-        @let props = periodProps(arg);
-        <div
-          class="flex flex-col gap-0.5 px-1 py-0.5 text-[11px] leading-tight"
-        >
-          <div class="flex items-center gap-1 font-medium">
-            @if (props.truncatedLeft) {
-              <span aria-hidden="true">◂</span>
-            }
-            <span>{{ formatDurationLabel(props.durationSeconds) }}</span>
-            @if (props.truncatedRight) {
-              <span aria-hidden="true">▸</span>
-            }
-          </div>
-        </div>
-      </ng-template>
-    </full-calendar>
+  <div class="flex-1 min-h-0 overflow-auto">
+    @if (currentView() === "week") {
+      <app-timeline-week [date]="currentDate()" />
+    } @else {
+      <app-timeline-day [date]="currentDate()" />
+    }
   </div>
 </section>

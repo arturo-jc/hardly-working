@@ -13,8 +13,10 @@ import { projectFeature } from './projects/project/project.reducer';
 import * as projectEffects from './projects/project/project.effects';
 import { logsFeature } from './projects/project/project-logs/project-logs.reducer';
 import * as logsEffects from './projects/project/project-logs/project-logs.effects';
-import { timelineFeature } from './projects/project/project-timeline/project-timeline.reducer';
-import * as timelineEffects from './projects/project/project-timeline/project-timeline.effects';
+import { timelineWeekFeature } from './projects/project/project-timeline/timeline-week/timeline-week.reducer';
+import * as timelineWeekEffects from './projects/project/project-timeline/timeline-week/timeline-week.effects';
+import { timelineDayFeature } from './projects/project/project-timeline/timeline-day/timeline-day.reducer';
+import * as timelineDayEffects from './projects/project/project-timeline/timeline-day/timeline-day.effects';
 import { dashboardFeature } from './projects/project/project-dashboard/project-dashboard.reducer';
 import * as dashboardEffects from './projects/project/project-dashboard/project-dashboard.effects';
 import { activityHeatmapFeature } from './projects/project/project-dashboard/activity-heatmap/activity-heatmap.reducer';
@@ -34,7 +36,8 @@ export const appConfig: ApplicationConfig = {
     provideState(projectsFeature),
     provideState(projectFeature),
     provideState(logsFeature),
-    provideState(timelineFeature),
+    provideState(timelineWeekFeature),
+    provideState(timelineDayFeature),
     provideState(dashboardFeature),
     provideState(activityHeatmapFeature),
     provideRouterStore(),
@@ -43,7 +46,8 @@ export const appConfig: ApplicationConfig = {
       projectsEffects,
       projectEffects,
       logsEffects,
-      timelineEffects,
+      timelineWeekEffects,
+      timelineDayEffects,
       dashboardEffects,
       activityHeatmapEffects,
     ),

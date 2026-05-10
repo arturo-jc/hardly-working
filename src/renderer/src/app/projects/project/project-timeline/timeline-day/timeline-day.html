@@ -1,0 +1,84 @@
+@if (error(); as e) {
+  <p class="mb-3 text-sm text-red-600">{{ e }}</p>
+}
+@if (!loading() && periods().length === 0) {
+  <p class="py-8 text-center text-sm text-(--p-text-muted-color)">
+    No activity on this day.
+  </p>
+}
+<div class="flex flex-col gap-6">
+  @for (period of periods(); track period.start; let last = $last) {
+    <div class="flex flex-col gap-3">
+      <div class="flex items-baseline gap-2 text-sm font-medium">
+        @if (period.truncatedLeft) {
+          <span aria-hidden="true">◂</span>
+        }
+        <span>{{ period.start | date: "h:mm a" }}</span>
+        <span class="text-(--p-text-muted-color)">—</span>
+        <span>{{ period.end | date: "h:mm a" }}</span>
+        @if (period.truncatedRight) {
+          <span aria-hidden="true">▸</span>
+        }
+        <span class="text-(--p-text-muted-color)">
+          ({{ formatDurationLabel(period.durationSeconds) }})
+        </span>
+      </div>
+      <p-timeline [value]="period.rows" align="left">
+        <ng-template #opposite let-row>
+          <span class="text-xs text-(--p-text-muted-color)">
+            {{ rowTime(row) | date: "h:mm a" }}
+          </span>
+        </ng-template>
+        <ng-template #content let-row>
+          <div class="text-sm">
+            <span class="inline-flex items-center gap-2">
+              @if (row.rowKind === "single") {
+                <i [class]="iconFor(row.event.kind)"></i>
+                @switch (row.event.kind) {
+                  @case ("file_change") {
+                    <span>
+                      @switch (row.event.changeType) {
+                        @case ("create") {
+                          created
+                        }
+                        @case ("modify") {
+                          modified
+                        }
+                        @case ("delete") {
+                          deleted
+                        }
+                      }
+                      {{ row.event.filename }}
+                    </span>
+                  }
+                  @case ("website_visit") {
+                    <span>
+                      visited
+                      <a
+                        [href]="row.event.url"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="app-link"
+                      >
+                        {{ row.event.name || row.event.url }}
+                      </a>
+                    </span>
+                  }
+                  @case ("commit") {
+                    <span>made a commit in {{ row.event.repo }}</span>
+                  }
+                }
+              } @else {
+                <i [class]="iconFor(row.eventKind)"></i>
+                <span>{{ bucketLabel(row) }}</span>
+              }
+            </span>
+          </div>
+        </ng-template>
+      </p-timeline>
+      @if (!last) {
+        <hr class="border-(--p-content-border-color)" />
+      }
+    </div>
+  }
+</div>

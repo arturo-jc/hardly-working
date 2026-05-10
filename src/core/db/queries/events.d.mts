@@ -50,6 +50,16 @@ export function buildEventsQuery(
   filters?: EventFilters,
 ): EventsQuery;
 
+export type EventsRangeQuery = {
+  sql: string;
+  params: unknown[];
+};
+
+export function buildEventsRangeQuery(
+  projectId: number,
+  filters?: EventFilters,
+): EventsRangeQuery;
+
 export function buildEventDayCountsQuery(
   projectId: number,
   filters?: EventDayCountFilters,

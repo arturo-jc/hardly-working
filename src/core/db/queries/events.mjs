@@ -176,6 +176,21 @@ export function buildEventsQuery(projectId, filters = {}) {
   };
 }
 
+// Same union SQL as buildEventsQuery but without LIMIT/OFFSET, ordered ASC.
+// Used by the activity-periods resolver when it needs full event payloads
+// to attach to each period (day-view); week-view stays on the lean Drizzle
+// path that fetches only `{time, kind}`.
+export function buildEventsRangeQuery(projectId, filters = {}) {
+  const built = buildEventsQuery(projectId, filters);
+  // buildEventsQuery's dataSql has `... ORDER BY time DESC LIMIT ? OFFSET ?`.
+  // Strip that suffix and reorder ASC.
+  const dataSql = built.dataSql.replace(
+    / ORDER BY time DESC LIMIT \? OFFSET \?$/,
+    ' ORDER BY time ASC',
+  );
+  return { sql: dataSql, params: built.params };
+}
+
 export function buildEventDayCountsQuery(projectId, filters = {}) {
   const included = getIncludedKinds(filters);
   const params = [];

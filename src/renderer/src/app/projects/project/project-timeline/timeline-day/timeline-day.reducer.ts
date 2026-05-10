@@ -1,41 +1,41 @@
 import { createFeature, createReducer, on } from '@ngrx/store';
 
-import { TimelineActions } from './project-timeline.actions';
+import { TimelineDayActions } from './timeline-day.actions';
 import type { ActivityPeriod } from '@shared/types/activity-period';
 
-export type TimelineState = {
+export type TimelineDayState = {
   activityPeriods: ActivityPeriod[];
   loading: boolean;
   error: string | null;
 };
 
-const initialState: TimelineState = {
+const initialState: TimelineDayState = {
   activityPeriods: [],
   loading: false,
   error: null,
 };
 
-export const timelineFeature = createFeature({
-  name: 'timeline',
+export const timelineDayFeature = createFeature({
+  name: 'timelineDay',
   reducer: createReducer(
     initialState,
 
-    on(TimelineActions.fetchActivityPeriodsTriggered, (s) => ({
+    on(TimelineDayActions.fetchActivityPeriodsTriggered, (s) => ({
       ...s,
       loading: true,
       error: null,
     })),
-    on(TimelineActions.fetchActivityPeriodsSuccess, (s, { periods }) => ({
+    on(TimelineDayActions.fetchActivityPeriodsSuccess, (s, { periods }) => ({
       ...s,
       loading: false,
       activityPeriods: periods,
     })),
-    on(TimelineActions.fetchActivityPeriodsFailure, (s, { error }) => ({
+    on(TimelineDayActions.fetchActivityPeriodsFailure, (s, { error }) => ({
       ...s,
       loading: false,
       error,
     })),
 
-    on(TimelineActions.timelineCleared, () => initialState),
+    on(TimelineDayActions.timelineDayCleared, () => initialState),
   ),
 });

@@ -1,7 +1,7 @@
 import { and, eq, gte, lte, sql } from 'drizzle-orm';
 import { unionAll } from 'drizzle-orm/sqlite-core';
 
-import { db } from '../db/client';
+import { db, sqlite } from '../db/client';
 import {
   commits,
   fileChanges,
@@ -12,16 +12,24 @@ import {
   websiteVisits,
 } from '../db/schema';
 import { toIsoUtc } from '../db/datetime';
+import {
+  buildEventsRangeQuery,
+  flattenEventRow,
+} from '../db/queries/events.mjs';
 import type {
   ActivityPeriod,
+  ResolveActivityPeriodsOptions,
   ResolveActivityPeriodsResponse,
 } from '../../shared/types/activity-period';
-import type { EventKind } from '../../shared/types/event';
+import type { EventKind, EventRow } from '../../shared/types/event';
+
+type LightEvent = { time: string; kind: EventKind };
 
 export function resolveActivityPeriods(
   projectId: number,
   windowStart: string,
   windowEnd: string,
+  options: ResolveActivityPeriodsOptions = {},
 ): ResolveActivityPeriodsResponse {
   const params = db
     .select({
@@ -46,6 +54,71 @@ export function resolveActivityPeriods(
   const trailingMs = params.trailingDurationSeconds * 1000;
   const fetchStart = new Date(windowStartMs - idleMs).toISOString();
 
+  const includeEvents = options.includeEvents === true;
+
+  const events: (LightEvent | EventRow)[] = includeEvents
+    ? fetchFullEvents(projectId, fetchStart, windowEnd)
+    : fetchLightEvents(projectId, fetchStart, windowEnd);
+
+  if (events.length === 0) return { periods: [] };
+
+  const periods: ActivityPeriod[] = [];
+
+  let groupStartMs = Date.parse(events[0].time);
+  let groupEndMs = groupStartMs;
+  let groupCounts = { file_change: 0, website_visit: 0, commit: 0 };
+  let groupEvents: EventRow[] = [];
+  groupCounts[events[0].kind]++;
+  if (includeEvents) groupEvents.push(events[0] as EventRow);
+
+  const flushGroup = () => {
+    const rawEndMs = groupEndMs + trailingMs;
+    if (rawEndMs < windowStartMs || groupStartMs > windowEndMs) return;
+
+    const truncatedLeft = groupStartMs < windowStartMs;
+    const truncatedRight = rawEndMs > windowEndMs;
+    const start = truncatedLeft ? windowStart : new Date(groupStartMs).toISOString();
+    const end = truncatedRight ? windowEnd : new Date(rawEndMs).toISOString();
+    const clippedStartMs = Math.max(groupStartMs, windowStartMs);
+    const clippedEndMs = Math.min(rawEndMs, windowEndMs);
+
+    const period: ActivityPeriod = {
+      start,
+      end,
+      durationSeconds: Math.max(0, (clippedEndMs - clippedStartMs) / 1000),
+      counts: { ...groupCounts },
+      truncatedLeft,
+      truncatedRight,
+    };
+    if (includeEvents) period.events = groupEvents;
+    periods.push(period);
+  };
+
+  for (let i = 1; i < events.length; i++) {
+    const event = events[i];
+    const eventMs = Date.parse(event.time);
+    if (eventMs - groupEndMs > idleMs) {
+      flushGroup();
+      groupStartMs = eventMs;
+      groupEndMs = eventMs;
+      groupCounts = { file_change: 0, website_visit: 0, commit: 0 };
+      groupEvents = [];
+    } else {
+      groupEndMs = eventMs;
+    }
+    groupCounts[event.kind]++;
+    if (includeEvents) groupEvents.push(event as EventRow);
+  }
+  flushGroup();
+
+  return { periods };
+}
+
+function fetchLightEvents(
+  projectId: number,
+  fetchStart: string,
+  windowEnd: string,
+): LightEvent[] {
   const fileChangeEvents = db
     .select({
       time: fileChanges.time,
@@ -91,56 +164,27 @@ export function resolveActivityPeriods(
       ),
     );
 
-  const events = unionAll(fileChangeEvents, websiteVisitEvents, commitEvents)
+  return unionAll(fileChangeEvents, websiteVisitEvents, commitEvents)
     .orderBy(sql`time asc`)
     .all();
+}
 
-  if (events.length === 0) return { periods: [] };
-
-  const periods: ActivityPeriod[] = [];
-
-  let groupStartMs = Date.parse(events[0].time);
-  let groupEndMs = groupStartMs;
-  let groupCounts = { file_change: 0, website_visit: 0, commit: 0 };
-  groupCounts[events[0].kind]++;
-
-  const flushGroup = () => {
-    const rawEndMs = groupEndMs + trailingMs;
-    if (rawEndMs < windowStartMs || groupStartMs > windowEndMs) return;
-
-    const truncatedLeft = groupStartMs < windowStartMs;
-    const truncatedRight = rawEndMs > windowEndMs;
-    const start = truncatedLeft ? windowStart : new Date(groupStartMs).toISOString();
-    const end = truncatedRight ? windowEnd : new Date(rawEndMs).toISOString();
-    const clippedStartMs = Math.max(groupStartMs, windowStartMs);
-    const clippedEndMs = Math.min(rawEndMs, windowEndMs);
-
-    periods.push({
-      start,
-      end,
-      durationSeconds: Math.max(0, (clippedEndMs - clippedStartMs) / 1000),
-      counts: { ...groupCounts },
-      truncatedLeft,
-      truncatedRight,
-    });
-  };
-
-  for (let i = 1; i < events.length; i++) {
-    const event = events[i];
-    const eventMs = Date.parse(event.time);
-    if (eventMs - groupEndMs > idleMs) {
-      flushGroup();
-      groupStartMs = eventMs;
-      groupEndMs = eventMs;
-      groupCounts = { file_change: 0, website_visit: 0, commit: 0 };
-    } else {
-      groupEndMs = eventMs;
-    }
-    groupCounts[event.kind]++;
-  }
-  flushGroup();
-
-  return { periods };
+function fetchFullEvents(
+  projectId: number,
+  fetchStart: string,
+  windowEnd: string,
+): EventRow[] {
+  const built = buildEventsRangeQuery(projectId, {
+    start: fetchStart,
+    end: windowEnd,
+  });
+  const rows = sqlite.prepare(built.sql).all(...built.params) as {
+    id: number;
+    kind: EventKind;
+    time: string;
+    payload: string;
+  }[];
+  return rows.map(flattenEventRow) as EventRow[];
 }
 
 export function resolveTotalDuration(

@@ -4,11 +4,18 @@ import {
   resolveTotalDuration,
 } from '../../core/events/activity-periods';
 import { registerIpc } from './registry';
+import type { ResolveActivityPeriodsOptions } from '../../shared/types/activity-period';
 
 registerIpc(
   IPC.ACTIVITY_PERIODS_RESOLVE,
-  (_event, projectId: number, start: string, end: string) => {
-    return resolveActivityPeriods(projectId, start, end);
+  (
+    _event,
+    projectId: number,
+    start: string,
+    end: string,
+    options?: ResolveActivityPeriodsOptions,
+  ) => {
+    return resolveActivityPeriods(projectId, start, end, options);
   },
 );
 

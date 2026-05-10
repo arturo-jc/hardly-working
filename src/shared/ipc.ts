@@ -1,4 +1,5 @@
 import type {
+  ResolveActivityPeriodsOptions,
   ResolveActivityPeriodsResponse,
   TotalActivityDurationResponse,
 } from './types/activity-period';
@@ -58,7 +59,12 @@ export type ElectronApi = {
     deleteAttributions(projectId: number, items: EventAttributionRef[]): Promise<{ deleted: number }>;
   };
   activityPeriods: {
-    resolve(projectId: number, start: string, end: string): Promise<ResolveActivityPeriodsResponse>;
+    resolve(
+      projectId: number,
+      start: string,
+      end: string,
+      options?: ResolveActivityPeriodsOptions,
+    ): Promise<ResolveActivityPeriodsResponse>;
     totalDuration(
       projectId: number,
       start: string | null,

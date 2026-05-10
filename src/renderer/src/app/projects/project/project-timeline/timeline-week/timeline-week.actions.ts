@@ -2,8 +2,8 @@ import { createActionGroup, emptyProps, props } from '@ngrx/store';
 
 import type { ActivityPeriod } from '@shared/types/activity-period';
 
-export const TimelineActions = createActionGroup({
-  source: 'Timeline',
+export const TimelineWeekActions = createActionGroup({
+  source: 'Timeline Week',
   events: {
     'Fetch Activity Periods Triggered': props<{
       projectId: number;
@@ -13,6 +13,6 @@ export const TimelineActions = createActionGroup({
     'Fetch Activity Periods Success': props<{ periods: ActivityPeriod[] }>(),
     'Fetch Activity Periods Failure': props<{ error: string }>(),
 
-    'Timeline Cleared': emptyProps(),
+    'Timeline Week Cleared': emptyProps(),
   },
 });

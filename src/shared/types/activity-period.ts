@@ -1,3 +1,5 @@
+import type { EventRow } from './event';
+
 export type ActivityPeriod = {
   start: string;
   end: string;
@@ -9,10 +11,15 @@ export type ActivityPeriod = {
   };
   truncatedLeft: boolean;
   truncatedRight: boolean;
+  events?: EventRow[];
 };
 
 export type ResolveActivityPeriodsResponse = {
   periods: ActivityPeriod[];
+};
+
+export type ResolveActivityPeriodsOptions = {
+  includeEvents?: boolean;
 };
 
 export type TotalActivityDurationResponse = {

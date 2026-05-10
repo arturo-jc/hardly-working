@@ -25,8 +25,14 @@ const api: ElectronApi = {
       ipcRenderer.invoke(IPC.EVENTS_DELETE_ATTRIBUTIONS, projectId, items),
   },
   activityPeriods: {
-    resolve: (projectId, start, end) =>
-      ipcRenderer.invoke(IPC.ACTIVITY_PERIODS_RESOLVE, projectId, start, end),
+    resolve: (projectId, start, end, options) =>
+      ipcRenderer.invoke(
+        IPC.ACTIVITY_PERIODS_RESOLVE,
+        projectId,
+        start,
+        end,
+        options,
+      ),
     totalDuration: (projectId, start, end) =>
       ipcRenderer.invoke(IPC.ACTIVITY_PERIODS_TOTAL_DURATION, projectId, start, end),
   },

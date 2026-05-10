@@ -13,7 +13,7 @@ import { TableModule, TableLazyLoadEvent } from 'primeng/table';
 import { FilterPanel, FilterPanelOption } from '../../../shared/filter-panel/filter-panel';
 import { FilepathFilterPanel } from '../../../shared/filepath-filter-panel/filepath-filter-panel';
 import { UrlFilterPanel } from '../../../shared/url-filter-panel/url-filter-panel';
-import { kindOptions } from '../../../shared/event-kind-options';
+import { kindMeta, kindOptions } from '../../../shared/event-kind-options';
 import { LogsActions } from './project-logs.actions';
 import { logsFeature } from './project-logs.reducer';
 import { projectFeature } from '../project.reducer';
@@ -113,11 +113,7 @@ export class ProjectLogs {
     { label: 'Deleted', value: 'delete', icon: 'pi pi-trash' },
   ];
 
-  kindMeta: Record<EventKind, { label: string; icon: string }> = {
-    file_change: { label: 'File change', icon: 'pi pi-file-edit' },
-    website_visit: { label: 'Website visit', icon: 'pi pi-globe' },
-    commit: { label: 'Commit', icon: 'pi pi-github' },
-  };
+  kindMeta = kindMeta;
 
   columnOptions: { value: ColumnKey; label: string }[] = [
     { value: 'time', label: 'Time' },
