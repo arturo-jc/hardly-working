@@ -37,7 +37,7 @@ export class ProjectTimeline {
     { label: 'Week', value: 'week' },
     { label: 'Day', value: 'day' },
   ];
-  currentView = signal<ViewName>('week');
+  currentView = signal<ViewName>('day');
   currentDate = signal<Date>(new Date());
 
   title = computed(() => formatTitle(this.currentView(), this.currentDate()));
