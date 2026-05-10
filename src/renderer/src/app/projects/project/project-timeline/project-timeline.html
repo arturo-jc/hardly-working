@@ -2,7 +2,9 @@
   class="flex flex-col p-6 max-w-5xl mx-auto"
   [class.h-full]="currentView() === 'week'"
 >
-  <div class="sticky top-0 z-10 bg-surface-950 mb-4 flex items-center gap-4 py-2">
+  <div
+    class="sticky top-0 z-10 bg-surface-950 mb-4 flex items-center gap-4 py-2"
+  >
     <p-buttongroup>
       <p-button
         icon="pi pi-chevron-left"
@@ -25,7 +27,19 @@
         ariaLabel="Next"
       />
     </p-buttongroup>
-    <h2 class="flex-1 text-center text-lg font-semibold">{{ title() }}</h2>
+    <div class="flex flex-1 flex-col items-center">
+      <h2 class="text-lg font-semibold">{{ title() }}</h2>
+      <div
+        class="mt-1 flex items-center gap-2 text-xs text-muted-color tabular-nums"
+      >
+        <i class="pi pi-clock text-xs"></i>
+        <span>{{ totalHours() }}</span>
+        @if (totalRevenue()) {
+          <span>·</span>
+          <span>{{ totalRevenue() }}</span>
+        }
+      </div>
+    </div>
     <p-selectButton
       [options]="viewOptions"
       optionLabel="label"

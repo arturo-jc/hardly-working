@@ -10,8 +10,12 @@ import { TimelineWeekActions } from './timeline-week/timeline-week.actions';
 import { TimelineDayActions } from './timeline-day/timeline-day.actions';
 import { TimelineWeek } from './timeline-week/timeline-week';
 import { TimelineDay } from './timeline-day/timeline-day';
+import { timelineWeekFeature } from './timeline-week/timeline-week.reducer';
+import { timelineDayFeature } from './timeline-day/timeline-day.reducer';
+import { projectFeature } from '../project.reducer';
 import { selectCurrentProjectId } from '../../../shared/selectors';
 import { startOfLocalDay, startOfLocalWeek } from '../../../shared/local-date';
+import { formatHoursMinutes } from '../../../shared/format-duration';
 
 type ViewName = 'week' | 'day';
 
@@ -43,6 +47,27 @@ export class ProjectTimeline {
   title = computed(() => formatTitle(this.currentView(), this.currentDate()));
 
   private projectId = this.store.selectSignal(selectCurrentProjectId);
+  private dayPeriods = this.store.selectSignal(timelineDayFeature.selectActivityPeriods);
+  private weekPeriods = this.store.selectSignal(timelineWeekFeature.selectActivityPeriods);
+  private hourlyRateCents = this.store.selectSignal(projectFeature.selectHourlyRateCents);
+  private currencyCode = this.store.selectSignal(projectFeature.selectCurrencyCode);
+
+  private totalSeconds = computed<number>(() => {
+    const periods = this.currentView() === 'week' ? this.weekPeriods() : this.dayPeriods();
+    return periods.reduce((acc, p) => acc + p.durationSeconds, 0);
+  });
+
+  totalHours = computed<string>(() => formatHoursMinutes(this.totalSeconds()));
+
+  totalRevenue = computed<string>(() => {
+    const rate = this.hourlyRateCents();
+    if (rate === null) return '';
+    const dollars = (this.totalSeconds() / 3600) * (rate / 100);
+    return dollars.toLocaleString(undefined, {
+      style: 'currency',
+      currency: this.currencyCode(),
+    });
+  });
 
   constructor() {
     effect(() => {
