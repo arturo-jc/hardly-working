@@ -135,15 +135,19 @@ Node via `@libsql/client`.
   project snapshots, event queries, counts, raw query safety, and integrity
   checks do not drift.
 - **Dev diagnostics HTTP bridge:** `npm run dev` sets
-  `HARDLY_WORKING_DIAGNOSTICS_HTTP=1` for you, so it always starts a
-  main-process-only JSON server on `127.0.0.1` for local introspection and IPC
-  debugging. It is not a user-facing feature. To run dev without the bridge,
-  remove that prefix from the `dev` script. Production builds never start it
-  because the env var is unset there. The server lives in
-  `src/surfaces/http/server.ts` (started by `src/app/main.ts` on flag, exporting
-  `startHttpServer` / `stopHttpServer`), logs its selected URL, and shuts down
-  during `before-quit`. Use `HARDLY_WORKING_DIAGNOSTICS_HTTP_PORT` only when a
-  fixed local port is needed. IPC handlers are invoked via `POST /ipc/<channel>`
+  `HARDLY_WORKING_DIAGNOSTICS_HTTP=1` and pins
+  `HARDLY_WORKING_DIAGNOSTICS_HTTP_PORT=3100` for you, so it always starts a
+  main-process-only JSON server on `127.0.0.1:3100` for local introspection
+  and IPC debugging. The port is pinned (rather than ephemeral) because
+  `.mcp.json` wires the MCP wrapper to the same fixed URL — letting the
+  port float would silently break the MCP tools. It is not a user-facing
+  feature. To run dev without the bridge, remove the env prefix from the
+  `dev` script. Production builds never start it because the env var is
+  unset there. The server lives in `src/surfaces/http/server.ts` (started
+  by `src/app/main.ts` on flag, exporting `startHttpServer` /
+  `stopHttpServer`), logs its selected URL, and shuts down during
+  `before-quit`. Override `HARDLY_WORKING_DIAGNOSTICS_HTTP_PORT` only if
+  3100 is taken. IPC handlers are invoked via `POST /ipc/<channel>`
   with body `{"args": [...]}`; the handler resolved is the same one
   `ipcMain.handle` is bound to (registered through `src/app/ipc/registry.ts`),
   so the bridge cannot diverge from the renderer's IPC surface. Non-IPC
