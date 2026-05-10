@@ -54,6 +54,8 @@ export class TimelineWeek {
     })),
   );
 
+  private calendarMounted = signal(false);
+
   // initialDate is intentionally omitted — the effect below calls gotoDate as
   // soon as the calendar mounts, so reading the required `date` input here
   // (before parent binding has set it) is unnecessary and would throw NG0950.
@@ -69,18 +71,14 @@ export class TimelineWeek {
     height: '100%',
     expandRows: true,
     slotDuration: '02:00:00',
+    viewDidMount: () => this.calendarMounted.set(true),
   });
 
   constructor() {
-    // FullCalendar creates its inner Calendar instance in its own
-    // ngAfterViewInit, so getApi() returns null on the first effect run
-    // even when the viewChild signal already resolves the wrapper component.
-    // Defer to the next tick so the calendar is guaranteed to be mounted.
     effect(() => {
       const date = this.date();
-      setTimeout(() => {
-        this.calendarCmp()?.getApi()?.gotoDate(date);
-      }, 0);
+      if (!this.calendarMounted()) return;
+      this.calendarCmp()!.getApi().gotoDate(date);
     });
   }
 
