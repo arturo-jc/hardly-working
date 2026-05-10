@@ -1,10 +1,16 @@
 <div class="rounded-md border border-surface p-4">
   <h3 class="text-base font-semibold">{{ title() }}</h3>
   <div class="mt-4 flex flex-col items-center">
-    <div class="text-2xl font-semibold tabular-nums">{{ primary() }}</div>
+    <div class="flex items-center gap-2 text-2xl font-semibold tabular-nums">
+      @if (!hasRate()) {
+        <i class="pi pi-clock"></i>
+      }
+      <span>{{ primary() }}</span>
+    </div>
     @if (hasRate()) {
-      <div class="mt-1 text-sm text-muted-color tabular-nums">
-        {{ hours() }}
+      <div class="mt-1 flex items-center gap-1.5 text-sm text-muted-color tabular-nums">
+        <i class="pi pi-clock"></i>
+        <span>{{ hours() }}</span>
       </div>
     }
   </div>
