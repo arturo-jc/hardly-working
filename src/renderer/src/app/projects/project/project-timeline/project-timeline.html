@@ -1,5 +1,8 @@
-<section class="flex h-full flex-col p-6 max-w-5xl mx-auto">
-  <div class="mb-4 flex items-center gap-4">
+<section
+  class="flex flex-col p-6 max-w-5xl mx-auto"
+  [class.h-full]="currentView() === 'week'"
+>
+  <div class="sticky top-0 z-10 bg-surface-950 mb-4 flex items-center gap-4 py-2">
     <p-buttongroup>
       <p-button
         icon="pi pi-chevron-left"
@@ -32,11 +35,11 @@
       [allowEmpty]="false"
     />
   </div>
-  <div class="flex-1 min-h-0 overflow-auto">
-    @if (currentView() === "week") {
+  @if (currentView() === "week") {
+    <div class="flex-1 min-h-0 overflow-auto">
       <app-timeline-week [date]="currentDate()" />
-    } @else {
-      <app-timeline-day [date]="currentDate()" />
-    }
-  </div>
+    </div>
+  } @else {
+    <app-timeline-day [date]="currentDate()" />
+  }
 </section>
