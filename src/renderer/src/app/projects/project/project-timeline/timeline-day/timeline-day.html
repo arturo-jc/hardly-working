@@ -37,7 +37,12 @@
           [attr.data-start]="period.start"
           class="flex flex-col gap-3"
         >
-          <span class="sticky top-20 bg-surface-950 py-1 text-sm font-medium">
+          <span
+            class="sticky top-20 bg-surface-950 py-1 text-sm transition-colors"
+            [class.text-(--p-text-muted-color)]="activeStart() !== period.start"
+            [class.font-semibold]="activeStart() === period.start"
+            [class.font-medium]="activeStart() !== period.start"
+          >
             {{ period.range }}
           </span>
           <p-timeline [value]="period.rows" align="left">
