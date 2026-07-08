@@ -38,8 +38,8 @@ export class ProjectTimeline {
   private store = inject(Store);
 
   viewOptions: { label: string; value: ViewName }[] = [
-    { label: 'Week', value: 'week' },
     { label: 'Day', value: 'day' },
+    { label: 'Week', value: 'week' },
   ];
   currentView = signal<ViewName>('day');
   currentDate = signal<Date>(new Date());
