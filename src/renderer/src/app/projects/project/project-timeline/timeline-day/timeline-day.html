@@ -37,7 +37,9 @@
           [attr.data-start]="period.start"
           class="flex flex-col gap-3"
         >
-          <span class="text-sm font-medium">{{ period.range }}</span>
+          <span class="sticky top-20 bg-surface-950 py-1 text-sm font-medium">
+            {{ period.range }}
+          </span>
           <p-timeline [value]="period.rows" align="left">
             <ng-template #opposite let-row>
               <span class="text-xs text-(--p-text-muted-color)">
