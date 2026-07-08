@@ -54,10 +54,12 @@ async function httpJson(path, options = {}) {
     return body;
   } catch (error) {
     if (error?.name === 'AbortError') {
-      throw new Error(`Live diagnostics API timed out calling ${url}`);
+      throw new Error(`Live diagnostics API timed out calling ${url}`, { cause: error });
     }
     if (error instanceof Error) {
-      throw new Error(`Live diagnostics API unavailable at ${url}: ${error.message}`);
+      throw new Error(`Live diagnostics API unavailable at ${url}: ${error.message}`, {
+        cause: error,
+      });
     }
     throw error;
   } finally {

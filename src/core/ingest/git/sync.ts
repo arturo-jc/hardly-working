@@ -4,7 +4,7 @@ import { promisify } from 'node:util';
 import { and, eq, sql } from 'drizzle-orm';
 
 import { db, sqlite } from '../../db/client';
-import { commits, projectCommits, repos } from '../../db/schema';
+import { commits, repos } from '../../db/schema';
 
 const execFileP = promisify(execFile);
 

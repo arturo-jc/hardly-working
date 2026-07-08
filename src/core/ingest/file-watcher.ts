@@ -127,7 +127,7 @@ export async function startFileWatcher(): Promise<void> {
 
   watcher = chokidar.watch(roots, {
     ignoreInitial: true,
-    ignored: (path) => /(^|[\/\\])\../.test(path),
+    ignored: (path) => /(^|[/\\])\../.test(path),
     persistent: true,
   });
 

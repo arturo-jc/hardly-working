@@ -18,7 +18,7 @@ function parseJsonOption(value, fallback) {
   try {
     return JSON.parse(value);
   } catch (error) {
-    throw new Error(`Invalid JSON option: ${error.message}`);
+    throw new Error(`Invalid JSON option: ${error.message}`, { cause: error });
   }
 }
 
@@ -32,7 +32,7 @@ async function readJsonOrFile(value, fallback) {
   try {
     return JSON.parse(source);
   } catch (error) {
-    throw new Error(`Invalid JSON: ${error.message}`);
+    throw new Error(`Invalid JSON: ${error.message}`, { cause: error });
   }
 }
 
