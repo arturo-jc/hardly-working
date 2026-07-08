@@ -12,7 +12,7 @@ export type PeriodSlice = {
   error: string | null;
 };
 
-export type WeekPeriodsSlice = {
+type WeekPeriodsSlice = {
   periods: ActivityPeriod[] | null;
   loading: boolean;
   error: string | null;

@@ -94,6 +94,7 @@ export function buildWebsiteVisitWhere(projectId, filters = {}) {
   return { where: where.join(' AND '), params };
 }
 
+/** @public Part of the shared events-query API (see events.d.mts); currently used in-file. */
 export function buildCommitWhere(projectId, filters = {}) {
   const where = ['pc.project_id = ?'];
   const params = [projectId];

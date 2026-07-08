@@ -23,7 +23,7 @@ export type BrowserProfile = {
 
 export type UrlMatchType = 'exact' | 'prefix' | 'contains' | 'regex' | 'domain';
 
-export type UrlRule = {
+type UrlRule = {
   id: number;
   projectBrowserProfileId: number;
   pattern: string;

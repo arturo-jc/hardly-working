@@ -1,0 +1,19 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "entry": [
+    "src/app/main.ts",
+    "src/app/preload.ts",
+    "src/renderer/src/main.ts",
+    "electron.vite.config.ts"
+  ],
+  "project": ["src/**/*.{ts,mjs}"],
+  "paths": {
+    "@shared/*": ["./src/shared/*"]
+  },
+  "ignoreBinaries": ["scripts/dev-ctl"],
+  "ignoreDependencies": [
+    "primeicons",
+    "tailwindcss-primeui",
+    "chart.js"
+  ]
+}

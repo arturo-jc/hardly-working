@@ -3,6 +3,7 @@ import { join } from 'node:path';
 
 const APP_NAME = 'hardly-working';
 
+/** @public Part of the app-paths API (see app-paths.d.mts); currently used in-file. */
 export function userDataDir() {
   const p = platform();
   if (p === 'darwin') {

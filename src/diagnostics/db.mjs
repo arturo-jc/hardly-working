@@ -10,6 +10,7 @@ export function dbPath() {
   return { path: DB_PATH, exists: existsSync(DB_PATH) };
 }
 
+/** @public Part of the diagnostics DB API (see db.d.mts); currently used in-file. */
 export function firstSqlKeyword(sql) {
   const withoutComments = sql
     .replace(/\/\*[\s\S]*?\*\//g, ' ')
@@ -18,6 +19,7 @@ export function firstSqlKeyword(sql) {
   return withoutComments.match(/^([a-z]+)/i)?.[1]?.toLowerCase() ?? null;
 }
 
+/** @public Part of the diagnostics DB API (see db.d.mts); currently used in-file. */
 export function assertReadonlySql(sql, write = false) {
   if (write) return;
   const keyword = firstSqlKeyword(sql);
