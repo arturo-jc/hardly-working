@@ -18,7 +18,7 @@ import { LogsActions } from './project-logs.actions';
 import { logsFeature } from './project-logs.reducer';
 import { projectFeature } from '../project.reducer';
 import { selectCurrentProjectId } from '../../../shared/selectors';
-import type { EventKind, FileChangeType } from '@shared/types/event';
+import type { EventKind, EventRow, FileChangeType } from '@shared/types/event';
 import type { EventFilters, FilePathFilter } from '@shared/types/filters';
 import type { UrlMatchType, UrlRuleInput } from '@shared/types/project';
 
@@ -230,7 +230,7 @@ export class ProjectLogs {
     );
   });
 
-  selectedRows = signal<any[]>([]);
+  selectedRows = signal<EventRow[]>([]);
   hasSelection = computed(() => this.selectedRows().length > 0);
 
   constructor() {

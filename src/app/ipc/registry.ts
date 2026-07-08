@@ -1,14 +1,20 @@
 import { ipcMain, type IpcMainInvokeEvent } from 'electron';
 
-type Handler = (event: IpcMainInvokeEvent | undefined, ...args: any[]) => unknown;
+type Handler<Args extends unknown[] = unknown[]> = (
+  event: IpcMainInvokeEvent | undefined,
+  ...args: Args
+) => unknown;
 
 const handlers = new Map<string, Handler>();
 
-export function registerIpc(channel: string, handler: Handler): void {
+export function registerIpc<Args extends unknown[]>(
+  channel: string,
+  handler: Handler<Args>,
+): void {
   if (handlers.has(channel)) {
     throw new Error(`IPC channel already registered: ${channel}`);
   }
-  handlers.set(channel, handler);
+  handlers.set(channel, handler as Handler);
   ipcMain.handle(channel, handler);
 }
 
