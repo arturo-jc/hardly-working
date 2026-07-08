@@ -349,7 +349,6 @@ function reconcileBrowserProfiles(
         })
         .run();
     }
-    changed = true;
   }
 
   return changed;
