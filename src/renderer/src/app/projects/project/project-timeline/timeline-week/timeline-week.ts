@@ -4,6 +4,7 @@ import {
   effect,
   inject,
   input,
+  output,
   signal,
   viewChild,
 } from '@angular/core';
@@ -22,6 +23,7 @@ import { formatPeriodRange } from '../../../../shared/format-period';
 type PeriodProps = {
   counts: ActivityPeriod['counts'];
   range: string;
+  periodStart: string;
 };
 
 @Component({
@@ -36,6 +38,7 @@ export class TimelineWeek {
   private calendarCmp = viewChild<FullCalendarComponent>(FullCalendarComponent);
 
   date = input.required<Date>();
+  periodSelected = output<string>();
 
   private periods = this.store.selectSignal(timelineWeekFeature.selectActivityPeriods);
   error = this.store.selectSignal(timelineWeekFeature.selectError);
@@ -47,6 +50,7 @@ export class TimelineWeek {
       extendedProps: {
         counts: p.counts,
         range: formatPeriodRange(p),
+        periodStart: p.start,
       } satisfies PeriodProps,
     })),
   );
@@ -69,6 +73,10 @@ export class TimelineWeek {
     expandRows: true,
     slotDuration: '02:00:00',
     viewDidMount: () => this.calendarMounted.set(true),
+    eventClick: (arg) =>
+      this.periodSelected.emit(
+        (arg.event.extendedProps as PeriodProps).periodStart,
+      ),
   });
 
   constructor() {

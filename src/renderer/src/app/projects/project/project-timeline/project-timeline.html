@@ -51,9 +51,15 @@
   </div>
   @if (currentView() === "week") {
     <div class="flex-1 min-h-0 overflow-auto">
-      <app-timeline-week [date]="currentDate()" />
+      <app-timeline-week
+        [date]="currentDate()"
+        (periodSelected)="onPeriodSelected($event)"
+      />
     </div>
   } @else {
-    <app-timeline-day [date]="currentDate()" />
+    <app-timeline-day
+      [date]="currentDate()"
+      [activePeriodStart]="selectedPeriodStart()"
+    />
   }
 </section>

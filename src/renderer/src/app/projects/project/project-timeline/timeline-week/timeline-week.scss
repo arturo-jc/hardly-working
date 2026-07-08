@@ -7,3 +7,7 @@
   display: block;
   height: 100%;
 }
+
+::ng-deep .fc-timegrid-event {
+  cursor: pointer;
+}

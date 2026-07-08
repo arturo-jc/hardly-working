@@ -43,6 +43,9 @@ export class ProjectTimeline {
   ];
   currentView = signal<ViewName>('day');
   currentDate = signal<Date>(new Date());
+  // Period picked in the week view, handed to the day view so it can
+  // activate and scroll to it. Cleared on any manual navigation.
+  selectedPeriodStart = signal<string | null>(null);
 
   title = computed(() => formatTitle(this.currentView(), this.currentDate()));
 
@@ -100,21 +103,31 @@ export class ProjectTimeline {
 
   prev() {
     const stride = this.currentView() === 'week' ? 7 : 1;
+    this.selectedPeriodStart.set(null);
     this.currentDate.set(addDays(this.currentDate(), -stride));
   }
 
   next() {
     const stride = this.currentView() === 'week' ? 7 : 1;
+    this.selectedPeriodStart.set(null);
     this.currentDate.set(addDays(this.currentDate(), stride));
   }
 
   today() {
+    this.selectedPeriodStart.set(null);
     this.currentDate.set(new Date());
   }
 
   onViewChange(value: ViewName | null) {
     if (!value) return;
+    this.selectedPeriodStart.set(null);
     this.currentView.set(value);
+  }
+
+  onPeriodSelected(start: string) {
+    this.selectedPeriodStart.set(start);
+    this.currentDate.set(new Date(start));
+    this.currentView.set('day');
   }
 }
 
