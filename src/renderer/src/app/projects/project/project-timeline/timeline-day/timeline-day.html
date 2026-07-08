@@ -35,7 +35,7 @@
         <div
           #periodSection
           [attr.data-start]="period.start"
-          class="flex scroll-mt-20 flex-col gap-3"
+          class="flex flex-col gap-3"
         >
           <span class="text-sm font-medium">{{ period.range }}</span>
           <p-timeline [value]="period.rows" align="left">
@@ -95,6 +95,9 @@
             <hr class="border-(--p-content-border-color)" />
           }
         </div>
+      }
+      @if (bufferHeight() > 0) {
+        <div aria-hidden="true" [style.height.px]="bufferHeight()"></div>
       }
     </div>
   </div>
