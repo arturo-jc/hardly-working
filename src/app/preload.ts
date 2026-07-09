@@ -35,6 +35,8 @@ const api: ElectronApi = {
       ),
     totalDuration: (projectId, start, end) =>
       ipcRenderer.invoke(IPC.ACTIVITY_PERIODS_TOTAL_DURATION, projectId, start, end),
+    totalsByProject: (start, end) =>
+      ipcRenderer.invoke(IPC.ACTIVITY_PERIODS_TOTALS_BY_PROJECT, start, end),
   },
 };
 

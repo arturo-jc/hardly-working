@@ -25,3 +25,15 @@ export type ResolveActivityPeriodsOptions = {
 export type TotalActivityDurationResponse = {
   totalSeconds: number;
 };
+
+export type ProjectActivityTotal = {
+  projectId: number;
+  name: string;
+  totalSeconds: number;
+  hourlyRateCents: number | null;
+  currencyCode: string;
+};
+
+export type ActivityTotalsByProjectResponse = {
+  totals: ProjectActivityTotal[];
+};

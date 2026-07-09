@@ -5,6 +5,7 @@ import type { DashboardPeriod } from '../project-dashboard.actions';
 import type { PeriodSlice } from '../project-dashboard.reducer';
 import { projectFeature } from '../../project.reducer';
 import { formatHoursMinutes } from '../../../../shared/format-duration';
+import { formatCurrency, revenueFromSeconds } from '../../../../shared/format-revenue';
 
 const PERIOD_ADJECTIVE: Record<DashboardPeriod, string> = {
   thisWeek: 'Weekly',
@@ -45,11 +46,10 @@ export class PeriodSummaryCard {
     const s = this.slice();
     if (s.error !== null) return '—';
     if (s.totalSeconds === null) return '…';
-    const dollars = (s.totalSeconds / 3600) * (rate / 100);
-    return dollars.toLocaleString(undefined, {
-      style: 'currency',
-      currency: this.currencyCode(),
-    });
+    return formatCurrency(
+      revenueFromSeconds(s.totalSeconds, rate),
+      this.currencyCode(),
+    );
   });
 
   primary = computed<string>(() => (this.hasRate() ? this.revenue() : this.hours()));

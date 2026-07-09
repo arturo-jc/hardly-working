@@ -5,6 +5,7 @@ import { catchError, from, map, of, switchMap, tap } from 'rxjs';
 
 import { ProjectsActions } from './projects.actions';
 import { errMsg } from '../shared/err-msg';
+import { startOfLocalMonth } from '../shared/local-date';
 
 export const fetchProjects$ = createEffect(
   (actions$ = inject(Actions)) =>
@@ -16,6 +17,25 @@ export const fetchProjects$ = createEffect(
           catchError((e) => of(ProjectsActions.fetchProjectsFailure({ error: errMsg(e) }))),
         ),
       ),
+    ),
+  { functional: true },
+);
+
+export const fetchMonthTotals$ = createEffect(
+  (actions$ = inject(Actions)) =>
+    actions$.pipe(
+      ofType(ProjectsActions.fetchMonthTotalsTriggered),
+      switchMap(() => {
+        const now = new Date();
+        const start = startOfLocalMonth(now).toISOString();
+        const end = now.toISOString();
+        return from(window.api.activityPeriods.totalsByProject(start, end)).pipe(
+          map((r) => ProjectsActions.fetchMonthTotalsSuccess({ totals: r.totals })),
+          catchError((e) =>
+            of(ProjectsActions.fetchMonthTotalsFailure({ error: errMsg(e) })),
+          ),
+        );
+      }),
     ),
   { functional: true },
 );

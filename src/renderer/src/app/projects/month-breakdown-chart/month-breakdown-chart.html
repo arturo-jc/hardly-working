@@ -1,0 +1,41 @@
+<div class="relative rounded-md border border-surface p-4">
+  <div class="flex items-center justify-between gap-2 mb-4">
+    <h3 class="text-base font-semibold">{{ title() }}</h3>
+    <p-selectButton
+      [options]="modeOptions"
+      optionLabel="label"
+      optionValue="value"
+      [ngModel]="mode()"
+      (ngModelChange)="onModeChange($event)"
+      [allowEmpty]="false"
+    />
+  </div>
+  <div class="mb-4 flex items-center justify-center gap-2 text-2xl font-semibold tabular-nums">
+    @if (mode() === "time") {
+      <i class="pi pi-clock"></i>
+    }
+    <span>{{ total() }}</span>
+  </div>
+  <div class="h-64">
+    <p-chart
+      type="pie"
+      class="block h-full"
+      styleClass="h-full"
+      [data]="data()"
+      [options]="options"
+      [responsive]="true"
+    />
+  </div>
+  @if (loading()) {
+    <div class="absolute inset-0">
+      <p-skeleton width="100%" height="100%" />
+    </div>
+  }
+  @if (error(); as e) {
+    <div
+      class="absolute inset-0 flex items-center justify-center text-sm text-[var(--p-text-muted-color)]"
+    >
+      {{ e }}
+    </div>
+  }
+</div>

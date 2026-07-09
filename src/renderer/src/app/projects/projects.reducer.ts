@@ -2,6 +2,7 @@ import { createFeature, createReducer, on } from '@ngrx/store';
 
 import { ProjectsActions } from './projects.actions';
 import { ProjectActions } from './project/project.actions';
+import type { ProjectActivityTotal } from '@shared/types/activity-period';
 import type { Project } from '@shared/types/project';
 
 export type ProjectsState = {
@@ -9,6 +10,9 @@ export type ProjectsState = {
   createDialogOpen: boolean;
   loading: boolean;
   error: string | null;
+  monthTotals: ProjectActivityTotal[];
+  monthTotalsLoading: boolean;
+  monthTotalsError: string | null;
 };
 
 const initialState: ProjectsState = {
@@ -16,6 +20,9 @@ const initialState: ProjectsState = {
   createDialogOpen: false,
   loading: false,
   error: null,
+  monthTotals: [],
+  monthTotalsLoading: false,
+  monthTotalsError: null,
 };
 
 export const projectsFeature = createFeature({
@@ -29,6 +36,22 @@ export const projectsFeature = createFeature({
       projects,
     })),
     on(ProjectsActions.fetchProjectsFailure, (s, { error }) => ({ ...s, loading: false, error })),
+
+    on(ProjectsActions.fetchMonthTotalsTriggered, (s) => ({
+      ...s,
+      monthTotalsLoading: true,
+      monthTotalsError: null,
+    })),
+    on(ProjectsActions.fetchMonthTotalsSuccess, (s, { totals }) => ({
+      ...s,
+      monthTotalsLoading: false,
+      monthTotals: totals,
+    })),
+    on(ProjectsActions.fetchMonthTotalsFailure, (s, { error }) => ({
+      ...s,
+      monthTotalsLoading: false,
+      monthTotalsError: error,
+    })),
 
     on(ProjectsActions.createDialogOpened, (s) => ({ ...s, createDialogOpen: true, error: null })),
     on(ProjectsActions.createDialogClosed, (s) => ({ ...s, createDialogOpen: false })),
@@ -46,6 +69,7 @@ export const projectsFeature = createFeature({
       ...s,
       loading: false,
       projects: s.projects.filter((p) => p.id !== projectId),
+      monthTotals: s.monthTotals.filter((t) => t.projectId !== projectId),
     })),
     on(ProjectsActions.deleteProjectFailure, (s, { error }) => ({ ...s, loading: false, error })),
 

@@ -1,4 +1,5 @@
 import type {
+  ActivityTotalsByProjectResponse,
   ResolveActivityPeriodsOptions,
   ResolveActivityPeriodsResponse,
   TotalActivityDurationResponse,
@@ -36,6 +37,7 @@ export const IPC = {
 
   ACTIVITY_PERIODS_RESOLVE: 'activity-periods:resolve',
   ACTIVITY_PERIODS_TOTAL_DURATION: 'activity-periods:total-duration',
+  ACTIVITY_PERIODS_TOTALS_BY_PROJECT: 'activity-periods:totals-by-project',
 } as const;
 
 // ── API type (exposed via preload) ──────────────────────────────────────
@@ -70,5 +72,9 @@ export type ElectronApi = {
       start: string | null,
       end: string,
     ): Promise<TotalActivityDurationResponse>;
+    totalsByProject(
+      start: string,
+      end: string,
+    ): Promise<ActivityTotalsByProjectResponse>;
   };
 };

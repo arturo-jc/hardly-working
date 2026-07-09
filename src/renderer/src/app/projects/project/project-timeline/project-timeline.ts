@@ -16,6 +16,7 @@ import { projectFeature } from '../project.reducer';
 import { selectCurrentProjectId } from '../../../shared/selectors';
 import { startOfLocalDay, startOfLocalWeek } from '../../../shared/local-date';
 import { formatHoursMinutes } from '../../../shared/format-duration';
+import { formatCurrency, revenueFromSeconds } from '../../../shared/format-revenue';
 
 type ViewName = 'week' | 'day';
 
@@ -65,11 +66,10 @@ export class ProjectTimeline {
   totalRevenue = computed<string>(() => {
     const rate = this.hourlyRateCents();
     if (rate === null) return '';
-    const dollars = (this.totalSeconds() / 3600) * (rate / 100);
-    return dollars.toLocaleString(undefined, {
-      style: 'currency',
-      currency: this.currencyCode(),
-    });
+    return formatCurrency(
+      revenueFromSeconds(this.totalSeconds(), rate),
+      this.currencyCode(),
+    );
   });
 
   constructor() {

@@ -4,6 +4,13 @@
     <button pButton (click)="onNewProject()">New project</button>
   </header>
 
+  <app-month-breakdown-chart
+    class="block mb-6"
+    [totals]="monthTotals()"
+    [loading]="monthTotalsLoading()"
+    [error]="monthTotalsError()"
+  />
+
   @if (loading()) {
     <p class="text-sm text-muted-color">Loading…</p>
   }

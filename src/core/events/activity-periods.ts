@@ -18,6 +18,7 @@ import {
 } from '../db/queries/events.mjs';
 import type {
   ActivityPeriod,
+  ActivityTotalsByProjectResponse,
   ResolveActivityPeriodsOptions,
   ResolveActivityPeriodsResponse,
 } from '../../shared/types/activity-period';
@@ -207,5 +208,33 @@ export function resolveTotalDuration(
   const { periods } = resolveActivityPeriods(projectId, resolvedStart, end);
   return {
     totalSeconds: periods.reduce((acc, p) => acc + p.durationSeconds, 0),
+  };
+}
+
+export function resolveTotalsByProject(
+  start: string,
+  end: string,
+): ActivityTotalsByProjectResponse {
+  // id-ascending is the renderer's stable color-assignment order: a new
+  // project appends at the end without repainting existing slices.
+  const rows = db
+    .select({
+      id: projects.id,
+      name: projects.name,
+      hourlyRateCents: projects.hourlyRateCents,
+      currencyCode: projects.currencyCode,
+    })
+    .from(projects)
+    .orderBy(projects.id)
+    .all();
+
+  return {
+    totals: rows.map((p) => ({
+      projectId: p.id,
+      name: p.name,
+      totalSeconds: resolveTotalDuration(p.id, start, end).totalSeconds,
+      hourlyRateCents: p.hourlyRateCents,
+      currencyCode: p.currencyCode,
+    })),
   };
 }

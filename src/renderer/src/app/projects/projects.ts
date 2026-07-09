@@ -5,6 +5,7 @@ import { Store } from '@ngrx/store';
 
 import { ProjectsActions } from './projects.actions';
 import { projectsFeature } from './projects.reducer';
+import { MonthBreakdownChart } from './month-breakdown-chart/month-breakdown-chart';
 import { ButtonModule } from 'primeng/button';
 
 @Component({
@@ -14,6 +15,7 @@ import { ButtonModule } from 'primeng/button';
     CommonModule,
     RouterLink,
     ButtonModule,
+    MonthBreakdownChart,
   ],
   templateUrl: './projects.html',
 })
@@ -22,11 +24,15 @@ export class Projects implements OnInit {
   projects = this.store.selectSignal(projectsFeature.selectProjects);
   loading = this.store.selectSignal(projectsFeature.selectLoading);
   error = this.store.selectSignal(projectsFeature.selectError);
+  monthTotals = this.store.selectSignal(projectsFeature.selectMonthTotals);
+  monthTotalsLoading = this.store.selectSignal(projectsFeature.selectMonthTotalsLoading);
+  monthTotalsError = this.store.selectSignal(projectsFeature.selectMonthTotalsError);
 
   ngOnInit() {
     if (!this.loading() && this.projects().length === 0) {
       this.store.dispatch(ProjectsActions.fetchProjectsTriggered());
     }
+    this.store.dispatch(ProjectsActions.fetchMonthTotalsTriggered());
   }
 
   onNewProject() {
