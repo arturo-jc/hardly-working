@@ -11,3 +11,12 @@
 ::ng-deep .fc-timegrid-event {
   cursor: pointer;
 }
+
+// A period crossing midnight renders a segment ending exactly at the grid
+// bottom; FullCalendar's eventMinHeight (default 15px) can push that
+// segment's harness past the grid edge, adding phantom scroll height (a
+// scrollbar plus a gap below the last row). Clip the overhang — it only
+// covers time past 24:00, so nothing visible is lost.
+::ng-deep .fc-timegrid-body {
+  overflow: hidden;
+}
