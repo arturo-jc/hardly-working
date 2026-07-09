@@ -22,8 +22,12 @@ derivation (stored in seconds, surfaced in minutes):
   durations sum additively across time windows.
 
 Resolver lives in `src/core/events/activity-periods.ts`. The fetch window is
-`[W_start − idle_timeout, W_end]`; truncation at the window boundary is built in so summed
-durations over any tiling of windows equal the true total.
+`[W_start − idle_timeout, W_end + idle_timeout]` — the margin on *both* edges is what makes
+truncation exact (the right margin decides whether the last period runs through the boundary),
+so summed durations over any tiling of windows equal the true total. The non-payload
+("light") path coalesces events into per-minute buckets in SQL (first/last time + count per
+kind), which is lossless for period derivation because `idle_timeout ≥ 60s` is enforced
+(`projects_idle_timeout_check`); cost scales with active minutes, not event count.
 
 ## Ingest vs. attribution (important)
 

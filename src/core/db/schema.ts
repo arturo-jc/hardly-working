@@ -11,16 +11,24 @@ import {
 
 const NOW_DEFAULT = sql`(datetime('now'))`;
 
-export const projects = sqliteTable('projects', {
-  id: integer('id').primaryKey({ autoIncrement: true }),
-  name: text('name').notNull(),
-  createdAt: text('created_at').notNull().default(NOW_DEFAULT),
-  lastUpdatedAt: text('last_updated_at').notNull().default(NOW_DEFAULT),
-  idleTimeoutSeconds: integer('idle_timeout_seconds').notNull().default(900),
-  trailingDurationSeconds: integer('trailing_duration_seconds').notNull().default(120),
-  hourlyRateCents: integer('hourly_rate_cents'),
-  currencyCode: text('currency_code').notNull().default('USD'),
-});
+export const projects = sqliteTable(
+  'projects',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    name: text('name').notNull(),
+    createdAt: text('created_at').notNull().default(NOW_DEFAULT),
+    lastUpdatedAt: text('last_updated_at').notNull().default(NOW_DEFAULT),
+    idleTimeoutSeconds: integer('idle_timeout_seconds').notNull().default(900),
+    trailingDurationSeconds: integer('trailing_duration_seconds').notNull().default(120),
+    hourlyRateCents: integer('hourly_rate_cents'),
+    currencyCode: text('currency_code').notNull().default('USD'),
+  },
+  (t) => [
+    // The activity-period resolver coalesces light events into minute buckets;
+    // that is only exact while the idle timeout spans at least one bucket.
+    check('projects_idle_timeout_check', sql`${t.idleTimeoutSeconds} >= 60`),
+  ],
+);
 
 export const directories = sqliteTable('directories', {
   id: integer('id').primaryKey({ autoIncrement: true }),

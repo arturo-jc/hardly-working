@@ -148,8 +148,10 @@ function validate(projectId: number, patch: UpdateProjectPatch): void {
   const updatesTrailing = 'trailingDurationSeconds' in patch;
 
   if (updatesIdle) {
-    if (!isNonNegativeInteger(patch.idleTimeoutSeconds) || patch.idleTimeoutSeconds! < 1) {
-      errors.push('idleTimeoutSeconds must be a positive integer');
+    // >= 60 keeps the resolver's minute-coalesced light-events query exact
+    // (see projects_idle_timeout_check in db/schema.ts).
+    if (!isNonNegativeInteger(patch.idleTimeoutSeconds) || patch.idleTimeoutSeconds! < 60) {
+      errors.push('idleTimeoutSeconds must be an integer of at least 60');
     } else if (patch.idleTimeoutSeconds! > MAX_IDLE_TIMEOUT_SECONDS) {
       errors.push(
         `idleTimeoutSeconds must not exceed ${MAX_IDLE_TIMEOUT_SECONDS}`,

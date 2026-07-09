@@ -1,16 +1,7 @@
-import { and, eq, gte, lte, sql } from 'drizzle-orm';
-import { unionAll } from 'drizzle-orm/sqlite-core';
+import { eq } from 'drizzle-orm';
 
 import { db, sqlite } from '../db/client';
-import {
-  commits,
-  fileChanges,
-  projectCommits,
-  projectFileChanges,
-  projectWebsiteVisits,
-  projects,
-  websiteVisits,
-} from '../db/schema';
+import { projects } from '../db/schema';
 import { toIsoUtc } from '../db/datetime';
 import {
   buildEventsRangeQuery,
@@ -24,7 +15,12 @@ import type {
 } from '../../shared/types/activity-period';
 import type { EventKind, EventRow } from '../../shared/types/event';
 
-type LightEvent = { time: string; kind: EventKind };
+type LightEvent = { time: string; kind: EventKind; n: number };
+
+// Full rows count 1 apiece; coalesced light rows carry their bucket size.
+function eventCount(event: LightEvent | EventRow): number {
+  return 'n' in event ? event.n : 1;
+}
 
 export function resolveActivityPeriods(
   projectId: number,
@@ -53,13 +49,20 @@ export function resolveActivityPeriods(
 
   const idleMs = params.idleTimeoutSeconds * 1000;
   const trailingMs = params.trailingDurationSeconds * 1000;
+  // Fetch idle past both window edges: an event up to idle before the start
+  // can begin a period that spills in, and an event up to idle after the end
+  // decides whether the last period runs through the boundary (rather than
+  // stopping at last-event + trailing inside it). Both spills are clipped by
+  // flushGroup; without the right-side margin, durations summed over a tiling
+  // of windows lose up to (idle - trailing) per boundary vs. the true total.
   const fetchStart = new Date(windowStartMs - idleMs).toISOString();
+  const fetchEnd = new Date(windowEndMs + idleMs).toISOString();
 
   const includeEvents = options.includeEvents === true;
 
   const events: (LightEvent | EventRow)[] = includeEvents
-    ? fetchFullEvents(projectId, fetchStart, windowEnd)
-    : fetchLightEvents(projectId, fetchStart, windowEnd);
+    ? fetchFullEvents(projectId, fetchStart, fetchEnd)
+    : fetchLightEvents(projectId, fetchStart, fetchEnd);
 
   if (events.length === 0) return { periods: [] };
 
@@ -69,7 +72,7 @@ export function resolveActivityPeriods(
   let groupEndMs = groupStartMs;
   let groupCounts = { file_change: 0, website_visit: 0, commit: 0 };
   let groupEvents: EventRow[] = [];
-  groupCounts[events[0].kind]++;
+  groupCounts[events[0].kind] += eventCount(events[0]);
   if (includeEvents) groupEvents.push(events[0] as EventRow);
 
   const flushGroup = () => {
@@ -107,7 +110,7 @@ export function resolveActivityPeriods(
     } else {
       groupEndMs = eventMs;
     }
-    groupCounts[event.kind]++;
+    groupCounts[event.kind] += eventCount(event);
     if (includeEvents) groupEvents.push(event as EventRow);
   }
   flushGroup();
@@ -115,59 +118,49 @@ export function resolveActivityPeriods(
   return { periods };
 }
 
+// Minute-coalesced light events. Events inside one minute can never be split
+// apart by an idle timeout (idle >= 60s, enforced by projects_idle_timeout_check),
+// so only each minute's first and last event can influence period boundaries.
+// Per (kind, minute) bucket we emit the MIN(time) row carrying the bucket's
+// event count, plus a zero-count MAX(time) row when distinct. Folding these
+// yields byte-identical periods to folding every row, while bounding the row
+// count at O(active minutes) regardless of how chatty a source is.
+const LIGHT_EVENTS_SQL = `
+WITH ev(time, kind) AS (
+  SELECT fc.time, 'file_change'
+    FROM project_file_changes pfc
+    JOIN file_changes fc ON fc.id = pfc.file_change_id
+   WHERE pfc.project_id = :projectId AND fc.time >= :start AND fc.time <= :end
+  UNION ALL
+  SELECT wv.time, 'website_visit'
+    FROM project_website_visits pwv
+    JOIN website_visits wv ON wv.id = pwv.website_visit_id
+   WHERE pwv.project_id = :projectId AND wv.time >= :start AND wv.time <= :end
+  UNION ALL
+  SELECT c.time, 'commit'
+    FROM project_commits pc
+    JOIN commits c ON c.id = pc.commit_id
+   WHERE pc.project_id = :projectId AND c.time >= :start AND c.time <= :end
+),
+buckets AS (
+  SELECT kind, MIN(time) AS first_time, MAX(time) AS last_time, COUNT(*) AS n
+    FROM ev
+   GROUP BY kind, substr(time, 1, 16)
+)
+SELECT first_time AS time, kind, n FROM buckets
+UNION ALL
+SELECT last_time AS time, kind, 0 AS n FROM buckets WHERE last_time <> first_time
+ORDER BY time ASC
+`;
+
 function fetchLightEvents(
   projectId: number,
   fetchStart: string,
   windowEnd: string,
 ): LightEvent[] {
-  const fileChangeEvents = db
-    .select({
-      time: fileChanges.time,
-      kind: sql<EventKind>`'file_change'`.as('kind'),
-    })
-    .from(projectFileChanges)
-    .innerJoin(fileChanges, eq(fileChanges.id, projectFileChanges.fileChangeId))
-    .where(
-      and(
-        eq(projectFileChanges.projectId, projectId),
-        gte(fileChanges.time, fetchStart),
-        lte(fileChanges.time, windowEnd),
-      ),
-    );
-
-  const websiteVisitEvents = db
-    .select({
-      time: websiteVisits.time,
-      kind: sql<EventKind>`'website_visit'`.as('kind'),
-    })
-    .from(projectWebsiteVisits)
-    .innerJoin(websiteVisits, eq(websiteVisits.id, projectWebsiteVisits.websiteVisitId))
-    .where(
-      and(
-        eq(projectWebsiteVisits.projectId, projectId),
-        gte(websiteVisits.time, fetchStart),
-        lte(websiteVisits.time, windowEnd),
-      ),
-    );
-
-  const commitEvents = db
-    .select({
-      time: commits.time,
-      kind: sql<EventKind>`'commit'`.as('kind'),
-    })
-    .from(projectCommits)
-    .innerJoin(commits, eq(commits.id, projectCommits.commitId))
-    .where(
-      and(
-        eq(projectCommits.projectId, projectId),
-        gte(commits.time, fetchStart),
-        lte(commits.time, windowEnd),
-      ),
-    );
-
-  return unionAll(fileChangeEvents, websiteVisitEvents, commitEvents)
-    .orderBy(sql`time asc`)
-    .all();
+  return sqlite
+    .prepare(LIGHT_EVENTS_SQL)
+    .all({ projectId, start: fetchStart, end: windowEnd }) as LightEvent[];
 }
 
 function fetchFullEvents(
