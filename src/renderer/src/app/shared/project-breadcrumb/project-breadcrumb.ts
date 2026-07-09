@@ -1,7 +1,7 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { Store } from '@ngrx/store';
 import { MenuItem } from 'primeng/api';
-import { Breadcrumb } from 'primeng/breadcrumb';
+import { Breadcrumb, BreadcrumbPassThrough } from 'primeng/breadcrumb';
 
 import { projectFeature } from '../../projects/project/project.reducer';
 
@@ -9,13 +9,19 @@ import { projectFeature } from '../../projects/project/project.reducer';
   selector: 'app-project-breadcrumb',
   standalone: true,
   imports: [Breadcrumb],
-  template: `<p-breadcrumb [model]="model()" />`,
+  template: `<p-breadcrumb [model]="model()" [pt]="pt" />`,
 })
 export class ProjectBreadcrumb {
   private store = inject(Store);
 
   /** Trailing crumb for the current page, e.g. "Timeline". Omit on the dashboard. */
   leaf = input<string>();
+
+  // Strip the default card chrome (Aura gives the root a filled background and
+  // 1rem padding) so the trail reads as plain text flush with page content.
+  pt: BreadcrumbPassThrough<Breadcrumb> = {
+    root: { style: { background: 'transparent', border: 'none', padding: '0' } },
+  };
 
   private id = this.store.selectSignal(projectFeature.selectId);
   private name = this.store.selectSignal(projectFeature.selectName);
