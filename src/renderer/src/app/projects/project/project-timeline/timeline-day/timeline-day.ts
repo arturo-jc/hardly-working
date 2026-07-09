@@ -167,10 +167,13 @@ export class TimelineDay {
       const target = this.activePeriodStart();
       const sections = this.sections();
       if (!target || target === this.consumedTarget) return;
-      // Exact start match is safe: both views clamp periods at day
-      // boundaries, so the day-resolved period keeps the week period's
-      // start. Requiring it also ignores stale sections from a previously
-      // viewed day while the new day's fetch is still in flight.
+      // Exact start match is safe: the week view emits either the period's
+      // true start (segment on its starting day) or the clicked day's local
+      // midnight (continuation segment), and the day resolver reports
+      // exactly those values — the true start when it falls inside the
+      // window, the window start when clamped (truncatedLeft). Requiring it
+      // also ignores stale sections from a previously viewed day while the
+      // new day's fetch is still in flight.
       const found = sections.some(
         (s) => s.nativeElement.dataset['start'] === target,
       );

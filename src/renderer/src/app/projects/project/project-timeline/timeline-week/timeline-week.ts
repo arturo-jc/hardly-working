@@ -75,7 +75,7 @@ export class TimelineWeek {
     viewDidMount: () => this.calendarMounted.set(true),
     eventClick: (arg) =>
       this.periodSelected.emit(
-        (arg.event.extendedProps as PeriodProps).periodStart,
+        segmentStart(arg.el, (arg.event.extendedProps as PeriodProps).periodStart),
       ),
   });
 
@@ -94,4 +94,18 @@ export class TimelineWeek {
   formatDurationLabel(seconds: number): string {
     return formatDurationCompact(seconds);
   }
+}
+
+// A period crossing midnight renders one segment per day column. When the
+// clicked segment is a continuation (its column's day starts after the
+// period), emit that day's local midnight instead of the period start: the
+// day view resolves the period with its start clamped to exactly that
+// instant (truncatedLeft), so the emitted value still matches a section's
+// data-start there.
+function segmentStart(el: HTMLElement, periodStart: string): string {
+  const colDate = el.closest('[data-date]')?.getAttribute('data-date');
+  if (!colDate) return periodStart;
+  const [y, m, d] = colDate.split('-').map(Number);
+  const dayStart = new Date(y, m - 1, d);
+  return dayStart > new Date(periodStart) ? dayStart.toISOString() : periodStart;
 }
