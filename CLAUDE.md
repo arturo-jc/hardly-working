@@ -29,6 +29,19 @@ so summed durations over any tiling of windows equal the true total. The non-pay
 kind), which is lossless for period derivation because `idle_timeout ≥ 60s` is enforced
 (`projects_idle_timeout_check`); cost scales with active minutes, not event count.
 
+Lifetime totals (`resolveTotalDuration` with `start = null`) are checkpointed: the
+`activity_checkpoints` table caches per-project totals for closed LOCAL calendar months
+(IANA timezone stored per row; rows under a different zone are purged on read), and
+lifetime = Σ closed-month checkpoints + a live fold of the open month. The table is a
+derived cache — deleting rows is always safe; they recompute lazily on the next read.
+Invalidation lives in `src/core/events/checkpoints.ts` and is called from every site that
+changes attributed events or derivation params: `updateProject` (param value changes,
+source link/unlink, URL-rule edits — detected by rule-set fingerprint, deliberately
+*without* restarting the browser watcher), `deleteEventAttributions` (affected months
+only), and git/browser sync for retroactive imports into closed months (git uses
+`RETURNING project_id` on the attribution insert). The file watcher needs no hook: it
+stamps `time = now`, which is always the open month.
+
 ## Ingest vs. attribution (important)
 
 **These are separate processes. Do not couple them.**

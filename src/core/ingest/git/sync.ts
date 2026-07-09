@@ -5,6 +5,7 @@ import { and, eq, sql } from 'drizzle-orm';
 
 import { db, sqlite } from '../../db/client';
 import { commits, repos } from '../../db/schema';
+import { invalidateCheckpointMonths } from '../../events/checkpoints';
 
 const execFileP = promisify(execFile);
 
@@ -14,7 +15,8 @@ const RECORD_SEP = '\x1e';
 // Attribute a commit to every project that (a) links this repo AND
 // (b) has at least one linked directory that contains one of the
 // commit's touched file paths. Directories filter commit attribution.
-// json_each is SQLite-specific; kept as raw SQL.
+// json_each is SQLite-specific; kept as raw SQL. RETURNING reports which
+// projects actually gained an attribution, for checkpoint invalidation.
 const insertCommitAttribution = sqlite.prepare(
   `INSERT OR IGNORE INTO project_commits (project_id, commit_id)
    SELECT DISTINCT pr.project_id, ?
@@ -27,7 +29,8 @@ const insertCommitAttribution = sqlite.prepare(
                json_each(?) tf
          WHERE pd.project_id = pr.project_id
            AND (tf.value = d.path OR tf.value LIKE d.path || '/%')
-      )`,
+      )
+   RETURNING project_id`,
 );
 
 async function gitExec(repoPath: string, args: string[]): Promise<string> {
@@ -152,6 +155,9 @@ export async function syncRepo(repoId: number): Promise<{ imported: number }> {
 
   const imported = db.transaction((tx) => {
     let count = 0;
+    // Commit times are author-supplied and often predate the sync (backfill,
+    // rebases) — any attribution landing in a closed month stales its checkpoint.
+    const attributed: { projectId: number; time: string }[] = [];
     for (const it of parsed) {
       const inserted = tx
         .insert(commits)
@@ -183,8 +189,16 @@ export async function syncRepo(repoId: number): Promise<{ imported: number }> {
       const files = filesByHash.get(it.hash) ?? [];
       if (files.length === 0) continue;
       const absolute = files.map((f) => join(repo.path, f));
-      insertCommitAttribution.run(commitId, repoId, JSON.stringify(absolute));
+      const rows = insertCommitAttribution.all(
+        commitId,
+        repoId,
+        JSON.stringify(absolute),
+      ) as { project_id: number }[];
+      for (const r of rows) {
+        attributed.push({ projectId: r.project_id, time: it.isoTime });
+      }
     }
+    invalidateCheckpointMonths(attributed, tx);
     return count;
   });
 

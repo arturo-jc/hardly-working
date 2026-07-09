@@ -18,6 +18,7 @@ import type {
   UpdateProjectPatch,
   UrlMatchType,
 } from '../../shared/types/project';
+import { invalidateProjectCheckpoints } from '../events/checkpoints';
 import { resolveGitRoot } from '../ingest/git/root-resolver';
 import { projectExists } from './query';
 
@@ -299,11 +300,22 @@ function reconcileRepos(tx: Tx, projectId: number, paths: string[]): boolean {
   return changed;
 }
 
+// Order-insensitive rule-set fingerprint; attribution only cares which
+// (pattern, matchType) pairs exist, not their display order.
+function ruleFingerprint(rules: { pattern: string; matchType: string }[]): string {
+  return JSON.stringify(
+    rules.map((r) => [r.pattern.trim(), r.matchType]).sort(),
+  );
+}
+
+// `changed` tracks profile link/unlink only — it drives the browser-watcher
+// restart, which must NOT fire on rule-only edits (same source is still being
+// watched). `rulesChanged` tracks rule edits for checkpoint invalidation.
 function reconcileBrowserProfiles(
   tx: Tx,
   projectId: number,
   desired: ProjectBrowserProfileInput[],
-): boolean {
+): { changed: boolean; rulesChanged: boolean } {
   const current = tx
     .select()
     .from(projectBrowserProfiles)
@@ -313,6 +325,7 @@ function reconcileBrowserProfiles(
   const desiredBpIds = new Set(desired.map((d) => d.browserProfileId));
 
   let changed = false;
+  let rulesChanged = false;
 
   for (const [bpId, row] of currentByBpId) {
     if (!desiredBpIds.has(bpId)) {
@@ -320,6 +333,7 @@ function reconcileBrowserProfiles(
         .where(eq(projectBrowserProfiles.id, row.id))
         .run();
       changed = true;
+      rulesChanged = true;
     }
   }
 
@@ -339,6 +353,15 @@ function reconcileBrowserProfiles(
       changed = true;
     }
 
+    const existingRules = tx
+      .select({ pattern: urlRules.pattern, matchType: urlRules.matchType })
+      .from(urlRules)
+      .where(eq(urlRules.projectBrowserProfileId, pbp.id))
+      .all();
+    if (ruleFingerprint(existingRules) !== ruleFingerprint(entry.rules)) {
+      rulesChanged = true;
+    }
+
     tx.delete(urlRules)
       .where(eq(urlRules.projectBrowserProfileId, pbp.id))
       .run();
@@ -353,7 +376,7 @@ function reconcileBrowserProfiles(
     }
   }
 
-  return changed;
+  return { changed, rulesChanged };
 }
 
 export function updateProject(
@@ -368,6 +391,18 @@ export function updateProject(
     reposChanged: false,
     browserProfilesChanged: false,
   };
+
+  const touchesParams =
+    'idleTimeoutSeconds' in patch || 'trailingDurationSeconds' in patch;
+  const before = touchesParams ? getProjectParams(projectId) : null;
+  const paramsChanged =
+    before !== null &&
+    (('idleTimeoutSeconds' in patch &&
+      patch.idleTimeoutSeconds !== before.idleTimeoutSeconds) ||
+      ('trailingDurationSeconds' in patch &&
+        patch.trailingDurationSeconds !== before.trailingDurationSeconds));
+
+  let rulesChanged = false;
 
   db.transaction((tx) => {
     if ('name' in patch) {
@@ -385,11 +420,9 @@ export function updateProject(
     }
 
     if ('browserProfiles' in patch) {
-      result.browserProfilesChanged = reconcileBrowserProfiles(
-        tx,
-        projectId,
-        patch.browserProfiles!,
-      );
+      const bp = reconcileBrowserProfiles(tx, projectId, patch.browserProfiles!);
+      result.browserProfilesChanged = bp.changed;
+      rulesChanged = bp.rulesChanged;
     }
 
     if ('idleTimeoutSeconds' in patch) {
@@ -411,6 +444,19 @@ export function updateProject(
         .set({ hourlyRateCents: patch.hourlyRateCents ?? null })
         .where(eq(projects.id, projectId))
         .run();
+    }
+
+    // Param changes alter every month's derivation; link/unlink and rule
+    // edits can change which events are attributed in any month. Either way
+    // the cached month totals are unsafe — drop them all (recomputed lazily).
+    if (
+      paramsChanged ||
+      rulesChanged ||
+      result.directoriesChanged ||
+      result.reposChanged ||
+      result.browserProfilesChanged
+    ) {
+      invalidateProjectCheckpoints(projectId, tx);
     }
 
     tx.update(projects)

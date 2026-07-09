@@ -1,11 +1,15 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 
 import { db, sqlite } from '../db/client';
 import {
+  commits,
+  fileChanges,
   projectCommits,
   projectFileChanges,
   projectWebsiteVisits,
+  websiteVisits,
 } from '../db/schema';
+import { invalidateCheckpointMonths } from './checkpoints';
 import {
   type EventAttributionRef,
   type EventKind,
@@ -169,6 +173,47 @@ export function deleteEventAttributions(
   items: EventAttributionRef[],
 ): { deleted: number } {
   const deleted = db.transaction((tx) => {
+    // Deleting an attribution changes the project's derived totals for the
+    // event's month — drop that month's checkpoint (no-op for open months).
+    // Event rows are never deleted here, so times can be read up front.
+    const ids = {
+      file_change: items.filter((x) => x.kind === 'file_change').map((x) => x.id),
+      website_visit: items.filter((x) => x.kind === 'website_visit').map((x) => x.id),
+      commit: items.filter((x) => x.kind === 'commit').map((x) => x.id),
+    };
+    const times: string[] = [];
+    if (ids.file_change.length > 0) {
+      for (const r of tx
+        .select({ time: fileChanges.time })
+        .from(fileChanges)
+        .where(inArray(fileChanges.id, ids.file_change))
+        .all()) {
+        times.push(r.time);
+      }
+    }
+    if (ids.website_visit.length > 0) {
+      for (const r of tx
+        .select({ time: websiteVisits.time })
+        .from(websiteVisits)
+        .where(inArray(websiteVisits.id, ids.website_visit))
+        .all()) {
+        times.push(r.time);
+      }
+    }
+    if (ids.commit.length > 0) {
+      for (const r of tx
+        .select({ time: commits.time })
+        .from(commits)
+        .where(inArray(commits.id, ids.commit))
+        .all()) {
+        times.push(r.time);
+      }
+    }
+    invalidateCheckpointMonths(
+      times.map((time) => ({ projectId, time })),
+      tx,
+    );
+
     let count = 0;
     for (const x of items) {
       if (x.kind === 'file_change') {

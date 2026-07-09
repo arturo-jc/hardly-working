@@ -9,6 +9,7 @@ import {
   websiteVisits,
   type UrlRule,
 } from '../../db/schema';
+import { invalidateCheckpointMonths } from '../../events/checkpoints';
 import { matchesRule } from '../../events/url-matcher';
 import {
   chromeTimeToIso,
@@ -72,6 +73,9 @@ export async function syncBrowserProfile(
 
   const imported = db.transaction((tx) => {
     let count = 0;
+    // Attribution inserts into a closed month (retroactive import) stale that
+    // month's checkpoints; fresh visits land in the open month and are no-ops.
+    const attributed: { projectId: number; time: string }[] = [];
     for (const r of rows) {
       const isoTime = chromeTimeToIso(r.visit_time);
 
@@ -111,15 +115,20 @@ export async function syncBrowserProfile(
         const rules = rulesByPbp.get(pair.pbpId) ?? [];
         if (rules.length === 0) continue;
         if (rules.some((rule) => matchesRule(r.url, rule))) {
-          tx.insert(projectWebsiteVisits)
+          const res = tx
+            .insert(projectWebsiteVisits)
             .values({ projectId: pair.projectId, websiteVisitId: visitId })
             .onConflictDoNothing()
             .run();
+          if (res.changes > 0) {
+            attributed.push({ projectId: pair.projectId, time: isoTime });
+          }
         }
       }
 
       if (r.id > maxVisitId) maxVisitId = r.id;
     }
+    invalidateCheckpointMonths(attributed, tx);
     return count;
   });
 
