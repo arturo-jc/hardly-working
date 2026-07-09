@@ -38,10 +38,4 @@ export class Projects implements OnInit {
   onNewProject() {
     this.store.dispatch(ProjectsActions.createDialogOpened());
   }
-
-  onDelete(projectId: number, name: string) {
-    if (confirm(`Delete project "${name}"? Attribution rows will be removed; raw events stay.`)) {
-      this.store.dispatch(ProjectsActions.deleteProjectTriggered({ projectId }));
-    }
-  }
 }
