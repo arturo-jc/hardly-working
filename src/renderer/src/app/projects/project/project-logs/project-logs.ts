@@ -13,6 +13,7 @@ import { TableModule, TableLazyLoadEvent } from 'primeng/table';
 import { FilterPanel, FilterPanelOption } from '../../../shared/filter-panel/filter-panel';
 import { FilepathFilterPanel } from '../../../shared/filepath-filter-panel/filepath-filter-panel';
 import { UrlFilterPanel } from '../../../shared/url-filter-panel/url-filter-panel';
+import { ProjectBreadcrumb } from '../../../shared/project-breadcrumb/project-breadcrumb';
 import { kindMeta, kindOptions } from '../../../shared/event-kind-options';
 import { LogsActions } from './project-logs.actions';
 import { logsFeature } from './project-logs.reducer';
@@ -73,6 +74,7 @@ const URL_MATCH_TYPES: readonly UrlMatchType[] = [
     FilterPanel,
     FilepathFilterPanel,
     UrlFilterPanel,
+    ProjectBreadcrumb,
   ],
   templateUrl: './project-logs.html',
 })

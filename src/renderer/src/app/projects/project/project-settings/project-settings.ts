@@ -24,6 +24,7 @@ import {
   AutoCompleteModule,
 } from 'primeng/autocomplete';
 import { SelectInputGroup } from '../../../shared/select-input-group/select-input-group';
+import { ProjectBreadcrumb } from '../../../shared/project-breadcrumb/project-breadcrumb';
 
 const MATCH_TYPE_OPTIONS: { label: string; value: UrlMatchType }[] = [
   { label: 'contains', value: 'contains' },
@@ -55,6 +56,7 @@ const EMPTY_ADD_DRAFT: AddDraft = { pattern: '', matchType: 'contains' };
     ToggleButtonModule,
     AutoCompleteModule,
     SelectInputGroup,
+    ProjectBreadcrumb,
   ],
   templateUrl: './project-settings.html',
 })

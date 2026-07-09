@@ -9,11 +9,12 @@ import {
 import { PeriodSummaryCard } from './period-summary-card/period-summary-card';
 import { WeeklyHoursChart } from './weekly-hours-chart/weekly-hours-chart';
 import { ActivityHeatMap } from './activity-heatmap/activity-heatmap';
+import { ProjectBreadcrumb } from '../../../shared/project-breadcrumb/project-breadcrumb';
 
 @Component({
   selector: 'app-project-dashboard',
   standalone: true,
-  imports: [PeriodSummaryCard, WeeklyHoursChart, ActivityHeatMap],
+  imports: [PeriodSummaryCard, WeeklyHoursChart, ActivityHeatMap, ProjectBreadcrumb],
   templateUrl: './project-dashboard.html',
 })
 export class ProjectDashboard {

@@ -13,6 +13,7 @@ import { TimelineDay } from './timeline-day/timeline-day';
 import { timelineWeekFeature } from './timeline-week/timeline-week.reducer';
 import { timelineDayFeature } from './timeline-day/timeline-day.reducer';
 import { projectFeature } from '../project.reducer';
+import { ProjectBreadcrumb } from '../../../shared/project-breadcrumb/project-breadcrumb';
 import { selectCurrentProjectId } from '../../../shared/selectors';
 import { startOfLocalDay, startOfLocalWeek } from '../../../shared/local-date';
 import { formatHoursMinutes } from '../../../shared/format-duration';
@@ -31,6 +32,7 @@ type ViewName = 'week' | 'day';
     SelectButtonModule,
     TimelineWeek,
     TimelineDay,
+    ProjectBreadcrumb,
   ],
   templateUrl: './project-timeline.html',
   styleUrl: './project-timeline.scss',
