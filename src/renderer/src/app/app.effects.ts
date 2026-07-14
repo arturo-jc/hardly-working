@@ -7,8 +7,8 @@ import { errMsg } from './shared/err-msg';
 
 export const fetchBrowserProfiles$ = createEffect(
   (actions$ = inject(Actions)) =>
-    actions$.pipe(
-      ofType(AppActions.fetchBrowserProfilesTriggered),
+    { return actions$.pipe(
+      ofType(AppActions.initialized, AppActions.fetchBrowserProfilesTriggered),
       switchMap(() =>
         from(window.api.browserProfiles.list()).pipe(
           map((r) =>
@@ -17,13 +17,13 @@ export const fetchBrowserProfiles$ = createEffect(
           catchError((e) => of(AppActions.fetchBrowserProfilesFailure({ error: errMsg(e) }))),
         ),
       ),
-    ),
+    ) },
   { functional: true },
 );
 
 export const discoverBrowserProfiles$ = createEffect(
   (actions$ = inject(Actions)) =>
-    actions$.pipe(
+    { return actions$.pipe(
       ofType(AppActions.discoverBrowserProfilesTriggered),
       switchMap(() =>
         from(window.api.browserProfiles.discover()).pipe(
@@ -33,6 +33,6 @@ export const discoverBrowserProfiles$ = createEffect(
           catchError((e) => of(AppActions.discoverBrowserProfilesFailure({ error: errMsg(e) }))),
         ),
       ),
-    ),
+    ) },
   { functional: true },
 );

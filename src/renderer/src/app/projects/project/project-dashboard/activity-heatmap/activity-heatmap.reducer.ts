@@ -24,30 +24,30 @@ export const activityHeatmapFeature = createFeature({
   reducer: createReducer(
     initialState,
 
-    on(ActivityHeatmapActions.fetchDayCountsTriggered, (s) => ({
+    on(ActivityHeatmapActions.fetchDayCountsTriggered, (s): ActivityHeatmapState => ({
       ...s,
       loading: true,
       error: null,
     })),
-    on(ActivityHeatmapActions.fetchDayCountsSuccess, (s, { dayCounts }) => ({
+    on(ActivityHeatmapActions.fetchDayCountsSuccess, (s, { dayCounts }): ActivityHeatmapState => ({
       ...s,
       dayCounts,
       loading: false,
       error: null,
     })),
-    on(ActivityHeatmapActions.fetchDayCountsFailure, (s, { error }) => ({
+    on(ActivityHeatmapActions.fetchDayCountsFailure, (s, { error }): ActivityHeatmapState => ({
       ...s,
       loading: false,
       error,
     })),
 
-    on(ActivityHeatmapActions.kindsChanged, (s, { kinds }) => ({
+    on(ActivityHeatmapActions.kindsChanged, (s, { kinds }): ActivityHeatmapState => ({
       ...s,
       kinds,
     })),
 
-    on(ActivityHeatmapActions.activityHeatmapCleared, () => initialState),
-    on(ProjectsActions.deleteProjectSuccess, () => initialState),
+    on(ActivityHeatmapActions.activityHeatmapCleared, (): ActivityHeatmapState => initialState),
+    on(ProjectsActions.deleteProjectSuccess, (): ActivityHeatmapState => initialState),
   ),
 });
 

@@ -22,27 +22,27 @@ export const logsFeature = createFeature({
   reducer: createReducer(
     initialState,
 
-    on(LogsActions.fetchLogsTriggered, (s) => ({
+    on(LogsActions.fetchLogsTriggered, (s): LogsState => ({
       ...s,
       fetchLoading: true,
       fetchError: null,
     })),
-    on(LogsActions.fetchLogsSuccess, (s, { response }) => ({
+    on(LogsActions.fetchLogsSuccess, (s, { response }): LogsState => ({
       ...s,
       fetchLoading: false,
       logs: response,
     })),
-    on(LogsActions.fetchLogsFailure, (s, { error }) => ({
+    on(LogsActions.fetchLogsFailure, (s, { error }): LogsState => ({
       ...s,
       fetchLoading: false,
       fetchError: error,
     })),
 
-    on(LogsActions.deleteLogAttributionsTriggered, (s) => ({
+    on(LogsActions.deleteLogAttributionsTriggered, (s): LogsState => ({
       ...s,
       deleteError: null,
     })),
-    on(LogsActions.deleteLogAttributionsSuccess, (s, { items }) => {
+    on(LogsActions.deleteLogAttributionsSuccess, (s, { items }): LogsState => {
       if (!s.logs) return s;
       const keys = new Set(items.map((i) => `${i.kind}:${i.id}`));
       return {
@@ -54,11 +54,11 @@ export const logsFeature = createFeature({
         },
       };
     }),
-    on(LogsActions.deleteLogAttributionsFailure, (s, { error }) => ({
+    on(LogsActions.deleteLogAttributionsFailure, (s, { error }): LogsState => ({
       ...s,
       deleteError: error,
     })),
 
-    on(LogsActions.logsCleared, () => initialState),
+    on(LogsActions.logsCleared, (): LogsState => initialState),
   ),
 });

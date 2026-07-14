@@ -46,29 +46,29 @@ export const projectsFeature = createFeature({
   name: 'projects',
   reducer: createReducer(
     initialState,
-    on(ProjectsActions.fetchProjectsTriggered, (s) => ({ ...s, loading: true, error: null })),
-    on(ProjectsActions.fetchProjectsSuccess, (s, { projects }) => ({
+    on(ProjectsActions.fetchProjectsTriggered, (s): ProjectsState => ({ ...s, loading: true, error: null })),
+    on(ProjectsActions.fetchProjectsSuccess, (s, { projects }): ProjectsState => ({
       ...s,
       loading: false,
       projects,
     })),
-    on(ProjectsActions.fetchProjectsFailure, (s, { error }) => ({ ...s, loading: false, error })),
+    on(ProjectsActions.fetchProjectsFailure, (s, { error }): ProjectsState => ({ ...s, loading: false, error })),
 
-    on(ProjectsActions.fetchPeriodTotalsTriggered, (s, { period }) => ({
+    on(ProjectsActions.fetchPeriodTotalsTriggered, (s, { period }): ProjectsState => ({
       ...s,
       periodTotals: {
         ...s.periodTotals,
         [period]: { ...s.periodTotals[period], loading: true, error: null },
       },
     })),
-    on(ProjectsActions.fetchPeriodTotalsSuccess, (s, { period, totals }) => ({
+    on(ProjectsActions.fetchPeriodTotalsSuccess, (s, { period, totals }): ProjectsState => ({
       ...s,
       periodTotals: {
         ...s.periodTotals,
         [period]: { totals, loading: false, error: null },
       },
     })),
-    on(ProjectsActions.fetchPeriodTotalsFailure, (s, { period, error }) => ({
+    on(ProjectsActions.fetchPeriodTotalsFailure, (s, { period, error }): ProjectsState => ({
       ...s,
       periodTotals: {
         ...s.periodTotals,
@@ -76,19 +76,19 @@ export const projectsFeature = createFeature({
       },
     })),
 
-    on(ProjectsActions.createDialogOpened, (s) => ({ ...s, createDialogOpen: true, error: null })),
-    on(ProjectsActions.createDialogClosed, (s) => ({ ...s, createDialogOpen: false })),
-    on(ProjectsActions.createTriggered, (s) => ({ ...s, loading: true, error: null })),
-    on(ProjectsActions.createSuccess, (s, { project }) => ({
+    on(ProjectsActions.createDialogOpened, (s): ProjectsState => ({ ...s, createDialogOpen: true, error: null })),
+    on(ProjectsActions.createDialogClosed, (s): ProjectsState => ({ ...s, createDialogOpen: false })),
+    on(ProjectsActions.createTriggered, (s): ProjectsState => ({ ...s, loading: true, error: null })),
+    on(ProjectsActions.createSuccess, (s, { project }): ProjectsState => ({
       ...s,
       loading: false,
       createDialogOpen: false,
       projects: [project, ...s.projects],
     })),
-    on(ProjectsActions.createFailure, (s, { error }) => ({ ...s, loading: false, error })),
+    on(ProjectsActions.createFailure, (s, { error }): ProjectsState => ({ ...s, loading: false, error })),
 
-    on(ProjectsActions.deleteProjectTriggered, (s) => ({ ...s, loading: true, error: null })),
-    on(ProjectsActions.deleteProjectSuccess, (s, { projectId }) => ({
+    on(ProjectsActions.deleteProjectTriggered, (s): ProjectsState => ({ ...s, loading: true, error: null })),
+    on(ProjectsActions.deleteProjectSuccess, (s, { projectId }): ProjectsState => ({
       ...s,
       loading: false,
       projects: s.projects.filter((p) => p.id !== projectId),
@@ -97,9 +97,9 @@ export const projectsFeature = createFeature({
         totals: slice.totals.filter((t) => t.projectId !== projectId),
       })),
     })),
-    on(ProjectsActions.deleteProjectFailure, (s, { error }) => ({ ...s, loading: false, error })),
+    on(ProjectsActions.deleteProjectFailure, (s, { error }): ProjectsState => ({ ...s, loading: false, error })),
 
-    on(ProjectActions.updateProjectSuccess, (s, { project }) => ({
+    on(ProjectActions.updateProjectSuccess, (s, { project }): ProjectsState => ({
       ...s,
       projects: s.projects.map((p) =>
         p.id === project.id

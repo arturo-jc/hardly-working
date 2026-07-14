@@ -5,6 +5,8 @@ import type { BrowserProfile } from '@shared/types/project';
 export const AppActions = createActionGroup({
   source: 'App',
   events: {
+    'Initialized': emptyProps(),
+
     'Fetch Browser Profiles Triggered': emptyProps(),
     'Fetch Browser Profiles Success': props<{ browserProfiles: BrowserProfile[] }>(),
     'Fetch Browser Profiles Failure': props<{ error: string }>(),

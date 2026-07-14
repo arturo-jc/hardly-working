@@ -2,6 +2,7 @@
 import eslint from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import angular from 'angular-eslint';
+import ngrx from '@ngrx/eslint-plugin/v9';
 import globals from 'globals';
 import { defineConfig, globalIgnores } from 'eslint/config';
 
@@ -40,7 +41,12 @@ export default defineConfig(
   // and process inline component templates so they get template linting too.
   {
     files: ['src/renderer/**/*.ts'],
-    extends: [angular.configs.tsRecommended],
+    extends: [
+      angular.configs.tsRecommended,
+      ...ngrx.configs.store,
+      ...ngrx.configs.effects,
+      ...ngrx.configs.operators,
+    ],
     processor: angular.processInlineTemplates,
     rules: {
       '@angular-eslint/directive-selector': [

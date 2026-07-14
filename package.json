@@ -59,6 +59,7 @@
     "@eslint/js": "^10.0.1",
     "@libsql/client": "^0.17.3",
     "@ngrx/effects": "^21.1.0",
+    "@ngrx/eslint-plugin": "^21.1.1",
     "@ngrx/router-store": "^21.1.0",
     "@ngrx/store": "^21.1.0",
     "@tailwindcss/postcss": "^4.1.12",

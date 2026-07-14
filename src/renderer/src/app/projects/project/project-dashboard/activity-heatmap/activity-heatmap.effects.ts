@@ -17,7 +17,7 @@ function trailingYearWindow(): { start: string; end: string } {
 
 export const fetchOnDashboardEntered$ = createEffect(
   (actions$ = inject(Actions)) =>
-    actions$.pipe(
+    { return actions$.pipe(
       ofType(DashboardActions.dashboardEntered),
       map(({ projectId }) => {
         const { start, end } = trailingYearWindow();
@@ -27,16 +27,16 @@ export const fetchOnDashboardEntered$ = createEffect(
           end,
         });
       }),
-    ),
+    ) },
   { functional: true },
 );
 
 export const clearOnDashboardCleared$ = createEffect(
   (actions$ = inject(Actions)) =>
-    actions$.pipe(
+    { return actions$.pipe(
       ofType(DashboardActions.dashboardCleared),
       map(() => ActivityHeatmapActions.activityHeatmapCleared()),
-    ),
+    ) },
   { functional: true },
 );
 

@@ -75,7 +75,7 @@ export const fetchThisWeekPeriods$ = createEffect(
 
 export const fanOutOnDashboardEntered$ = createEffect(
   (actions$ = inject(Actions)) =>
-    actions$.pipe(
+    { return actions$.pipe(
       ofType(DashboardActions.dashboardEntered),
       switchMap(({ projectId }) => {
         const now = new Date();
@@ -102,7 +102,7 @@ export const fanOutOnDashboardEntered$ = createEffect(
           }),
         );
       }),
-    ),
+    ) },
   { functional: true },
 );
 

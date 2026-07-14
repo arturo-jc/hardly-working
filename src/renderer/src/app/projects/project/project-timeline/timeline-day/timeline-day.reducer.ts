@@ -20,22 +20,22 @@ export const timelineDayFeature = createFeature({
   reducer: createReducer(
     initialState,
 
-    on(TimelineDayActions.fetchActivityPeriodsTriggered, (s) => ({
+    on(TimelineDayActions.fetchActivityPeriodsTriggered, (s): TimelineDayState => ({
       ...s,
       loading: true,
       error: null,
     })),
-    on(TimelineDayActions.fetchActivityPeriodsSuccess, (s, { periods }) => ({
+    on(TimelineDayActions.fetchActivityPeriodsSuccess, (s, { periods }): TimelineDayState => ({
       ...s,
       loading: false,
       activityPeriods: periods,
     })),
-    on(TimelineDayActions.fetchActivityPeriodsFailure, (s, { error }) => ({
+    on(TimelineDayActions.fetchActivityPeriodsFailure, (s, { error }): TimelineDayState => ({
       ...s,
       loading: false,
       error,
     })),
 
-    on(TimelineDayActions.timelineDayCleared, () => initialState),
+    on(TimelineDayActions.timelineDayCleared, (): TimelineDayState => initialState),
   ),
 });

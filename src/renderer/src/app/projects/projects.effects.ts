@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { catchError, filter, from, map, of, switchMap, tap } from 'rxjs';
 
 import { ProjectsActions } from './projects.actions';
+import { AppActions } from '../app.actions';
 import { ProjectActions } from './project/project.actions';
 import { errMsg } from '../shared/err-msg';
 import { startOfLocalMonth, startOfLocalWeek } from '../shared/local-date';
@@ -11,21 +12,21 @@ import type { SummaryPeriod } from '../shared/activity-summary';
 
 export const fetchProjects$ = createEffect(
   (actions$ = inject(Actions)) =>
-    actions$.pipe(
-      ofType(ProjectsActions.fetchProjectsTriggered),
+    { return actions$.pipe(
+      ofType(AppActions.initialized, ProjectsActions.fetchProjectsTriggered),
       switchMap(() =>
         from(window.api.projects.list()).pipe(
           map((r) => ProjectsActions.fetchProjectsSuccess({ projects: r.projects })),
           catchError((e) => of(ProjectsActions.fetchProjectsFailure({ error: errMsg(e) }))),
         ),
       ),
-    ),
+    ) },
   { functional: true },
 );
 
 export const fanOutFetchPeriodTotals$ = createEffect(
   (actions$ = inject(Actions)) =>
-    actions$.pipe(
+    { return actions$.pipe(
       ofType(ProjectsActions.fetchAllPeriodTotalsTriggered),
       switchMap(() => {
         const now = new Date();
@@ -44,14 +45,14 @@ export const fanOutFetchPeriodTotals$ = createEffect(
           ProjectsActions.fetchPeriodTotalsTriggered({ period: 'lifetime', start: null, end }),
         );
       }),
-    ),
+    ) },
   { functional: true },
 );
 
 function createFetchPeriodTotalsEffect(period: SummaryPeriod) {
   return createEffect(
     (actions$ = inject(Actions)) =>
-      actions$.pipe(
+      { return actions$.pipe(
         ofType(ProjectsActions.fetchPeriodTotalsTriggered),
         filter((action) => action.period === period),
         switchMap(({ start, end }) =>
@@ -64,7 +65,7 @@ function createFetchPeriodTotalsEffect(period: SummaryPeriod) {
             ),
           ),
         ),
-      ),
+      ) },
     { functional: true },
   );
 }
@@ -85,7 +86,7 @@ export const refreshPeriodTotalsAfterProjectUpdate$ = createEffect(
 
 export const create$ = createEffect(
   (actions$ = inject(Actions)) =>
-    actions$.pipe(
+    { return actions$.pipe(
       ofType(ProjectsActions.createTriggered),
       switchMap(({ name }) =>
         from(window.api.projects.create(name)).pipe(
@@ -93,22 +94,22 @@ export const create$ = createEffect(
           catchError((e) => of(ProjectsActions.createFailure({ error: errMsg(e) }))),
         ),
       ),
-    ),
+    ) },
   { functional: true },
 );
 
 export const createSuccessNavigate$ = createEffect(
   (actions$ = inject(Actions), router = inject(Router)) =>
-    actions$.pipe(
+    { return actions$.pipe(
       ofType(ProjectsActions.createSuccess),
       tap(({ project }) => router.navigate(['/projects', project.id, 'config'])),
-    ),
+    ) },
   { functional: true, dispatch: false },
 );
 
 export const deleteProject$ = createEffect(
   (actions$ = inject(Actions)) =>
-    actions$.pipe(
+    { return actions$.pipe(
       ofType(ProjectsActions.deleteProjectTriggered),
       switchMap(({ projectId }) =>
         from(window.api.projects.delete(projectId)).pipe(
@@ -116,6 +117,6 @@ export const deleteProject$ = createEffect(
           catchError((e) => of(ProjectsActions.deleteProjectFailure({ error: errMsg(e) }))),
         ),
       ),
-    ),
+    ) },
   { functional: true },
 );

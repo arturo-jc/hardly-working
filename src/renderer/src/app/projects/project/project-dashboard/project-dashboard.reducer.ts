@@ -42,34 +42,34 @@ export const dashboardFeature = createFeature({
   reducer: createReducer(
     initialState,
 
-    on(DashboardActions.fetchPeriodTotalTriggered, (s, { period }) => ({
+    on(DashboardActions.fetchPeriodTotalTriggered, (s, { period }): DashboardState => ({
       ...s,
       [period]: { ...s[period], loading: true, error: null },
     })),
-    on(DashboardActions.fetchPeriodTotalSuccess, (s, { period, totalSeconds }) => ({
+    on(DashboardActions.fetchPeriodTotalSuccess, (s, { period, totalSeconds }): DashboardState => ({
       ...s,
       [period]: { totalSeconds, loading: false, error: null },
     })),
-    on(DashboardActions.fetchPeriodTotalFailure, (s, { period, error }) => ({
+    on(DashboardActions.fetchPeriodTotalFailure, (s, { period, error }): DashboardState => ({
       ...s,
       [period]: { ...s[period], loading: false, error },
     })),
 
-    on(DashboardActions.fetchThisWeekPeriodsTriggered, (s) => ({
+    on(DashboardActions.fetchThisWeekPeriodsTriggered, (s): DashboardState => ({
       ...s,
       thisWeek: { ...s.thisWeek, loading: true, error: null },
     })),
-    on(DashboardActions.fetchThisWeekPeriodsSuccess, (s, { periods }) => ({
+    on(DashboardActions.fetchThisWeekPeriodsSuccess, (s, { periods }): DashboardState => ({
       ...s,
       thisWeek: { periods, loading: false, error: null },
     })),
-    on(DashboardActions.fetchThisWeekPeriodsFailure, (s, { error }) => ({
+    on(DashboardActions.fetchThisWeekPeriodsFailure, (s, { error }): DashboardState => ({
       ...s,
       thisWeek: { ...s.thisWeek, loading: false, error },
     })),
 
-    on(DashboardActions.dashboardCleared, () => initialState),
-    on(ProjectsActions.deleteProjectSuccess, () => initialState),
+    on(DashboardActions.dashboardCleared, (): DashboardState => initialState),
+    on(ProjectsActions.deleteProjectSuccess, (): DashboardState => initialState),
   ),
 });
 

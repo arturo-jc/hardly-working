@@ -20,22 +20,22 @@ export const timelineWeekFeature = createFeature({
   reducer: createReducer(
     initialState,
 
-    on(TimelineWeekActions.fetchActivityPeriodsTriggered, (s) => ({
+    on(TimelineWeekActions.fetchActivityPeriodsTriggered, (s): TimelineWeekState => ({
       ...s,
       loading: true,
       error: null,
     })),
-    on(TimelineWeekActions.fetchActivityPeriodsSuccess, (s, { periods }) => ({
+    on(TimelineWeekActions.fetchActivityPeriodsSuccess, (s, { periods }): TimelineWeekState => ({
       ...s,
       loading: false,
       activityPeriods: periods,
     })),
-    on(TimelineWeekActions.fetchActivityPeriodsFailure, (s, { error }) => ({
+    on(TimelineWeekActions.fetchActivityPeriodsFailure, (s, { error }): TimelineWeekState => ({
       ...s,
       loading: false,
       error,
     })),
 
-    on(TimelineWeekActions.timelineWeekCleared, () => initialState),
+    on(TimelineWeekActions.timelineWeekCleared, (): TimelineWeekState => initialState),
   ),
 });

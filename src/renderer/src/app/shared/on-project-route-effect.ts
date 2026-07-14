@@ -18,7 +18,7 @@ export type OnProjectRouteEffectConfig = {
 export function createOnProjectRouteEffect(config: OnProjectRouteEffectConfig) {
   return createEffect(
     (actions$ = inject(Actions), store = inject(Store)) =>
-      actions$.pipe(
+      { return actions$.pipe(
         ofType(routerNavigatedAction),
         concatLatestFrom(() => [
           store.select(selectCurrentProjectId),
@@ -37,7 +37,7 @@ export function createOnProjectRouteEffect(config: OnProjectRouteEffectConfig) {
             ? config.onEnter(projectId)
             : config.onLeave(),
         ),
-      ),
+      ) },
     { functional: true },
   );
 }

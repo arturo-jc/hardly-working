@@ -45,42 +45,42 @@ export const projectFeature = createFeature({
   reducer: createReducer(
     initialState,
 
-    on(ProjectActions.fetchProjectTriggered, () => ({
+    on(ProjectActions.fetchProjectTriggered, (): ProjectState => ({
       ...initialState,
       fetchLoading: true,
     })),
-    on(ProjectActions.fetchProjectSuccess, (s, { project }) => ({
+    on(ProjectActions.fetchProjectSuccess, (s, { project }): ProjectState => ({
       ...s,
       ...project,
       fetchLoading: false,
       fetchError: null,
     })),
-    on(ProjectActions.fetchProjectFailure, (s, { error }) => ({
+    on(ProjectActions.fetchProjectFailure, (s, { error }): ProjectState => ({
       ...s,
       fetchLoading: false,
       fetchError: error,
     })),
 
-    on(ProjectActions.updateProjectTriggered, (s) => ({
+    on(ProjectActions.updateProjectTriggered, (s): ProjectState => ({
       ...s,
       updateLoading: true,
       updateError: null,
     })),
-    on(ProjectActions.updateProjectSuccess, (s, { project }) => ({
+    on(ProjectActions.updateProjectSuccess, (s, { project }): ProjectState => ({
       ...s,
       ...project,
       updateLoading: false,
       updateError: null,
     })),
-    on(ProjectActions.updateProjectFailure, (s, { error }) => ({
+    on(ProjectActions.updateProjectFailure, (s, { error }): ProjectState => ({
       ...s,
       updateLoading: false,
       updateError: error,
     })),
 
-    on(ProjectActions.projectCleared, () => initialState),
+    on(ProjectActions.projectCleared, (): ProjectState => initialState),
 
-    on(ProjectsActions.deleteProjectSuccess, (s, { projectId }) => {
+    on(ProjectsActions.deleteProjectSuccess, (s, { projectId }): ProjectState => {
       if (s.id !== projectId) return s;
       return initialState;
     }),
