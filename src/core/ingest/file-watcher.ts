@@ -11,6 +11,7 @@ import {
   projectFileChanges,
   type FileChangeType,
 } from '../db/schema';
+import { invalidateCheckpointMonths } from '../events/checkpoints';
 import { normalizeFilepath } from '../events/filepath-matcher';
 import type { Logger } from '../../shared/logger';
 
@@ -27,11 +28,12 @@ function recordChange(
   extra: Record<string, unknown> = {},
 ) {
   db.transaction((tx) => {
+    const time = new Date().toISOString();
     const inserted = tx
       .insert(fileChanges)
       .values({
         changeType,
-        time: new Date().toISOString(),
+        time,
         filename: basename(filepath),
         filepath,
         filepathNorm: normalizeFilepath(filepath),
@@ -53,6 +55,13 @@ function recordChange(
         .onConflictDoNothing()
         .run();
     }
+    // `time` is always in the open month, but within the idle margin after a
+    // month rollover this event can extend a period out of the just-closed
+    // month; the invalidator no-ops in memory in every other case.
+    invalidateCheckpointMonths(
+      targets.map((t) => ({ projectId: t.projectId, time })),
+      tx,
+    );
   });
 }
 

@@ -18,11 +18,12 @@ import type {
   UpdateProjectPatch,
   UrlMatchType,
 } from '../../shared/types/project';
-import { invalidateProjectCheckpoints } from '../events/checkpoints';
+import {
+  invalidateProjectCheckpoints,
+  MAX_IDLE_TIMEOUT_SECONDS,
+} from '../events/checkpoints';
 import { resolveGitRoot } from '../ingest/git/root-resolver';
 import { projectExists } from './query';
-
-const MAX_IDLE_TIMEOUT_SECONDS = 14400;
 
 const URL_MATCH_TYPES: readonly UrlMatchType[] = [
   'exact',
