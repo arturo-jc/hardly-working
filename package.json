@@ -12,6 +12,8 @@
     "knip": "knip",
     "hw:db": "node src/surfaces/cli/index.mjs db",
     "mcp": "node src/surfaces/mcp/server.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "predev": "drizzle-kit push",
     "dev": "HARDLY_WORKING_DIAGNOSTICS_HTTP=1 HARDLY_WORKING_DIAGNOSTICS_HTTP_PORT=3100 electron-vite dev",
     "dev:logs": "scripts/dev-ctl logs",
@@ -77,6 +79,7 @@
     "tslib": "^2.3.0",
     "typescript": "~5.9.2",
     "typescript-eslint": "^8.63.0",
+    "vitest": "^4.1.10",
     "zone.js": "^0.15.0"
   }
 }

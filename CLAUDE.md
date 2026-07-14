@@ -440,6 +440,31 @@ nesting is needed for the Logs item's per-kind shortcuts (`?kinds=…`).
   ABI clash with Electron's rebuild of `better-sqlite3`. See "Data layer"
   for details.
 
+## Tests
+
+- Vitest is the test runner. `npm test` runs the suite once; `npm run
+  test:watch` runs it in watch mode. The current `vitest.config.ts` is the
+  Node-side core project and discovers colocated `src/core/**/*.test.ts`
+  files. Add a separate Vitest project/environment when renderer tests are
+  introduced rather than making core tests depend on a DOM shim.
+- Keep tests deterministic and isolated: use fixed ISO-8601 UTC timestamps,
+  reset mutable fakes in `beforeEach`, and mock only process or persistence
+  boundaries. Prefer exercising a module's public API over exporting internal
+  helpers solely for tests.
+- `src/core/events/activity-periods.test.ts` is the reference for core tests.
+  Its database fake honors the resolver's requested time range; do not replace
+  boundary fakes with canned results that ignore query inputs, because that can
+  hide fetch-window and truncation bugs.
+- Ordinary Vitest runs under system Node, while `better-sqlite3` is rebuilt for
+  Electron's Node ABI during `postinstall`. Unit tests must not load the real
+  `src/core/db/client.ts`; mock that boundary as the activity-period tests do.
+  Tests that genuinely exercise SQLite are integration tests and need an
+  isolated temporary database plus a deliberate ABI-compatible runner. Never
+  point tests at the user's `activity.sqlite`.
+- For changes to tested Node-side code, run `npm test`, `npm run lint --
+  --max-warnings=0`, and `npx tsc -p tsconfig.node.json --noEmit --composite
+  false` before handing off.
+
 ## Dev server interaction (Claude: read this)
 
 Claude sessions in this project are launched from inside the tmux workspace
