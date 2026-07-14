@@ -1,4 +1,4 @@
-<section class="mx-auto grid max-w-5xl gap-4 p-6">
+<section class="mx-auto grid max-w-7xl gap-4 p-6">
   <app-project-breadcrumb />
 
   <div class="grid md:grid-cols-3 gap-4">
@@ -22,42 +22,46 @@
     />
   </div>
 
-  <app-weekly-hours-chart
-    [buckets]="weeklyHoursBuckets()"
-    [loading]="thisWeekSlice().loading"
-    [error]="thisWeekSlice().error"
-  />
-
-  <div class="rounded-md border border-surface p-4">
-    <h3 class="text-base font-semibold">
-      Latest Activity
+  <div class="grid gap-4 md:grid-cols-3">
+    <div class="rounded-md border border-surface p-4">
+      <h3 class="text-base font-semibold">
+        Latest Activity @if (latestActivityDate(); as activityDate) { ({{
+        activityDate.label }}) }
+      </h3>
       @if (latestActivityDate(); as activityDate) {
-        ({{ activityDate.label }})
-      }
-    </h3>
-    @if (latestActivityDate(); as activityDate) {
       <a
         class="app-link mb-4 mt-1 inline-block text-sm"
         [routerLink]="['timeline']"
         [queryParams]="{
-          date: activityDate.query,
-          periodStart: activityDate.periodStart,
-        }"
+            date: activityDate.query,
+            periodStart: activityDate.periodStart,
+          }"
       >
         See more
       </a>
-    }
-    @if (latestActivity().error; as error) {
+      } @if (latestActivity().error; as error) {
       <p class="text-sm text-red-600">{{ error }}</p>
-    } @else if (!latestActivity().loading && latestActivityRows().length === 0)
-    {
+      } @else if (!latestActivity().loading && latestActivityRows().length ===
+      0) {
       <p class="py-4 text-center text-sm text-(--p-text-muted-color)">
         No activity yet.
       </p>
-    } @else if (latestActivityRows().length > 0) {
-      <app-activity-timeline [rows]="latestActivityRows()" />
-    }
-  </div>
+      } @else if (latestActivityRows().length > 0) {
+      <app-activity-timeline
+        class="block min-w-0"
+        [rows]="latestActivityRows()"
+      />
+      }
+    </div>
 
-  <app-activity-heatmap />
+    <div class="grid min-w-0 gap-4 md:col-span-2">
+      <app-weekly-hours-chart
+        [buckets]="weeklyHoursBuckets()"
+        [loading]="thisWeekSlice().loading"
+        [error]="thisWeekSlice().error"
+      />
+
+      <app-activity-heatmap />
+    </div>
+  </div>
 </section>
