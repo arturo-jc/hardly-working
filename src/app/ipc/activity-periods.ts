@@ -29,7 +29,7 @@ registerIpc(
 
 registerIpc(
   IPC.ACTIVITY_PERIODS_TOTALS_BY_PROJECT,
-  (_event, start: string, end: string) => {
+  (_event, start: string | null, end: string) => {
     return resolveTotalsByProject(start, end);
   },
 );

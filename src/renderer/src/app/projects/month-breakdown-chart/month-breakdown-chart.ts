@@ -8,6 +8,7 @@ import { $dt } from '@primeuix/themes';
 import type { ProjectActivityTotal } from '@shared/types/activity-period';
 import { formatHoursMinutes } from '../../shared/format-duration';
 import { formatCurrency, revenueFromSeconds } from '../../shared/format-revenue';
+import { summarizeActivityTotals } from '../../shared/activity-summary';
 
 type Mode = 'time' | 'revenue';
 
@@ -66,9 +67,8 @@ export class MonthBreakdownChart {
     if (this.mode() === 'time') {
       return formatHoursMinutes(totals.reduce((acc, t) => acc + t.totalSeconds, 0));
     }
-    const amount = totals.reduce((acc, t) => acc + revenueOf(t), 0);
-    const billed = totals.find((t) => t.hourlyRateCents !== null);
-    return formatCurrency(amount, billed?.currencyCode ?? totals[0]?.currencyCode ?? 'USD');
+    const summary = summarizeActivityTotals(totals);
+    return formatCurrency(summary.revenue, summary.currencyCode);
   });
 
   private slices = computed<Slice[]>(() => {

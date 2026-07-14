@@ -1,7 +1,12 @@
-import { createFeature, createReducer, on } from '@ngrx/store';
+import { createFeature, createReducer, createSelector, on } from '@ngrx/store';
 
 import { ProjectsActions } from './projects.actions';
 import { ProjectActions } from './project/project.actions';
+import {
+  summarizeActivityTotals,
+  type PeriodSlice,
+  type SummaryPeriod,
+} from '../shared/activity-summary';
 import type { ProjectActivityTotal } from '@shared/types/activity-period';
 import type { Project } from '@shared/types/project';
 
@@ -10,19 +15,31 @@ export type ProjectsState = {
   createDialogOpen: boolean;
   loading: boolean;
   error: string | null;
-  monthTotals: ProjectActivityTotal[];
-  monthTotalsLoading: boolean;
-  monthTotalsError: string | null;
+  periodTotals: Record<SummaryPeriod, PeriodTotalsSlice>;
 };
+
+type PeriodTotalsSlice = {
+  totals: ProjectActivityTotal[];
+  loading: boolean;
+  error: string | null;
+};
+
+const emptyPeriodTotals = (): PeriodTotalsSlice => ({
+  totals: [],
+  loading: false,
+  error: null,
+});
 
 const initialState: ProjectsState = {
   projects: [],
   createDialogOpen: false,
   loading: false,
   error: null,
-  monthTotals: [],
-  monthTotalsLoading: false,
-  monthTotalsError: null,
+  periodTotals: {
+    thisWeek: emptyPeriodTotals(),
+    thisMonth: emptyPeriodTotals(),
+    lifetime: emptyPeriodTotals(),
+  },
 };
 
 export const projectsFeature = createFeature({
@@ -37,20 +54,26 @@ export const projectsFeature = createFeature({
     })),
     on(ProjectsActions.fetchProjectsFailure, (s, { error }) => ({ ...s, loading: false, error })),
 
-    on(ProjectsActions.fetchMonthTotalsTriggered, (s) => ({
+    on(ProjectsActions.fetchPeriodTotalsTriggered, (s, { period }) => ({
       ...s,
-      monthTotalsLoading: true,
-      monthTotalsError: null,
+      periodTotals: {
+        ...s.periodTotals,
+        [period]: { ...s.periodTotals[period], loading: true, error: null },
+      },
     })),
-    on(ProjectsActions.fetchMonthTotalsSuccess, (s, { totals }) => ({
+    on(ProjectsActions.fetchPeriodTotalsSuccess, (s, { period, totals }) => ({
       ...s,
-      monthTotalsLoading: false,
-      monthTotals: totals,
+      periodTotals: {
+        ...s.periodTotals,
+        [period]: { totals, loading: false, error: null },
+      },
     })),
-    on(ProjectsActions.fetchMonthTotalsFailure, (s, { error }) => ({
+    on(ProjectsActions.fetchPeriodTotalsFailure, (s, { period, error }) => ({
       ...s,
-      monthTotalsLoading: false,
-      monthTotalsError: error,
+      periodTotals: {
+        ...s.periodTotals,
+        [period]: { ...s.periodTotals[period], loading: false, error },
+      },
     })),
 
     on(ProjectsActions.createDialogOpened, (s) => ({ ...s, createDialogOpen: true, error: null })),
@@ -69,7 +92,10 @@ export const projectsFeature = createFeature({
       ...s,
       loading: false,
       projects: s.projects.filter((p) => p.id !== projectId),
-      monthTotals: s.monthTotals.filter((t) => t.projectId !== projectId),
+      periodTotals: mapPeriodTotals(s.periodTotals, (slice) => ({
+        ...slice,
+        totals: slice.totals.filter((t) => t.projectId !== projectId),
+      })),
     })),
     on(ProjectsActions.deleteProjectFailure, (s, { error }) => ({ ...s, loading: false, error })),
 
@@ -87,3 +113,60 @@ export const projectsFeature = createFeature({
     })),
   ),
 });
+
+export type PeriodSummary = {
+  slice: PeriodSlice;
+  revenue: number | null;
+  currencyCode: string;
+};
+
+function summarizeTotals(
+  totals: ProjectActivityTotal[],
+  loading: boolean,
+  error: string | null,
+): PeriodSummary {
+  // First-ever load: nothing to show yet, so the card renders '…'. On
+  // refetch the previous totals are preserved and keep displaying.
+  const pending = loading && totals.length === 0;
+  const summary = summarizeActivityTotals(totals);
+  return {
+    slice: {
+      totalSeconds: pending ? null : summary.totalSeconds,
+      loading,
+      error,
+    },
+    revenue: pending ? null : summary.revenue,
+    currencyCode: summary.currencyCode,
+  };
+}
+
+export const selectWeekSummary = createSelector(
+  projectsFeature.selectPeriodTotals,
+  ({ thisWeek }) => summarizeTotals(thisWeek.totals, thisWeek.loading, thisWeek.error),
+);
+
+export const selectMonthSummary = createSelector(
+  projectsFeature.selectPeriodTotals,
+  ({ thisMonth }) => summarizeTotals(thisMonth.totals, thisMonth.loading, thisMonth.error),
+);
+
+export const selectLifetimeSummary = createSelector(
+  projectsFeature.selectPeriodTotals,
+  ({ lifetime }) => summarizeTotals(lifetime.totals, lifetime.loading, lifetime.error),
+);
+
+export const selectMonthTotalsSlice = createSelector(
+  projectsFeature.selectPeriodTotals,
+  ({ thisMonth }) => thisMonth,
+);
+
+function mapPeriodTotals(
+  totals: ProjectsState['periodTotals'],
+  mapSlice: (slice: PeriodTotalsSlice) => PeriodTotalsSlice,
+): ProjectsState['periodTotals'] {
+  return {
+    thisWeek: mapSlice(totals.thisWeek),
+    thisMonth: mapSlice(totals.thisMonth),
+    lifetime: mapSlice(totals.lifetime),
+  };
+}

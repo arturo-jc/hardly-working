@@ -5,12 +5,9 @@ import type { ActivityPeriod } from '@shared/types/activity-period';
 import { DashboardActions, type DashboardPeriodKey } from './project-dashboard.actions';
 import { ProjectsActions } from '../../projects.actions';
 import { startOfLocalWeek } from '../../../shared/local-date';
+import type { PeriodSlice } from '../../../shared/activity-summary';
 
-export type PeriodSlice = {
-  totalSeconds: number | null;
-  loading: boolean;
-  error: string | null;
-};
+export type { PeriodSlice } from '../../../shared/activity-summary';
 
 type WeekPeriodsSlice = {
   periods: ActivityPeriod[] | null;

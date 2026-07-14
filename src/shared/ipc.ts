@@ -73,7 +73,7 @@ export type ElectronApi = {
       end: string,
     ): Promise<TotalActivityDurationResponse>;
     totalsByProject(
-      start: string,
+      start: string | null,
       end: string,
     ): Promise<ActivityTotalsByProjectResponse>;
   };

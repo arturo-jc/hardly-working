@@ -2,9 +2,24 @@
   <app-project-breadcrumb />
 
   <div class="grid md:grid-cols-3 gap-4">
-    <app-period-summary-card period="thisMonth" [slice]="thisMonth()" />
-    <app-period-summary-card period="thisWeek" [slice]="thisWeek()" />
-    <app-period-summary-card period="lifetime" [slice]="lifetime()" />
+    <app-period-summary-card
+      period="thisMonth"
+      [slice]="thisMonth()"
+      [revenueAmount]="thisMonthRevenue()"
+      [currencyCode]="currencyCode()"
+    />
+    <app-period-summary-card
+      period="thisWeek"
+      [slice]="thisWeek()"
+      [revenueAmount]="thisWeekRevenue()"
+      [currencyCode]="currencyCode()"
+    />
+    <app-period-summary-card
+      period="lifetime"
+      [slice]="lifetime()"
+      [revenueAmount]="lifetimeRevenue()"
+      [currencyCode]="currencyCode()"
+    />
   </div>
 
   <app-weekly-hours-chart

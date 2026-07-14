@@ -1,4 +1,25 @@
 <section class="mx-auto max-w-5xl p-6">
+  <div class="grid md:grid-cols-3 gap-4 mb-6">
+    <app-period-summary-card
+      period="thisMonth"
+      [slice]="monthSummary().slice"
+      [revenueAmount]="monthSummary().revenue"
+      [currencyCode]="monthSummary().currencyCode"
+    />
+    <app-period-summary-card
+      period="thisWeek"
+      [slice]="weekSummary().slice"
+      [revenueAmount]="weekSummary().revenue"
+      [currencyCode]="weekSummary().currencyCode"
+    />
+    <app-period-summary-card
+      period="lifetime"
+      [slice]="lifetimeSummary().slice"
+      [revenueAmount]="lifetimeSummary().revenue"
+      [currencyCode]="lifetimeSummary().currencyCode"
+    />
+  </div>
+
   <div class="rounded-md border border-surface p-4 mb-6">
     <div class="flex items-center justify-between gap-2 mb-4">
       <h3 class="text-base font-semibold">Projects</h3>
@@ -33,8 +54,8 @@
 
   <app-month-breakdown-chart
     class="block"
-    [totals]="monthTotals()"
-    [loading]="monthTotalsLoading()"
-    [error]="monthTotalsError()"
+    [totals]="monthTotals().totals"
+    [loading]="monthTotals().loading"
+    [error]="monthTotals().error"
   />
 </section>
