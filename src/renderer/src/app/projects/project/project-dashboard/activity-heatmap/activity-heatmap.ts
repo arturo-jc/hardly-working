@@ -93,8 +93,16 @@ export class ActivityHeatMap implements AfterViewInit, OnDestroy {
         [
           Tooltip,
           {
-            text: (_timestamp: number, value: number | null | undefined) =>
-              value ? `${formatHoursMinutes(value)} worked` : 'No activity',
+            text: (
+              _timestamp: number,
+              value: number | null | undefined,
+              date: { format: (template: string) => string },
+            ) => {
+              const activity = value ?
+                `${formatHoursMinutes(value)} worked` :
+                'No activity';
+              return `${date.format('ddd MMMM D')}<br>${activity}`;
+            },
           },
         ],
       ] as Parameters<CalHeatmap['paint']>[1],
