@@ -1,0 +1,38 @@
+<p-timeline [value]="rows()" align="left">
+  <ng-template #opposite let-row>
+    <span class="text-xs text-(--p-text-muted-color)">
+      {{ rowTime(row) | date: "h:mm a" }}
+    </span>
+  </ng-template>
+  <ng-template #content let-row>
+    <div class="text-sm">
+      <span class="inline-flex items-center gap-2">
+        @if (row.rowKind === "single") {
+        <i [class]="iconFor(row.event.kind)"></i>
+        @switch (row.event.kind) { @case ("file_change") {
+        <span>
+          @switch (row.event.changeType) { @case ("create") { created } @case
+          ("modify") { modified } @case ("delete") { deleted } } {{
+          row.event.filename }}
+        </span>
+        } @case ("website_visit") {
+        <span>
+          visited
+          <a
+            [href]="row.event.url"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="app-link"
+            >{{ row.event.name || row.event.url }}</a
+          >
+        </span>
+        } @case ("commit") {
+        <span>made a commit in {{ row.event.repo }}</span>
+        } } } @else {
+        <i [class]="iconFor(row.eventKind)"></i>
+        <span>{{ bucketLabel(row) }}</span>
+        }
+      </span>
+    </div>
+  </ng-template>
+</p-timeline>

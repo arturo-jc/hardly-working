@@ -1,12 +1,15 @@
-import { IPC } from '../../shared/ipc';
+import { IPC } from "../../shared/ipc";
 import {
   resolveTotalDuration,
   resolveDailyTotals,
   resolveTotalsByProject,
-} from '../../core/events/activity-totals';
-import { resolveActivityPeriods } from '../../core/events/activity-periods';
-import { registerIpc } from './registry';
-import type { ResolveActivityPeriodsOptions } from '../../shared/types/activity-period';
+} from "../../core/events/activity-totals";
+import {
+  resolveActivityPeriods,
+  resolveLatestActivityPeriod,
+} from "../../core/events/activity-periods";
+import { registerIpc } from "./registry";
+import type { ResolveActivityPeriodsOptions } from "../../shared/types/activity-period";
 
 registerIpc(
   IPC.ACTIVITY_PERIODS_RESOLVE,
@@ -19,6 +22,10 @@ registerIpc(
   ) => {
     return resolveActivityPeriods(projectId, start, end, options);
   },
+);
+
+registerIpc(IPC.ACTIVITY_PERIODS_LATEST, (_event, projectId: number) =>
+  resolveLatestActivityPeriod(projectId),
 );
 
 registerIpc(

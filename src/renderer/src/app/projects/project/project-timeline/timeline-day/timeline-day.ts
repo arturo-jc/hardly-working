@@ -9,63 +9,33 @@ import {
   input,
   signal,
   viewChildren,
-} from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
-import { Store } from '@ngrx/store';
-import { TimelineModule } from 'primeng/timeline';
+} from "@angular/core";
+import { CommonModule } from "@angular/common";
+import { Store } from "@ngrx/store";
 
-import { timelineDayFeature } from './timeline-day.reducer';
-import { kindMeta } from '../../../../shared/event-kind-options';
-import { formatDurationCompact } from '../../../../shared/format-duration';
-import type { ActivityPeriod } from '@shared/types/activity-period';
-import type { EventKind, EventRow } from '@shared/types/event';
-import { formatPeriodRange } from '../../../../shared/format-period';
+import { timelineDayFeature } from "./timeline-day.reducer";
+import { formatDurationCompact } from "../../../../shared/format-duration";
+import type { ActivityPeriod } from "@shared/types/activity-period";
+import type { EventRow } from "@shared/types/event";
+import { formatPeriodRange } from "../../../../shared/format-period";
+import { ActivityTimeline } from "../../../../shared/activity-timeline/activity-timeline";
+import {
+  coalesceActivityEvents,
+  type ActivityRow,
+} from "../../../../shared/activity-timeline/activity-rows";
 
-type DayRow =
-  | { rowKind: 'single'; event: EventRow }
-  | { rowKind: 'bucket'; eventKind: EventKind; events: EventRow[] };
-
-type DayPeriod = ActivityPeriod & { events: EventRow[]; rows: DayRow[] };
+type DayPeriod = ActivityPeriod & { events: EventRow[]; rows: ActivityRow[] };
 
 // Must match the sticky offsets in the template (top-20 on the nav) and
 // the sticky page header height: a period is "at the top" when its top
 // edge sits this far below the scroll container's top.
 const HEADER_OFFSET = 80;
 
-const bucketVerb: Record<EventKind, (count: number) => string> = {
-  file_change: (n) => `modified ${n} files`,
-  website_visit: (n) => `visited ${n} websites`,
-  commit: (n) => `made ${n} commits`,
-};
-
-// Group events by (minute, kind). Buckets with a single member render as
-// individual rows; multi-member buckets render as a count summary. Map
-// insertion order is chronological because the resolver returns events
-// in ascending time, so rows naturally come out in time order.
-function coalesceEvents(events: EventRow[]): DayRow[] {
-  const buckets = new Map<string, EventRow[]>();
-  for (const e of events) {
-    const key = `${e.time.slice(0, 16)}|${e.kind}`;
-    const existing = buckets.get(key);
-    if (existing) existing.push(e);
-    else buckets.set(key, [e]);
-  }
-  const rows: DayRow[] = [];
-  for (const group of buckets.values()) {
-    if (group.length === 1) {
-      rows.push({ rowKind: 'single', event: group[0] });
-    } else {
-      rows.push({ rowKind: 'bucket', eventKind: group[0].kind, events: group });
-    }
-  }
-  return rows;
-}
-
 @Component({
-  selector: 'app-timeline-day',
+  selector: "app-timeline-day",
   standalone: true,
-  imports: [CommonModule, TimelineModule, DatePipe],
-  templateUrl: './timeline-day.html',
+  imports: [CommonModule, ActivityTimeline],
+  templateUrl: "./timeline-day.html",
 })
 export class TimelineDay {
   private store = inject(Store);
@@ -85,9 +55,8 @@ export class TimelineDay {
 
   periods = computed<DayPeriod[]>(() =>
     this.allPeriods()
-      .filter(
-        (p): p is ActivityPeriod & { events: EventRow[] } =>
-          Array.isArray(p.events),
+      .filter((p): p is ActivityPeriod & { events: EventRow[] } =>
+        Array.isArray(p.events),
       )
       .map((p) => {
         const events = p.events ?? [];
@@ -95,7 +64,7 @@ export class TimelineDay {
           ...p,
           events,
           range: formatPeriodRange(p),
-          rows: coalesceEvents(events),
+          rows: coalesceActivityEvents(events),
         };
       }),
   );
@@ -108,7 +77,7 @@ export class TimelineDay {
   // remeasuring cannot feed back.
   bufferHeight = signal(0);
 
-  private sections = viewChildren<ElementRef<HTMLElement>>('periodSection');
+  private sections = viewChildren<ElementRef<HTMLElement>>("periodSection");
   // While a click-initiated smooth scroll is in flight, the spy must not
   // steal the active range from the clicked one as intermediate sections
   // pass under the header line.
@@ -128,14 +97,14 @@ export class TimelineDay {
       };
       // Scroll events don't bubble but do capture, so a window listener
       // sees the scroll container's scrolls without naming it.
-      window.addEventListener('scroll', onScrollOrResize, {
+      window.addEventListener("scroll", onScrollOrResize, {
         capture: true,
         passive: true,
       });
-      window.addEventListener('resize', onScrollOrResize);
+      window.addEventListener("resize", onScrollOrResize);
       onCleanup(() => {
-        window.removeEventListener('scroll', onScrollOrResize, true);
-        window.removeEventListener('resize', onScrollOrResize);
+        window.removeEventListener("scroll", onScrollOrResize, true);
+        window.removeEventListener("resize", onScrollOrResize);
         if (frame) cancelAnimationFrame(frame);
       });
       this.resolveActive();
@@ -153,7 +122,9 @@ export class TimelineDay {
         this.bufferHeight.set(
           Math.max(
             0,
-            Math.round(container.clientHeight - HEADER_OFFSET - last.offsetHeight),
+            Math.round(
+              container.clientHeight - HEADER_OFFSET - last.offsetHeight,
+            ),
           ),
         );
       update();
@@ -175,7 +146,7 @@ export class TimelineDay {
       // also ignores stale sections from a previously viewed day while the
       // new day's fetch is still in flight.
       const found = sections.some(
-        (s) => s.nativeElement.dataset['start'] === target,
+        (s) => s.nativeElement.dataset["start"] === target,
       );
       if (!found) return;
       this.consumedTarget = target;
@@ -194,7 +165,7 @@ export class TimelineDay {
     this.activeStart.set(start);
     const sections = this.sections();
     const index = sections.findIndex(
-      (s) => s.nativeElement.dataset['start'] === start,
+      (s) => s.nativeElement.dataset["start"] === start,
     );
     if (index === -1) return;
     const container = this.scrollContainer();
@@ -204,12 +175,12 @@ export class TimelineDay {
     const done = () => {
       this.spySuppressed = false;
       clearTimeout(timer);
-      window.removeEventListener('scrollend', done, true);
+      window.removeEventListener("scrollend", done, true);
     };
     // scrollend never fires if the container is already at the target.
     const timer = setTimeout(done, 1000);
-    window.addEventListener('scrollend', done, true);
-    container.scrollTo({ top, behavior: 'smooth' });
+    window.addEventListener("scrollend", done, true);
+    container.scrollTo({ top, behavior: "smooth" });
   }
 
   // The spy and click-scroll share one deterministic mapping: each period
@@ -226,7 +197,7 @@ export class TimelineDay {
     while (index + 1 < positions.length && positions[index + 1] <= scrollTop) {
       index += 1;
     }
-    const start = sections[index].nativeElement.dataset['start'];
+    const start = sections[index].nativeElement.dataset["start"];
     if (start) this.activeStart.set(start);
   }
 
@@ -253,24 +224,10 @@ export class TimelineDay {
     let el = this.host.nativeElement.parentElement;
     while (el) {
       const { overflowY } = getComputedStyle(el);
-      if (overflowY === 'auto' || overflowY === 'scroll') return el;
+      if (overflowY === "auto" || overflowY === "scroll") return el;
       el = el.parentElement;
     }
     return null;
-  }
-
-  iconFor(kind: EventKind): string {
-    return kindMeta[kind].icon;
-  }
-
-  rowTime(row: DayRow): string {
-    return row.rowKind === 'single' ? row.event.time : row.events[0].time;
-  }
-
-  bucketLabel(row: DayRow): string {
-    return row.rowKind === 'bucket'
-      ? bucketVerb[row.eventKind](row.events.length)
-      : '';
   }
 
   formatDurationLabel(seconds: number): string {

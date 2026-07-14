@@ -26,8 +26,38 @@
     [buckets]="weeklyHoursBuckets()"
     [loading]="thisWeekSlice().loading"
     [error]="thisWeekSlice().error"
-    />
+  />
 
-    <app-activity-heatmap />
+  <div class="rounded-md border border-surface p-4">
+    <h3 class="text-base font-semibold">
+      Latest Activity
+      @if (latestActivityDate(); as activityDate) {
+        ({{ activityDate.label }})
+      }
+    </h3>
+    @if (latestActivityDate(); as activityDate) {
+      <a
+        class="app-link mb-4 mt-1 inline-block text-sm"
+        [routerLink]="['timeline']"
+        [queryParams]="{
+          date: activityDate.query,
+          periodStart: activityDate.periodStart,
+        }"
+      >
+        See more
+      </a>
+    }
+    @if (latestActivity().error; as error) {
+      <p class="text-sm text-red-600">{{ error }}</p>
+    } @else if (!latestActivity().loading && latestActivityRows().length === 0)
+    {
+      <p class="py-4 text-center text-sm text-(--p-text-muted-color)">
+        No activity yet.
+      </p>
+    } @else if (latestActivityRows().length > 0) {
+      <app-activity-timeline [rows]="latestActivityRows()" />
+    }
+  </div>
 
+  <app-activity-heatmap />
 </section>

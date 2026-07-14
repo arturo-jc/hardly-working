@@ -1,6 +1,6 @@
-import { contextBridge, ipcRenderer } from 'electron';
-import type { ElectronApi } from '../shared/ipc';
-import { IPC } from '../shared/ipc';
+import { contextBridge, ipcRenderer } from "electron";
+import type { ElectronApi } from "../shared/ipc";
+import { IPC } from "../shared/ipc";
 
 const api: ElectronApi = {
   projects: {
@@ -33,13 +33,25 @@ const api: ElectronApi = {
         end,
         options,
       ),
+    latest: (projectId) =>
+      ipcRenderer.invoke(IPC.ACTIVITY_PERIODS_LATEST, projectId),
     totalDuration: (projectId, start, end) =>
-      ipcRenderer.invoke(IPC.ACTIVITY_PERIODS_TOTAL_DURATION, projectId, start, end),
+      ipcRenderer.invoke(
+        IPC.ACTIVITY_PERIODS_TOTAL_DURATION,
+        projectId,
+        start,
+        end,
+      ),
     dailyTotals: (projectId, start, end) =>
-      ipcRenderer.invoke(IPC.ACTIVITY_PERIODS_DAILY_TOTALS, projectId, start, end),
+      ipcRenderer.invoke(
+        IPC.ACTIVITY_PERIODS_DAILY_TOTALS,
+        projectId,
+        start,
+        end,
+      ),
     totalsByProject: (start, end) =>
       ipcRenderer.invoke(IPC.ACTIVITY_PERIODS_TOTALS_BY_PROJECT, start, end),
   },
 };
 
-contextBridge.exposeInMainWorld('api', api);
+contextBridge.exposeInMainWorld("api", api);

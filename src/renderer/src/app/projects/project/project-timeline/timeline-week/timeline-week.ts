@@ -19,6 +19,7 @@ import { timelineWeekFeature } from './timeline-week.reducer';
 import { formatDurationCompact } from '../../../../shared/format-duration';
 import type { ActivityPeriod } from '@shared/types/activity-period';
 import { formatPeriodRange } from '../../../../shared/format-period';
+import { activityPeriodStartForDay } from '../../../../shared/activity-period-selection';
 
 type PeriodProps = {
   counts: ActivityPeriod['counts'];
@@ -106,6 +107,5 @@ function segmentStart(el: HTMLElement, periodStart: string): string {
   const colDate = el.closest('[data-date]')?.getAttribute('data-date');
   if (!colDate) return periodStart;
   const [y, m, d] = colDate.split('-').map(Number);
-  const dayStart = new Date(y, m - 1, d);
-  return dayStart > new Date(periodStart) ? dayStart.toISOString() : periodStart;
+  return activityPeriodStartForDay(periodStart, new Date(y, m - 1, d));
 }

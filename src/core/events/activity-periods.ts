@@ -1,23 +1,43 @@
-import { eq } from 'drizzle-orm';
+import { eq } from "drizzle-orm";
 
-import { db, sqlite } from '../db/client';
-import { projects } from '../db/schema';
+import { db, sqlite } from "../db/client";
+import { projects } from "../db/schema";
 import {
   buildEventsRangeQuery,
   flattenEventRow,
-} from '../db/queries/events.mjs';
+} from "../db/queries/events.mjs";
 import type {
   ActivityPeriod,
+  LatestActivityPeriodResponse,
   ResolveActivityPeriodsOptions,
   ResolveActivityPeriodsResponse,
-} from '../../shared/types/activity-period';
-import type { EventKind, EventRow } from '../../shared/types/event';
+} from "../../shared/types/activity-period";
+import type { EventKind, EventRow } from "../../shared/types/event";
 
 type LightEvent = { time: string; kind: EventKind; n: number };
 
+const LATEST_EVENT_TIME_SQL = `
+SELECT MAX(time) AS time FROM (
+  SELECT fc.time
+    FROM file_changes fc
+    CROSS JOIN project_file_changes pfc
+      ON pfc.file_change_id = fc.id AND pfc.project_id = :projectId
+  UNION ALL
+  SELECT wv.time
+    FROM website_visits wv
+    CROSS JOIN project_website_visits pwv
+      ON pwv.website_visit_id = wv.id AND pwv.project_id = :projectId
+  UNION ALL
+  SELECT c.time
+    FROM commits c
+    CROSS JOIN project_commits pc
+      ON pc.commit_id = c.id AND pc.project_id = :projectId
+)
+`;
+
 // Full rows count 1 apiece; coalesced light rows carry their bucket size.
 function eventCount(event: LightEvent | EventRow): number {
-  return 'n' in event ? event.n : 1;
+  return "n" in event ? event.n : 1;
 }
 
 export function resolveActivityPeriods(
@@ -34,12 +54,12 @@ export function resolveActivityPeriods(
     .from(projects)
     .where(eq(projects.id, projectId))
     .get();
-  if (!params) throw new Error('project not found');
+  if (!params) throw new Error("project not found");
 
   const windowStartMs = Date.parse(windowStart);
   const windowEndMs = Date.parse(windowEnd);
   if (!Number.isFinite(windowStartMs) || !Number.isFinite(windowEndMs)) {
-    throw new Error('invalid window range');
+    throw new Error("invalid window range");
   }
   if (windowEndMs < windowStartMs) {
     return { periods: [] };
@@ -116,6 +136,47 @@ export function resolveActivityPeriods(
   flushGroup();
 
   return { periods };
+}
+
+export function resolveLatestActivityPeriod(
+  projectId: number,
+): LatestActivityPeriodResponse {
+  const params = db
+    .select({
+      idleTimeoutSeconds: projects.idleTimeoutSeconds,
+      trailingDurationSeconds: projects.trailingDurationSeconds,
+    })
+    .from(projects)
+    .where(eq(projects.id, projectId))
+    .get();
+  if (!params) throw new Error("project not found");
+
+  const latest = sqlite.prepare(LATEST_EVENT_TIME_SQL).get({ projectId }) as {
+    time: string | null;
+  };
+  if (!latest.time) return { period: null };
+
+  const latestMs = Date.parse(latest.time);
+  const end = new Date(
+    latestMs + params.trailingDurationSeconds * 1000,
+  ).toISOString();
+  let lookbackMs = params.idleTimeoutSeconds * 1000;
+
+  // A period can be longer than one idle timeout when events form an
+  // uninterrupted chain. Expand backward until the resolver sees its true
+  // beginning; the common case needs only one bounded range query.
+  while (true) {
+    const startMs = Math.max(0, latestMs - lookbackMs);
+    const { periods } = resolveActivityPeriods(
+      projectId,
+      new Date(startMs).toISOString(),
+      end,
+      { includeEvents: true },
+    );
+    const period = periods.at(-1) ?? null;
+    if (!period || !period.truncatedLeft || startMs === 0) return { period };
+    lookbackMs *= 2;
+  }
 }
 
 // Minute-coalesced light events. Events inside one minute can never be split

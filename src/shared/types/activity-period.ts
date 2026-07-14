@@ -1,4 +1,4 @@
-import type { EventRow } from './event';
+import type { EventRow } from "./event";
 
 export type ActivityPeriod = {
   start: string;
@@ -16,6 +16,10 @@ export type ActivityPeriod = {
 
 export type ResolveActivityPeriodsResponse = {
   periods: ActivityPeriod[];
+};
+
+export type LatestActivityPeriodResponse = {
+  period: ActivityPeriod | null;
 };
 
 export type ResolveActivityPeriodsOptions = {

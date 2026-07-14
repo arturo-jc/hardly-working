@@ -1,12 +1,18 @@
-import { inject } from '@angular/core';
-import { Actions, createEffect, ofType } from '@ngrx/effects';
-import { catchError, filter, from, map, of, switchMap, takeUntil } from 'rxjs';
+import { inject } from "@angular/core";
+import { Actions, createEffect, ofType } from "@ngrx/effects";
+import { catchError, filter, from, map, of, switchMap, takeUntil } from "rxjs";
 
-import { DashboardActions, type DashboardPeriodKey } from './project-dashboard.actions';
-import { ProjectsActions } from '../../projects.actions';
-import { errMsg } from '../../../shared/err-msg';
-import { startOfLocalMonth, startOfLocalWeek } from '../../../shared/local-date';
-import { createOnProjectRouteEffect } from '../../../shared/on-project-route-effect';
+import {
+  DashboardActions,
+  type DashboardPeriodKey,
+} from "./project-dashboard.actions";
+import { ProjectsActions } from "../../projects.actions";
+import { errMsg } from "../../../shared/err-msg";
+import {
+  startOfLocalMonth,
+  startOfLocalWeek,
+} from "../../../shared/local-date";
+import { createOnProjectRouteEffect } from "../../../shared/on-project-route-effect";
 
 function createFetchPeriodTotalEffect(period: DashboardPeriodKey) {
   return createEffect(
@@ -21,9 +27,14 @@ function createFetchPeriodTotalEffect(period: DashboardPeriodKey) {
         ofType(DashboardActions.fetchPeriodTotalTriggered),
         filter((a) => a.period === period),
         switchMap(({ projectId, start, end }) =>
-          from(window.api.activityPeriods.totalDuration(projectId, start, end)).pipe(
+          from(
+            window.api.activityPeriods.totalDuration(projectId, start, end),
+          ).pipe(
             map(({ totalSeconds }) =>
-              DashboardActions.fetchPeriodTotalSuccess({ period, totalSeconds }),
+              DashboardActions.fetchPeriodTotalSuccess({
+                period,
+                totalSeconds,
+              }),
             ),
             catchError((e) =>
               of(
@@ -42,8 +53,8 @@ function createFetchPeriodTotalEffect(period: DashboardPeriodKey) {
   );
 }
 
-export const fetchThisMonth$ = createFetchPeriodTotalEffect('thisMonth');
-export const fetchLifetime$ = createFetchPeriodTotalEffect('lifetime');
+export const fetchThisMonth$ = createFetchPeriodTotalEffect("thisMonth");
+export const fetchLifetime$ = createFetchPeriodTotalEffect("lifetime");
 
 export const fetchThisWeekPeriods$ = createEffect(
   (actions$ = inject(Actions)) => {
@@ -62,7 +73,37 @@ export const fetchThisWeekPeriods$ = createEffect(
           ),
           catchError((e) =>
             of(
-              DashboardActions.fetchThisWeekPeriodsFailure({ error: errMsg(e) }),
+              DashboardActions.fetchThisWeekPeriodsFailure({
+                error: errMsg(e),
+              }),
+            ),
+          ),
+          takeUntil(cancel$),
+        ),
+      ),
+    );
+  },
+  { functional: true },
+);
+
+export const fetchLatestActivity$ = createEffect(
+  (actions$ = inject(Actions)) => {
+    const cancel$ = actions$.pipe(
+      ofType(
+        DashboardActions.dashboardCleared,
+        ProjectsActions.deleteProjectSuccess,
+      ),
+    );
+    return actions$.pipe(
+      ofType(DashboardActions.fetchLatestActivityTriggered),
+      switchMap(({ projectId }) =>
+        from(window.api.activityPeriods.latest(projectId)).pipe(
+          map(({ period }) =>
+            DashboardActions.fetchLatestActivitySuccess({ period }),
+          ),
+          catchError((e) =>
+            of(
+              DashboardActions.fetchLatestActivityFailure({ error: errMsg(e) }),
             ),
           ),
           takeUntil(cancel$),
@@ -74,8 +115,8 @@ export const fetchThisWeekPeriods$ = createEffect(
 );
 
 export const fanOutOnDashboardEntered$ = createEffect(
-  (actions$ = inject(Actions)) =>
-    { return actions$.pipe(
+  (actions$ = inject(Actions)) => {
+    return actions$.pipe(
       ofType(DashboardActions.dashboardEntered),
       switchMap(({ projectId }) => {
         const now = new Date();
@@ -85,7 +126,7 @@ export const fanOutOnDashboardEntered$ = createEffect(
         return of(
           DashboardActions.fetchPeriodTotalTriggered({
             projectId,
-            period: 'thisMonth',
+            period: "thisMonth",
             start: monthStart,
             end,
           }),
@@ -96,13 +137,15 @@ export const fanOutOnDashboardEntered$ = createEffect(
           }),
           DashboardActions.fetchPeriodTotalTriggered({
             projectId,
-            period: 'lifetime',
+            period: "lifetime",
             start: null,
             end,
           }),
+          DashboardActions.fetchLatestActivityTriggered({ projectId }),
         );
       }),
-    ) },
+    );
+  },
   { functional: true },
 );
 

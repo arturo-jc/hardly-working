@@ -50,7 +50,9 @@ export class ProjectTimeline {
   currentDate = signal<Date>(parseLocalDate(this.route.snapshot.queryParamMap.get('date')));
   // Period picked in the week view, handed to the day view so it can
   // activate and scroll to it. Cleared on any manual navigation.
-  selectedPeriodStart = signal<string | null>(null);
+  selectedPeriodStart = signal<string | null>(
+    parsePeriodStart(this.route.snapshot.queryParamMap.get('periodStart')),
+  );
 
   title = computed(() => formatTitle(this.currentView(), this.currentDate()));
 
@@ -150,6 +152,10 @@ function parseLocalDate(value: string | null): Date {
     && date.getMonth() === Number(match[2]) - 1
     && date.getDate() === Number(match[3]);
   return isValid ? date : new Date();
+}
+
+function parsePeriodStart(value: string | null): string | null {
+  return value !== null && Number.isFinite(Date.parse(value)) ? value : null;
 }
 
 function formatTitle(view: ViewName, date: Date): string {
