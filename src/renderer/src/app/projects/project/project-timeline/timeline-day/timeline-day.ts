@@ -18,6 +18,7 @@ import { formatDurationCompact } from "../../../../shared/format-duration";
 import type { ActivityPeriod } from "@shared/types/activity-period";
 import type { EventRow } from "@shared/types/event";
 import { formatPeriodRange } from "../../../../shared/format-period";
+import { selectCurrentProjectId } from "../../../../shared/selectors";
 import { ActivityTimeline } from "../../../../shared/activity-timeline/activity-timeline";
 import {
   coalesceActivityEvents,
@@ -41,6 +42,7 @@ export class TimelineDay {
   private store = inject(Store);
   private host = inject(ElementRef<HTMLElement>);
   private injector = inject(Injector);
+  projectId = this.store.selectSignal(selectCurrentProjectId);
 
   date = input.required<Date>();
   // Period handed in from the week view: activate it and scroll it into

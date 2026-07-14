@@ -1,19 +1,31 @@
-import type { EventKind, EventRow } from "@shared/types/event";
+import type { EventKind, EventRow, FileChangeType } from "@shared/types/event";
 
 export type ActivityRow =
   | { rowKind: "single"; event: EventRow }
-  | { rowKind: "bucket"; eventKind: EventKind; events: EventRow[] };
+  | {
+      rowKind: "bucket";
+      eventKind: EventKind;
+      changeType?: FileChangeType;
+      events: EventRow[];
+    };
 
-const bucketVerb: Record<EventKind, (count: number) => string> = {
-  file_change: (n) => `modified ${n} files`,
-  website_visit: (n) => `visited ${n} websites`,
-  commit: (n) => `made ${n} commits`,
+const changeVerb: Record<FileChangeType, string> = {
+  create: "created",
+  modify: "modified",
+  delete: "deleted",
+};
+
+const bucketVerb: Record<EventKind, string> = {
+  file_change: "changed",
+  website_visit: "visited",
+  commit: "made",
 };
 
 export function coalesceActivityEvents(events: EventRow[]): ActivityRow[] {
   const buckets = new Map<string, EventRow[]>();
   for (const event of events) {
-    const key = `${event.time.slice(0, 16)}|${event.kind}`;
+    const changeType = event.kind === "file_change" ? event.changeType : "";
+    const key = `${event.time.slice(0, 16)}|${event.kind}|${changeType}`;
     const existing = buckets.get(key);
     if (existing) existing.push(event);
     else buckets.set(key, [event]);
@@ -22,7 +34,13 @@ export function coalesceActivityEvents(events: EventRow[]): ActivityRow[] {
   return [...buckets.values()].map((group) =>
     group.length === 1
       ? { rowKind: "single", event: group[0] }
-      : { rowKind: "bucket", eventKind: group[0].kind, events: group },
+      : {
+          rowKind: "bucket",
+          eventKind: group[0].kind,
+          changeType:
+            group[0].kind === "file_change" ? group[0].changeType : undefined,
+          events: group,
+        },
   );
 }
 
@@ -31,7 +49,24 @@ export function activityRowTime(row: ActivityRow): string {
 }
 
 export function activityBucketLabel(row: ActivityRow): string {
-  return row.rowKind === "bucket"
-    ? bucketVerb[row.eventKind](row.events.length)
-    : "";
+  if (row.rowKind !== "bucket") return "";
+  return `${activityBucketVerb(row)} ${activityBucketObjectLabel(row)}`;
+}
+
+export function activityBucketVerb(row: ActivityRow): string {
+  if (row.rowKind !== "bucket") return "";
+  return row.eventKind === "file_change" && row.changeType
+    ? changeVerb[row.changeType]
+    : bucketVerb[row.eventKind];
+}
+
+export function activityBucketObjectLabel(row: ActivityRow): string {
+  if (row.rowKind !== "bucket") return "";
+  const noun =
+    row.eventKind === "file_change"
+      ? "file"
+      : row.eventKind === "website_visit"
+        ? "website"
+        : "commit";
+  return `${row.events.length} ${noun}${row.events.length === 1 ? "" : "s"}`;
 }

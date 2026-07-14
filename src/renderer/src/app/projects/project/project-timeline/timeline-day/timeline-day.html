@@ -43,7 +43,7 @@
       >
         {{ period.range }}
       </span>
-      <app-activity-timeline [rows]="period.rows" />
+      <app-activity-timeline [rows]="period.rows" [projectId]="projectId()!" />
       @if (!last) {
       <hr class="border-(--p-content-border-color)" />
       }

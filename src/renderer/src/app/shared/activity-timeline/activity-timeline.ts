@@ -1,11 +1,14 @@
 import { Component, input } from "@angular/core";
 import { DatePipe } from "@angular/common";
+import { RouterLink } from "@angular/router";
 import { TimelineModule } from "primeng/timeline";
 import { Tooltip } from "primeng/tooltip";
 
 import { kindMeta } from "../event-kind-options";
 import {
   activityBucketLabel,
+  activityBucketObjectLabel,
+  activityBucketVerb,
   activityRowTime,
   type ActivityRow,
 } from "./activity-rows";
@@ -14,11 +17,12 @@ import type { EventKind } from "@shared/types/event";
 @Component({
   selector: "app-activity-timeline",
   standalone: true,
-  imports: [TimelineModule, Tooltip, DatePipe],
+  imports: [TimelineModule, Tooltip, DatePipe, RouterLink],
   templateUrl: "./activity-timeline.html",
 })
 export class ActivityTimeline {
   rows = input.required<ActivityRow[]>();
+  projectId = input.required<number>();
 
   iconFor(kind: EventKind): string {
     return kindMeta[kind].icon;
@@ -32,12 +36,37 @@ export class ActivityTimeline {
     return activityBucketLabel(row);
   }
 
+  bucketVerb(row: ActivityRow): string {
+    return activityBucketVerb(row);
+  }
+
+  bucketObjectLabel(row: ActivityRow): string {
+    return activityBucketObjectLabel(row);
+  }
+
+  bucketQueryParams(row: ActivityRow): Record<string, string> {
+    if (row.rowKind !== "bucket") return {};
+    const minute = row.events[0].time.slice(0, 16);
+    return {
+      kinds: row.eventKind,
+      ...(row.eventKind === "file_change" && row.changeType
+        ? { changeTypes: row.changeType }
+        : {}),
+      start: `${minute}:00.000Z`,
+      end: `${minute}:59.999Z`,
+    };
+  }
+
   rowLabel(row: ActivityRow): string {
     if (row.rowKind === "bucket") return this.bucketLabel(row);
 
     switch (row.event.kind) {
       case "file_change":
-        return pastTense(row.event.changeType) + " " + row.event.filename;
+        return (
+          (row.event.changeType ? pastTense(row.event.changeType) : "changed") +
+          " " +
+          row.event.filename
+        );
       case "website_visit":
         return "visited " + (row.event.name || row.event.url);
       case "commit":

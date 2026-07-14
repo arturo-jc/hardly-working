@@ -51,7 +51,13 @@
           class="min-w-0 truncate"
           [pTooltip]="rowLabel(row)"
           [showOnEllipsis]="true"
-          >{{ bucketLabel(row) }}</span
+          >{{ bucketVerb(row) }}
+          <a
+            class="app-link"
+            [routerLink]="['/projects', projectId(), 'logs']"
+            [queryParams]="bucketQueryParams(row)"
+            >{{ bucketObjectLabel(row) }}</a
+          ></span
         >
         }
       </span>

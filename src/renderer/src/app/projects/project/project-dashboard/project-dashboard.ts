@@ -36,6 +36,7 @@ import { activityPeriodStartForDay } from "../../../shared/activity-period-selec
 })
 export class ProjectDashboard {
   private store = inject(Store);
+  projectId = this.store.selectSignal(projectFeature.selectId);
 
   thisMonth = this.store.selectSignal(dashboardFeature.selectThisMonth);
   thisWeek = this.store.selectSignal(selectThisWeekSummary);
