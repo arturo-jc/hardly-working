@@ -37,6 +37,8 @@ export const IPC = {
   EVENTS_DAY_COUNTS: "events:day-counts",
   EVENTS_DELETE_ATTRIBUTIONS: "events:delete-attributions",
 
+  SYSTEM_OPEN_PATH: "system:open-path",
+
   ACTIVITY_PERIODS_RESOLVE: "activity-periods:resolve",
   ACTIVITY_PERIODS_LATEST: "activity-periods:latest",
   ACTIVITY_PERIODS_TOTAL_DURATION: "activity-periods:total-duration",
@@ -47,6 +49,9 @@ export const IPC = {
 // ── API type (exposed via preload) ──────────────────────────────────────
 
 export type ElectronApi = {
+  system: {
+    openPath(path: string): Promise<void>;
+  };
   projects: {
     list(): Promise<{ projects: Project[] }>;
     create(name: string): Promise<{ project: Project }>;

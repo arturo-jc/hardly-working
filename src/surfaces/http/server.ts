@@ -1,7 +1,10 @@
 import { existsSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 
-import { invokeIpc, listIpcChannels } from '../../app/ipc/registry';
+import {
+  invokeDiagnosticsIpc,
+  listDiagnosticsIpcChannels,
+} from '../../app/ipc/registry';
 import { getAllWatchers, type WatcherStatus } from '../../core/ingest/registry';
 import { createDiagnosticsDb } from '../../diagnostics/db.mjs';
 import { DB_PATH } from '../../shared/app-paths.mjs';
@@ -95,10 +98,12 @@ async function dispatchIpc(channel: string, req: IncomingMessage): Promise<unkno
   const args = body['args'] ?? [];
   if (!Array.isArray(args)) throw new HttpError(400, 'args must be an array');
   try {
-    return await invokeIpc(channel, args);
+    return await invokeDiagnosticsIpc(channel, args);
   } catch (error) {
     const message = error instanceof Error ? error.message : 'IPC handler failed';
-    if (message.startsWith('unknown IPC channel')) throw new HttpError(404, message);
+    if (message.startsWith('unknown diagnostics IPC channel')) {
+      throw new HttpError(404, message);
+    }
     throw new HttpError(400, message);
   }
 }
@@ -146,7 +151,7 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
   }
 
   if (method === 'GET' && pathname === '/ipc') {
-    sendJson(res, 200, { channels: listIpcChannels() });
+    sendJson(res, 200, { channels: listDiagnosticsIpcChannels() });
     return;
   }
 

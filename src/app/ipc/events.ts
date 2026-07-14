@@ -14,6 +14,7 @@ registerIpc(
   (_event, projectId: number, filters: EventFilters) => {
     return queryEvents(projectId, filters);
   },
+  { diagnosticsHttp: true },
 );
 
 registerIpc(
@@ -21,6 +22,7 @@ registerIpc(
   (_event, projectId: number, filters: EventDayCountFilters) => {
     return queryEventDayCounts(projectId, filters);
   },
+  { diagnosticsHttp: true },
 );
 
 registerIpc(
@@ -28,4 +30,5 @@ registerIpc(
   (_event, projectId: number, items: EventAttributionRef[]) => {
     return deleteEventAttributions(projectId, items);
   },
+  { diagnosticsHttp: true },
 );

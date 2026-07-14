@@ -3,6 +3,9 @@ import type { ElectronApi } from "../shared/ipc";
 import { IPC } from "../shared/ipc";
 
 const api: ElectronApi = {
+  system: {
+    openPath: (path) => ipcRenderer.invoke(IPC.SYSTEM_OPEN_PATH, path),
+  },
   projects: {
     list: () => ipcRenderer.invoke(IPC.PROJECTS_LIST),
     create: (name) => ipcRenderer.invoke(IPC.PROJECTS_CREATE, name),

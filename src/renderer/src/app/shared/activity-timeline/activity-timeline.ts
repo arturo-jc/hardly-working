@@ -57,6 +57,14 @@ export class ActivityTimeline {
     };
   }
 
+  async openPath(path: string): Promise<void> {
+    try {
+      await window.api.system.openPath(path);
+    } catch (error) {
+      console.error(`Failed to open path: ${path}`, error);
+    }
+  }
+
   rowLabel(row: ActivityRow): string {
     if (row.rowKind === "bucket") return this.bucketLabel(row);
 

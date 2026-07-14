@@ -40,10 +40,19 @@
         </span>
         } @case ("commit") {
         <span
-          class="min-w-0 truncate"
+          class="flex min-w-0 items-baseline gap-1"
           [pTooltip]="rowLabel(row)"
-          [showOnEllipsis]="true"
-          >made a commit in {{ row.event.repo }}</span
+          >
+          <span class="shrink-0">made a commit in</span>
+          @if (row.event.repo; as repo) {
+          <button
+            type="button"
+            class="app-link min-w-0 cursor-pointer truncate border-0 bg-transparent p-0 text-left font-inherit"
+            (click)="openPath(repo)"
+          >
+            {{ repo }}
+          </button>
+          }</span
         >
         } } } @else {
         <i class="shrink-0" [class]="iconFor(row.eventKind)"></i>
