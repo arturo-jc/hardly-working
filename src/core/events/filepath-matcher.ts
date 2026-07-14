@@ -33,7 +33,10 @@ function globToRegex(glob: string): RegExp {
         i++;
         continue;
       }
-      re += glob.substring(i, end + 1);
+      const characterClass = glob.substring(i + 1, end);
+      re += characterClass.startsWith('!')
+        ? `[^${characterClass.substring(1)}]`
+        : `[${characterClass}]`;
       i = end + 1;
       continue;
     }
