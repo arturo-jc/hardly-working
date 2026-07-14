@@ -26,6 +26,15 @@ export type TotalActivityDurationResponse = {
   totalSeconds: number;
 };
 
+export type DailyActivityTotal = {
+  day: string;
+  totalSeconds: number;
+};
+
+export type DailyActivityTotalsResponse = {
+  totals: DailyActivityTotal[];
+};
+
 export type ProjectActivityTotal = {
   projectId: number;
   name: string;

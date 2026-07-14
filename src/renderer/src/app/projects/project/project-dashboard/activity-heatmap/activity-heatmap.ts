@@ -8,25 +8,17 @@ import {
   effect,
   inject,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { Store } from '@ngrx/store';
-import { MultiSelect } from 'primeng/multiselect';
 import { Skeleton } from 'primeng/skeleton';
 import CalHeatmap from 'cal-heatmap';
 import { $dt } from '@primeuix/themes';
 
-import { ActivityHeatmapActions } from './activity-heatmap.actions';
-import {
-  activityHeatmapFeature,
-  selectDayTotals,
-} from './activity-heatmap.reducer';
-import { kindOptions } from '../../../../shared/event-kind-options';
-import type { EventKind } from '@shared/types/event';
+import { activityHeatmapFeature } from './activity-heatmap.reducer';
 
 @Component({
   selector: 'app-activity-heatmap',
   standalone: true,
-  imports: [FormsModule, MultiSelect, Skeleton],
+  imports: [Skeleton],
   templateUrl: './activity-heatmap.html',
   styleUrl: './activity-heatmap.css',
   // cal-heatmap injects SVG into the container at runtime; component-scoped
@@ -40,11 +32,9 @@ export class ActivityHeatMap implements AfterViewInit, OnDestroy {
   @ViewChild('cal', { static: true })
   private container!: ElementRef<HTMLDivElement>;
 
-  kindOptions = kindOptions;
-  kinds = this.store.selectSignal(activityHeatmapFeature.selectKinds);
   loading = this.store.selectSignal(activityHeatmapFeature.selectLoading);
   error = this.store.selectSignal(activityHeatmapFeature.selectError);
-  private dayTotals = this.store.selectSignal(selectDayTotals);
+  private totals = this.store.selectSignal(activityHeatmapFeature.selectTotals);
 
   // Trailing 12 months, anchored to first-of-month so the leftmost column
   // doesn't get visually cropped mid-month.
@@ -55,7 +45,7 @@ export class ActivityHeatMap implements AfterViewInit, OnDestroy {
 
   constructor() {
     effect(() => {
-      const data = this.dayTotals();
+      const data = this.chartData();
       if (this.cal) this.cal.fill(data);
     });
   }
@@ -65,7 +55,7 @@ export class ActivityHeatMap implements AfterViewInit, OnDestroy {
     this.cal.paint({
       itemSelector: this.container.nativeElement,
       data: {
-        source: this.dayTotals(),
+        source: this.chartData(),
         type: 'json',
         x: 'date',
         y: 'value',
@@ -92,7 +82,7 @@ export class ActivityHeatMap implements AfterViewInit, OnDestroy {
           // reads the resolved value straight from the active preset.
           range: ['primary.900', 'primary.700', 'primary.500', 'primary.400']
             .map((token) => $dt(token).value as string),
-          domain: [2, 5, 10],
+          domain: [2 * 3600, 4 * 3600, 6 * 3600],
         },
       },
     } as Parameters<CalHeatmap['paint']>[0]);
@@ -105,7 +95,12 @@ export class ActivityHeatMap implements AfterViewInit, OnDestroy {
     }
   }
 
-  onKindsChange(kinds: EventKind[]): void {
-    this.store.dispatch(ActivityHeatmapActions.kindsChanged({ kinds }));
+  private chartData(): { date: string; value: number }[] {
+    return this.totals()
+      .filter(({ totalSeconds }) => totalSeconds > 0)
+      .map(({ day, totalSeconds }) => ({
+        date: day,
+        value: totalSeconds,
+      }));
   }
 }

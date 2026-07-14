@@ -243,23 +243,23 @@ export const projectCommits = sqliteTable(
   ],
 );
 
-// Derived cache of activity-period totals for closed local calendar months.
+// Derived cache of activity-period totals for closed local calendar days.
 // Events remain the source of truth — deleting rows here is always safe; they
-// are recomputed lazily on the next lifetime-total read. `month` is the local
-// 'YYYY-MM' label in `timezone`; rows whose timezone differs from the current
-// system zone are treated as stale (month boundaries moved) and purged on read.
+// are recomputed lazily on the next lifetime-total read. `day` is the local
+// 'YYYY-MM-DD' label in `timezone`; rows whose timezone differs from the current
+// system zone are treated as stale (day boundaries moved) and purged on read.
 export const activityCheckpoints = sqliteTable(
   'activity_checkpoints',
   {
     projectId: integer('project_id')
       .notNull()
       .references(() => projects.id, { onDelete: 'cascade' }),
-    month: text('month').notNull(),
+    day: text('day').notNull(),
     timezone: text('timezone').notNull(),
     totalSeconds: real('total_seconds').notNull(),
     computedAt: text('computed_at').notNull().default(NOW_DEFAULT),
   },
-  (t) => [primaryKey({ columns: [t.projectId, t.month] })],
+  (t) => [primaryKey({ columns: [t.projectId, t.day] })],
 );
 
 export type Project = typeof projects.$inferSelect;

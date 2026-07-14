@@ -65,7 +65,7 @@ const sqlite = vi.hoisted(() => ({
 
 vi.mock('../db/client', () => ({ db, sqlite }));
 vi.mock('../projects/query', () => ({ projectExists: (id: number) => id === 1 }));
-vi.mock('./checkpoints', () => ({ invalidateCheckpointMonths: state.invalidated }));
+vi.mock('./checkpoints', () => ({ invalidateCheckpointDays: state.invalidated }));
 
 import { deleteEventAttributions } from './attribution';
 import { queryEvents } from './query';

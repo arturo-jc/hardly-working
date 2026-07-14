@@ -4,15 +4,15 @@ import { db, type DbExecutor } from '../db/client';
 import { activityCheckpoints } from '../db/schema';
 
 // Checkpoint rows cache per-project activity totals for closed local calendar
-// months (see activityCheckpoints in db/schema.ts). This module owns cache
+// days (see activityCheckpoints in db/schema.ts). This module owns cache
 // persistence and invalidation policy; total orchestration lives in
 // activity-totals.ts.
 
 // Upper bound on projects.idle_timeout_seconds, enforced by updateProject
 // validation (which imports it from here to avoid an import cycle). It doubles
 // as the checkpoint adjacency margin below: the resolver fetches idle_timeout
-// past both window edges, so an event within idle of a month boundary can
-// change the *adjacent* month's total (a period crossing the boundary may
+// past both window edges, so an event within idle of a day boundary can
+// change the *adjacent* day's total (a period crossing the boundary may
 // appear, extend, or retract). Invalidating by the maximum idle stays correct
 // for every project without a per-project lookup.
 export const MAX_IDLE_TIMEOUT_SECONDS = 14400;
@@ -22,9 +22,9 @@ export function currentTimezone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone;
 }
 
-export function localMonthKey(ms: number): string {
+export function localDayKey(ms: number): string {
   const d = new Date(ms);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 export function invalidateProjectCheckpoints(
@@ -37,18 +37,16 @@ export function invalidateProjectCheckpoints(
     .run();
 }
 
-// Drop the checkpoints of every closed month touched by attributed events at
-// the given times — the event's own month plus any adjacent month within the
-// idle margin of a boundary (see ADJACENCY_MARGIN_MS). Months at/after the
-// current one never have rows (they are still open), so those are filtered
-// out — the common ingest case of a fresh event away from a month boundary is
+// Drop every closed day touched by an attributed event itself or by its maximum
+// idle margin. Days at/after the current one never have rows, so those are
+// filtered out — the common ingest case of a fresh event away from midnight is
 // a pure in-memory no-op.
-export function invalidateCheckpointMonths(
+export function invalidateCheckpointDays(
   entries: { projectId: number; time: string }[],
   executor: DbExecutor = db,
 ): void {
   if (entries.length === 0) return;
-  const currentKey = localMonthKey(Date.now());
+  const currentKey = localDayKey(Date.now());
   const byProject = new Map<number, Set<string>>();
   for (const e of entries) {
     const ms = Date.parse(e.time);
@@ -58,31 +56,31 @@ export function invalidateCheckpointMonths(
       ms,
       ms + ADJACENCY_MARGIN_MS,
     ]) {
-      const key = localMonthKey(candidate);
+      const key = localDayKey(candidate);
       if (key >= currentKey) continue;
-      let months = byProject.get(e.projectId);
-      if (!months) {
-        months = new Set();
-        byProject.set(e.projectId, months);
+      let days = byProject.get(e.projectId);
+      if (!days) {
+        days = new Set();
+        byProject.set(e.projectId, days);
       }
-      months.add(key);
+      days.add(key);
     }
   }
-  for (const [projectId, months] of byProject) {
+  for (const [projectId, days] of byProject) {
     executor
       .delete(activityCheckpoints)
       .where(
         and(
           eq(activityCheckpoints.projectId, projectId),
-          inArray(activityCheckpoints.month, [...months]),
+          inArray(activityCheckpoints.day, [...days]),
         ),
       )
       .run();
   }
 }
 
-// Loads a project's cached month totals, purging rows computed under a
-// different system timezone first (their month boundaries no longer match).
+// Loads a project's cached day totals, purging rows computed under a
+// different system timezone first (their day boundaries no longer match).
 export function getProjectCheckpoints(
   projectId: number,
   timezone: string,
@@ -97,26 +95,36 @@ export function getProjectCheckpoints(
     .run();
   const rows = db
     .select({
-      month: activityCheckpoints.month,
+      day: activityCheckpoints.day,
       totalSeconds: activityCheckpoints.totalSeconds,
     })
     .from(activityCheckpoints)
     .where(eq(activityCheckpoints.projectId, projectId))
     .all();
-  return new Map(rows.map((r) => [r.month, r.totalSeconds]));
+  return new Map(rows.map((r) => [r.day, r.totalSeconds]));
 }
 
-export function putCheckpoint(
+export type DailyCheckpoint = { day: string; totalSeconds: number };
+
+export function putCheckpoints(
   projectId: number,
-  month: string,
   timezone: string,
-  totalSeconds: number,
+  checkpoints: DailyCheckpoint[],
 ): void {
-  db.insert(activityCheckpoints)
-    .values({ projectId, month, timezone, totalSeconds })
-    .onConflictDoUpdate({
-      target: [activityCheckpoints.projectId, activityCheckpoints.month],
-      set: { timezone, totalSeconds, computedAt: sql`(datetime('now'))` },
-    })
-    .run();
+  if (checkpoints.length === 0) return;
+  db.transaction((tx) => {
+    for (const checkpoint of checkpoints) {
+      tx.insert(activityCheckpoints)
+        .values({ projectId, timezone, ...checkpoint })
+        .onConflictDoUpdate({
+          target: [activityCheckpoints.projectId, activityCheckpoints.day],
+          set: {
+            timezone,
+            totalSeconds: checkpoint.totalSeconds,
+            computedAt: sql`(datetime('now'))`,
+          },
+        })
+        .run();
+    }
+  });
 }

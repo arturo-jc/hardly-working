@@ -30,20 +30,22 @@ kind), which is lossless for period derivation because `idle_timeout ≥ 60s` is
 (`projects_idle_timeout_check`); cost scales with active minutes, not event count.
 
 Lifetime totals (`resolveTotalDuration` with `start = null`) are checkpointed: the
-`activity_checkpoints` table caches per-project totals for closed LOCAL calendar months
+`activity_checkpoints` table caches per-project totals for closed LOCAL calendar days
 (IANA timezone stored per row; rows under a different zone are purged on read), and
-lifetime = Σ closed-month checkpoints + a live fold of the open month. The table is a
+lifetime = Σ closed-day checkpoints + live folds of partial edge/current-day windows.
+Missing days are resolved in bounded contiguous local-month batches, split at local-day
+boundaries, and stored including zero-second rows. The table is a
 derived cache — deleting rows is always safe; they recompute lazily on the next read.
 Invalidation lives in `src/core/events/checkpoints.ts` and is called from every site that
 changes attributed events or derivation params: `updateProject` (param value changes,
 source link/unlink, URL-rule edits — detected by rule-set fingerprint, deliberately
 *without* restarting the browser watcher), `deleteEventAttributions`, git/browser sync
-for retroactive imports into closed months (git uses `RETURNING project_id` on the
-attribution insert), and the file watcher. Per-month invalidation widens by the *maximum*
+for retroactive imports into closed days (git uses `RETURNING project_id` on the
+attribution insert), and the file watcher. Per-day invalidation widens by the *maximum*
 idle timeout on both sides: because the resolver reads an idle margin past both window
-edges, an event within idle of a month boundary changes the *adjacent* month's total too.
+edges, an event within idle of midnight changes the *adjacent* day's total too.
 That margin is also why the file watcher hooks in despite stamping `time = now` — right
-after a month rollover, a fresh event can extend a period out of the just-closed month.
+after a day rollover, a fresh event can extend a period out of the just-closed day.
 Away from boundaries the invalidator no-ops in memory. The light-events query pins the
 event tables as the outer loop (`CROSS JOIN`) so cost is O(events in window) via the time
 indexes, not O(lifetime attributions) — the stats-less planner otherwise tends to start

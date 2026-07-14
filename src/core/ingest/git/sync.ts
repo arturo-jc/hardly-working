@@ -156,7 +156,7 @@ export async function syncRepo(repoId: number): Promise<{ imported: number }> {
   const imported = db.transaction((tx) => {
     let count = 0;
     // Commit times are author-supplied and often predate the sync (backfill,
-    // rebases) — any attribution landing in a closed month stales its checkpoint.
+    // rebases) — any attribution landing in a closed day stales its checkpoint.
     const attributed: { projectId: number; time: string }[] = [];
     for (const it of parsed) {
       const inserted = tx

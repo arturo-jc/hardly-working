@@ -1,6 +1,7 @@
 import { IPC } from '../../shared/ipc';
 import {
   resolveTotalDuration,
+  resolveDailyTotals,
   resolveTotalsByProject,
 } from '../../core/events/activity-totals';
 import { resolveActivityPeriods } from '../../core/events/activity-periods';
@@ -24,6 +25,13 @@ registerIpc(
   IPC.ACTIVITY_PERIODS_TOTAL_DURATION,
   (_event, projectId: number, start: string | null, end: string) => {
     return resolveTotalDuration(projectId, start, end);
+  },
+);
+
+registerIpc(
+  IPC.ACTIVITY_PERIODS_DAILY_TOTALS,
+  (_event, projectId: number, start: string, end: string) => {
+    return resolveDailyTotals(projectId, start, end);
   },
 );
 

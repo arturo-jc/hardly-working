@@ -1,20 +1,17 @@
-import { createFeature, createReducer, createSelector, on } from '@ngrx/store';
-
-import type { DayCount, EventKind } from '@shared/types/event';
+import { createFeature, createReducer, on } from '@ngrx/store';
+import type { DailyActivityTotal } from '@shared/types/activity-period';
 
 import { ActivityHeatmapActions } from './activity-heatmap.actions';
 import { ProjectsActions } from '../../../projects.actions';
 
 export type ActivityHeatmapState = {
-  dayCounts: DayCount[];
-  kinds: EventKind[];
+  totals: DailyActivityTotal[];
   loading: boolean;
   error: string | null;
 };
 
 const initialState: ActivityHeatmapState = {
-  dayCounts: [],
-  kinds: [],
+  totals: [],
   loading: false,
   error: null,
 };
@@ -24,48 +21,23 @@ export const activityHeatmapFeature = createFeature({
   reducer: createReducer(
     initialState,
 
-    on(ActivityHeatmapActions.fetchDayCountsTriggered, (s): ActivityHeatmapState => ({
+    on(ActivityHeatmapActions.fetchDailyTotalsTriggered, (s): ActivityHeatmapState => ({
       ...s,
       loading: true,
       error: null,
     })),
-    on(ActivityHeatmapActions.fetchDayCountsSuccess, (s, { dayCounts }): ActivityHeatmapState => ({
+    on(ActivityHeatmapActions.fetchDailyTotalsSuccess, (s, { totals }): ActivityHeatmapState => ({
       ...s,
-      dayCounts,
+      totals,
       loading: false,
       error: null,
     })),
-    on(ActivityHeatmapActions.fetchDayCountsFailure, (s, { error }): ActivityHeatmapState => ({
+    on(ActivityHeatmapActions.fetchDailyTotalsFailure, (s, { error }): ActivityHeatmapState => ({
       ...s,
       loading: false,
       error,
     })),
-
-    on(ActivityHeatmapActions.kindsChanged, (s, { kinds }): ActivityHeatmapState => ({
-      ...s,
-      kinds,
-    })),
-
     on(ActivityHeatmapActions.activityHeatmapCleared, (): ActivityHeatmapState => initialState),
     on(ProjectsActions.deleteProjectSuccess, (): ActivityHeatmapState => initialState),
   ),
 });
-
-export type DayTotal = { date: string; value: number };
-
-// Pivots per-(day, kind) rows into per-day totals, applying the kinds filter.
-// Empty `kinds` array = include all kinds (matches project-logs filter
-// semantics).
-export const selectDayTotals = createSelector(
-  activityHeatmapFeature.selectDayCounts,
-  activityHeatmapFeature.selectKinds,
-  (dayCounts, kinds): DayTotal[] => {
-    const allow = kinds.length === 0 ? null : new Set(kinds);
-    const totals = new Map<string, number>();
-    for (const dc of dayCounts) {
-      if (allow !== null && !allow.has(dc.kind)) continue;
-      totals.set(dc.day, (totals.get(dc.day) ?? 0) + dc.count);
-    }
-    return Array.from(totals, ([date, value]) => ({ date, value }));
-  },
-);

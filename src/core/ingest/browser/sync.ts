@@ -73,8 +73,8 @@ export async function syncBrowserProfile(
 
   const imported = db.transaction((tx) => {
     let count = 0;
-    // Attribution inserts into a closed month (retroactive import) stale that
-    // month's checkpoints; fresh visits land in the open month and are no-ops.
+    // Attribution inserts into a closed day (retroactive import) stale that
+    // day's checkpoint; fresh visits well inside today are no-ops.
     const attributed: { projectId: number; time: string }[] = [];
     for (const r of rows) {
       const isoTime = chromeTimeToIso(r.visit_time);

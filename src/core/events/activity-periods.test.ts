@@ -11,12 +11,13 @@ const fakeDatabase = vi.hoisted(() => ({
   } as { idleTimeoutSeconds: number; trailingDurationSeconds: number } | undefined,
   events: [] as TestEvent[],
   createdAt: '2026-01-01 00:00:00',
+  queries: [] as { start: string; end: string }[],
 }));
 
 const checkpointMocks = vi.hoisted(() => ({
   timezone: 'UTC',
   checkpoints: new Map<string, number>(),
-  putCheckpoint: vi.fn(),
+  putCheckpoints: vi.fn(),
 }));
 
 vi.mock('../db/client', () => ({
@@ -34,10 +35,12 @@ vi.mock('../db/client', () => ({
   },
   sqlite: {
     prepare: () => ({
-      all: ({ start, end }: { start: string; end: string }) =>
-        fakeDatabase.events.filter(
+      all: ({ start, end }: { start: string; end: string }) => {
+        fakeDatabase.queries.push({ start, end });
+        return fakeDatabase.events.filter(
           ({ time }) => time >= start && time <= end,
-        ),
+        );
+      },
     }),
   },
 }));
@@ -45,11 +48,15 @@ vi.mock('../db/client', () => ({
 vi.mock('./checkpoints', () => ({
   currentTimezone: () => checkpointMocks.timezone,
   getProjectCheckpoints: () => new Map(checkpointMocks.checkpoints),
-  putCheckpoint: checkpointMocks.putCheckpoint,
+  localDayKey: (ms: number) => {
+    const d = new Date(ms);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  },
+  putCheckpoints: checkpointMocks.putCheckpoints,
 }));
 
 import { resolveActivityPeriods } from './activity-periods';
-import { resolveTotalDuration } from './activity-totals';
+import { resolveDailyTotals, resolveTotalDuration } from './activity-totals';
 
 const PROJECT_ID = 1;
 
@@ -59,6 +66,7 @@ function event(time: string, kind: EventKind = 'file_change'): TestEvent {
 
 describe('resolveActivityPeriods', () => {
   beforeEach(() => {
+    vi.stubEnv('TZ', 'UTC');
     vi.useFakeTimers();
     vi.setSystemTime('2026-07-13T12:00:00.000Z');
     fakeDatabase.projectParams = {
@@ -66,13 +74,14 @@ describe('resolveActivityPeriods', () => {
       trailingDurationSeconds: 2 * 60,
     };
     fakeDatabase.events = [];
+    fakeDatabase.queries = [];
     fakeDatabase.createdAt = '2026-01-01 00:00:00';
     checkpointMocks.timezone = 'UTC';
     checkpointMocks.checkpoints.clear();
-    checkpointMocks.putCheckpoint.mockReset();
-    checkpointMocks.putCheckpoint.mockImplementation(
-      (_projectId: number, month: string, _timezone: string, seconds: number) => {
-        checkpointMocks.checkpoints.set(month, seconds);
+    checkpointMocks.putCheckpoints.mockReset();
+    checkpointMocks.putCheckpoints.mockImplementation(
+      (_projectId: number, _timezone: string, rows: { day: string; totalSeconds: number }[]) => {
+        for (const row of rows) checkpointMocks.checkpoints.set(row.day, row.totalSeconds);
       },
     );
   });
@@ -234,15 +243,15 @@ describe('resolveActivityPeriods', () => {
     ).totalSeconds;
 
     const firstLifetime = resolveTotalDuration(PROJECT_ID, null, end).totalSeconds;
-    const writes = checkpointMocks.putCheckpoint.mock.calls.length;
+    const writes = checkpointMocks.putCheckpoints.mock.calls.length;
     const cachedLifetime = resolveTotalDuration(PROJECT_ID, null, end).totalSeconds;
 
     expect(firstLifetime).toBe(uncached);
     expect(cachedLifetime).toBe(uncached);
-    expect(checkpointMocks.putCheckpoint).toHaveBeenCalledTimes(writes);
+    expect(checkpointMocks.putCheckpoints).toHaveBeenCalledTimes(writes);
   });
 
-  it('uses local month boundaries across DST-transition months', () => {
+  it('uses local day boundaries across a DST transition', () => {
     vi.stubEnv('TZ', 'America/Winnipeg');
     checkpointMocks.timezone = 'America/Winnipeg';
     vi.setSystemTime('2026-05-15T12:00:00.000Z');
@@ -263,10 +272,115 @@ describe('resolveActivityPeriods', () => {
     ).totalSeconds;
 
     expect(lifetime).toBe(uncached);
-    expect(checkpointMocks.putCheckpoint.mock.calls.map((call) => call[1])).toEqual([
-      '2026-02',
-      '2026-03',
-      '2026-04',
+    const days = checkpointMocks.putCheckpoints.mock.calls.flatMap((call) =>
+      (call[2] as { day: string }[]).map((row) => row.day),
+    );
+    expect(days).toContain('2026-03-08');
+    expect(days).toContain('2026-03-09');
+  });
+
+  it('writes zero rows for every closed day and batches a cold month', () => {
+    vi.setSystemTime('2026-02-10T12:00:00.000Z');
+    fakeDatabase.createdAt = '2026-02-01 00:00:00';
+
+    resolveTotalDuration(PROJECT_ID, null, '2026-02-10T12:00:00.000Z');
+
+    const writes = checkpointMocks.putCheckpoints.mock.calls.flatMap((call) => call[2]);
+    expect(writes).toHaveLength(9);
+    expect(writes).toContainEqual({ day: '2026-02-04', totalSeconds: 0 });
+    expect(fakeDatabase.queries).toHaveLength(2); // one closed-day batch + current live tail
+  });
+
+  it('fills a cold multi-month range with one resolver query per month', () => {
+    vi.setSystemTime('2026-05-10T12:00:00.000Z');
+    fakeDatabase.createdAt = '2026-01-01 00:00:00';
+
+    resolveTotalDuration(PROJECT_ID, null, '2026-04-01T00:00:00.000Z');
+
+    expect(checkpointMocks.checkpoints.size).toBe(90);
+    expect(fakeDatabase.queries).toHaveLength(3);
+  });
+
+  it('never checkpoints the current day and reuses cached closed days', () => {
+    vi.setSystemTime('2026-02-03T12:00:00.000Z');
+    fakeDatabase.createdAt = '2026-02-01 00:00:00';
+    const end = '2026-02-03T12:00:00.000Z';
+    resolveTotalDuration(PROJECT_ID, null, end);
+    const firstQueryCount = fakeDatabase.queries.length;
+    resolveTotalDuration(PROJECT_ID, null, end);
+
+    expect(checkpointMocks.checkpoints.has('2026-02-03')).toBe(false);
+    expect(fakeDatabase.queries.length - firstQueryCount).toBe(1);
+  });
+
+  it('keeps a partial creation day live and does not checkpoint it', () => {
+    vi.setSystemTime('2026-02-04T12:00:00.000Z');
+    fakeDatabase.createdAt = '2026-02-01 12:00:00';
+    fakeDatabase.events = [event('2026-02-01T13:00:00.000Z')];
+
+    resolveTotalDuration(PROJECT_ID, null, '2026-02-04T00:00:00.000Z');
+
+    expect(checkpointMocks.checkpoints.has('2026-02-01')).toBe(false);
+    expect(checkpointMocks.checkpoints.has('2026-02-02')).toBe(true);
+  });
+
+  it('keeps an arbitrary historical end partial and does not poison that day', () => {
+    vi.setSystemTime('2026-03-01T12:00:00.000Z');
+    fakeDatabase.createdAt = '2026-02-01 00:00:00';
+
+    resolveTotalDuration(PROJECT_ID, null, '2026-02-03T12:00:00.000Z');
+
+    expect(checkpointMocks.checkpoints.has('2026-02-02')).toBe(true);
+    expect(checkpointMocks.checkpoints.has('2026-02-03')).toBe(false);
+  });
+
+  it('returns checkpoint-backed daily totals and keeps the current day live', () => {
+    vi.setSystemTime('2026-02-03T12:00:00.000Z');
+    fakeDatabase.createdAt = '2026-02-01 00:00:00';
+    fakeDatabase.events = [
+      event('2026-02-01T10:00:00.000Z'),
+      event('2026-02-03T10:00:00.000Z'),
+    ];
+
+    const first = resolveDailyTotals(
+      PROJECT_ID,
+      '2026-02-01T00:00:00.000Z',
+      '2026-02-03T12:00:00.000Z',
+    );
+    const firstQueryCount = fakeDatabase.queries.length;
+    const second = resolveDailyTotals(
+      PROJECT_ID,
+      '2026-02-01T00:00:00.000Z',
+      '2026-02-03T12:00:00.000Z',
+    );
+
+    expect(first.totals).toEqual([
+      { day: '2026-02-01', totalSeconds: 120 },
+      { day: '2026-02-02', totalSeconds: 0 },
+      { day: '2026-02-03', totalSeconds: 120 },
     ]);
+    expect(second).toEqual(first);
+    expect(checkpointMocks.checkpoints.has('2026-02-03')).toBe(false);
+    expect(fakeDatabase.queries.length - firstQueryCount).toBe(1);
+  });
+
+  it('does not checkpoint partial heatmap edge days', () => {
+    vi.setSystemTime('2026-03-01T12:00:00.000Z');
+    fakeDatabase.createdAt = '2026-02-01 00:00:00';
+
+    const result = resolveDailyTotals(
+      PROJECT_ID,
+      '2026-02-01T12:00:00.000Z',
+      '2026-02-03T12:00:00.000Z',
+    );
+
+    expect(result.totals.map((total) => total.day)).toEqual([
+      '2026-02-01',
+      '2026-02-02',
+      '2026-02-03',
+    ]);
+    expect(checkpointMocks.checkpoints.has('2026-02-01')).toBe(false);
+    expect(checkpointMocks.checkpoints.has('2026-02-02')).toBe(true);
+    expect(checkpointMocks.checkpoints.has('2026-02-03')).toBe(false);
   });
 });

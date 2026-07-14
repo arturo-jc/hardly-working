@@ -11,7 +11,7 @@ import {
 } from '../db/schema';
 import type { EventAttributionRef } from '../../shared/types/event';
 import { isEventKind } from '../../shared/types/event';
-import { invalidateCheckpointMonths } from './checkpoints';
+import { invalidateCheckpointDays } from './checkpoints';
 
 export type AttributionChange = { projectId: number; time: string };
 
@@ -22,7 +22,7 @@ export function recordAttributionChanges(
   changes: AttributionChange[],
   executor: DbExecutor = db,
 ): void {
-  invalidateCheckpointMonths(changes, executor);
+  invalidateCheckpointDays(changes, executor);
 }
 
 export function deleteEventAttributions(

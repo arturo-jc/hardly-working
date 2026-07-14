@@ -7,11 +7,10 @@ import { DashboardActions } from '../project-dashboard.actions';
 import { ProjectsActions } from '../../../projects.actions';
 import { errMsg } from '../../../../shared/err-msg';
 
-// Trailing 365 days, anchored to the moment dashboardEntered fired.
-function trailingYearWindow(): { start: string; end: string } {
+// Twelve displayed local calendar months, matching CalHeatmap's domain range.
+function heatmapWindow(): { start: string; end: string } {
   const end = new Date();
-  const start = new Date(end);
-  start.setDate(start.getDate() - 364);
+  const start = new Date(end.getFullYear(), end.getMonth() - 11, 1);
   return { start: start.toISOString(), end: end.toISOString() };
 }
 
@@ -20,8 +19,8 @@ export const fetchOnDashboardEntered$ = createEffect(
     { return actions$.pipe(
       ofType(DashboardActions.dashboardEntered),
       map(({ projectId }) => {
-        const { start, end } = trailingYearWindow();
-        return ActivityHeatmapActions.fetchDayCountsTriggered({
+        const { start, end } = heatmapWindow();
+        return ActivityHeatmapActions.fetchDailyTotalsTriggered({
           projectId,
           start,
           end,
@@ -40,7 +39,7 @@ export const clearOnDashboardCleared$ = createEffect(
   { functional: true },
 );
 
-export const fetchDayCounts$ = createEffect(
+export const fetchDailyTotals$ = createEffect(
   (actions$ = inject(Actions)) => {
     const cancel$ = actions$.pipe(
       ofType(
@@ -49,15 +48,15 @@ export const fetchDayCounts$ = createEffect(
       ),
     );
     return actions$.pipe(
-      ofType(ActivityHeatmapActions.fetchDayCountsTriggered),
+      ofType(ActivityHeatmapActions.fetchDailyTotalsTriggered),
       switchMap(({ projectId, start, end }) =>
-        from(window.api.events.dayCounts(projectId, { start, end })).pipe(
-          map((dayCounts) =>
-            ActivityHeatmapActions.fetchDayCountsSuccess({ dayCounts }),
+        from(window.api.activityPeriods.dailyTotals(projectId, start, end)).pipe(
+          map(({ totals }) =>
+            ActivityHeatmapActions.fetchDailyTotalsSuccess({ totals }),
           ),
           catchError((e) =>
             of(
-              ActivityHeatmapActions.fetchDayCountsFailure({
+              ActivityHeatmapActions.fetchDailyTotalsFailure({
                 error: errMsg(e),
               }),
             ),
