@@ -1,9 +1,9 @@
 import { IPC } from '../../shared/ipc';
 import {
-  resolveActivityPeriods,
   resolveTotalDuration,
   resolveTotalsByProject,
-} from '../../core/events/activity-periods';
+} from '../../core/events/activity-totals';
+import { resolveActivityPeriods } from '../../core/events/activity-periods';
 import { registerIpc } from './registry';
 import type { ResolveActivityPeriodsOptions } from '../../shared/types/activity-period';
 

@@ -11,7 +11,7 @@ import {
   projectFileChanges,
   type FileChangeType,
 } from '../db/schema';
-import { invalidateCheckpointMonths } from '../events/checkpoints';
+import { recordAttributionChanges } from '../events/attribution';
 import { normalizeFilepath } from '../events/filepath-matcher';
 import type { Logger } from '../../shared/logger';
 
@@ -58,7 +58,7 @@ function recordChange(
     // `time` is always in the open month, but within the idle margin after a
     // month rollover this event can extend a period out of the just-closed
     // month; the invalidator no-ops in memory in every other case.
-    invalidateCheckpointMonths(
+    recordAttributionChanges(
       targets.map((t) => ({ projectId: t.projectId, time })),
       tx,
     );
@@ -98,7 +98,9 @@ function loadActiveDirectories(): DirectoryRoot[] {
 
 export async function startFileWatcher(): Promise<void> {
   if (!log) {
-    throw new Error('file watcher not initialized — call initFileWatcher(log) first');
+    throw new Error(
+      'file watcher not initialized — call initFileWatcher(log) first',
+    );
   }
 
   if (watcher) {
@@ -126,7 +128,9 @@ export async function startFileWatcher(): Promise<void> {
     );
   }
   if (valid.length === 0) {
-    log.warn('file-watcher: every configured directory was invalid — nothing is being watched.');
+    log.warn(
+      'file-watcher: every configured directory was invalid — nothing is being watched.',
+    );
     return;
   }
 

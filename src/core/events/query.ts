@@ -1,18 +1,5 @@
-import { and, eq, inArray } from 'drizzle-orm';
-
-import { db, sqlite } from '../db/client';
+import { sqlite } from '../db/client';
 import {
-  commits,
-  fileChanges,
-  projectCommits,
-  projectFileChanges,
-  projectWebsiteVisits,
-  websiteVisits,
-} from '../db/schema';
-import { invalidateCheckpointMonths } from './checkpoints';
-import {
-  isEventKind,
-  type EventAttributionRef,
   type EventKind,
   type EventsResponse,
   type FileChangeType,
@@ -46,7 +33,9 @@ export function queryEvents(
   if (!projectExists(projectId)) throw new Error('project not found');
 
   const q = filters ?? {};
-  const filePathPredicate = q.filePath ? makeFilePathPredicate(q.filePath) : null;
+  const filePathPredicate = q.filePath
+    ? makeFilePathPredicate(q.filePath)
+    : null;
   const urlPredicate = makeUrlPredicate(q.urlRules);
   const included = getIncludedKinds(q);
 
@@ -62,7 +51,10 @@ export function queryEvents(
     const w = buildFileChangeWhere(projectId, q);
     const whereParts = [w.where];
     const params: unknown[] = [...w.params];
-    const prefilter = buildFilePathIncludePrefilter(q.filePath?.include, 'fc.filepath_norm');
+    const prefilter = buildFilePathIncludePrefilter(
+      q.filePath?.include,
+      'fc.filepath_norm',
+    );
     if (prefilter) {
       whereParts.push(prefilter.clause);
       params.push(...prefilter.params);
@@ -154,8 +146,9 @@ export function queryEvents(
   }
 
   const built = buildEventsQuery(projectId, q);
-  const total = (sqlite.prepare(built.countSql).get(...built.params) as { count: number })
-    .count;
+  const total = (
+    sqlite.prepare(built.countSql).get(...built.params) as { count: number }
+  ).count;
   const offset = (built.page - 1) * built.pageSize;
   const rows = sqlite
     .prepare(built.dataSql)
@@ -167,93 +160,4 @@ export function queryEvents(
     pageSize: built.pageSize,
     rows: rows.map(flattenEventRow),
   };
-}
-
-export function deleteEventAttributions(
-  projectId: number,
-  items: EventAttributionRef[],
-): { deleted: number } {
-  for (const item of items) {
-    if (!isEventKind(item.kind)) throw new Error('invalid kind');
-  }
-
-  const deleted = db.transaction((tx) => {
-    // Deleting an attribution changes the project's derived totals for the
-    // event's month — drop that month's checkpoint (no-op for open months).
-    // Event rows are never deleted here, so times can be read up front.
-    const ids = {
-      file_change: items.filter((x) => x.kind === 'file_change').map((x) => x.id),
-      website_visit: items.filter((x) => x.kind === 'website_visit').map((x) => x.id),
-      commit: items.filter((x) => x.kind === 'commit').map((x) => x.id),
-    };
-    const times: string[] = [];
-    if (ids.file_change.length > 0) {
-      for (const r of tx
-        .select({ time: fileChanges.time })
-        .from(fileChanges)
-        .where(inArray(fileChanges.id, ids.file_change))
-        .all()) {
-        times.push(r.time);
-      }
-    }
-    if (ids.website_visit.length > 0) {
-      for (const r of tx
-        .select({ time: websiteVisits.time })
-        .from(websiteVisits)
-        .where(inArray(websiteVisits.id, ids.website_visit))
-        .all()) {
-        times.push(r.time);
-      }
-    }
-    if (ids.commit.length > 0) {
-      for (const r of tx
-        .select({ time: commits.time })
-        .from(commits)
-        .where(inArray(commits.id, ids.commit))
-        .all()) {
-        times.push(r.time);
-      }
-    }
-    invalidateCheckpointMonths(
-      times.map((time) => ({ projectId, time })),
-      tx,
-    );
-
-    let count = 0;
-    for (const x of items) {
-      if (x.kind === 'file_change') {
-        count += tx
-          .delete(projectFileChanges)
-          .where(
-            and(
-              eq(projectFileChanges.projectId, projectId),
-              eq(projectFileChanges.fileChangeId, x.id),
-            ),
-          )
-          .run().changes;
-      } else if (x.kind === 'website_visit') {
-        count += tx
-          .delete(projectWebsiteVisits)
-          .where(
-            and(
-              eq(projectWebsiteVisits.projectId, projectId),
-              eq(projectWebsiteVisits.websiteVisitId, x.id),
-            ),
-          )
-          .run().changes;
-      } else if (x.kind === 'commit') {
-        count += tx
-          .delete(projectCommits)
-          .where(
-            and(
-              eq(projectCommits.projectId, projectId),
-              eq(projectCommits.commitId, x.id),
-            ),
-          )
-          .run().changes;
-      }
-    }
-    return count;
-  });
-  return { deleted };
 }

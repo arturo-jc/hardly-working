@@ -53,8 +53,8 @@ const tx = vi.hoisted(() => ({
 }));
 
 vi.mock('../../db/client', () => ({ db }));
-vi.mock('../../events/checkpoints', () => ({
-  invalidateCheckpointMonths: fakes.invalidate,
+vi.mock('../../events/attribution', () => ({
+  recordAttributionChanges: fakes.invalidate,
 }));
 vi.mock('./chrome-history-reader', () => ({
   chromeTimeToIso: (value: number) => new Date(value).toISOString(),

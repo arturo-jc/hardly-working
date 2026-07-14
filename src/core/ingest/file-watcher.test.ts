@@ -55,8 +55,8 @@ async function setup(activeRoots = roots) {
     projectFileChanges: 'projectFileChanges',
   }));
   vi.doMock('drizzle-orm', () => ({ eq: vi.fn() }));
-  vi.doMock('../events/checkpoints', () => ({
-    invalidateCheckpointMonths: vi.fn((values: unknown) => invalidations.push(values)),
+  vi.doMock('../events/attribution', () => ({
+    recordAttributionChanges: vi.fn((values: unknown) => invalidations.push(values)),
   }));
   vi.doMock('../events/filepath-matcher', () => ({ normalizeFilepath: (p: string) => p }));
 

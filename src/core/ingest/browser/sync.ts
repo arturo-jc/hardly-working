@@ -9,7 +9,7 @@ import {
   websiteVisits,
   type UrlRule,
 } from '../../db/schema';
-import { invalidateCheckpointMonths } from '../../events/checkpoints';
+import { recordAttributionChanges } from '../../events/attribution';
 import { matchesRule } from '../../events/url-matcher';
 import {
   chromeTimeToIso,
@@ -128,7 +128,7 @@ export async function syncBrowserProfile(
 
       if (r.id > maxVisitId) maxVisitId = r.id;
     }
-    invalidateCheckpointMonths(attributed, tx);
+    recordAttributionChanges(attributed, tx);
     return count;
   });
 

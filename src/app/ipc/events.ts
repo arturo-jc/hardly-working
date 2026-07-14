@@ -1,11 +1,12 @@
 import { IPC } from '../../shared/ipc';
 import type { EventAttributionRef } from '../../shared/types/event';
-import type { EventDayCountFilters, EventFilters } from '../../shared/types/filters';
+import type {
+  EventDayCountFilters,
+  EventFilters,
+} from '../../shared/types/filters';
 import { queryEventDayCounts } from '../../core/events/day-counts';
-import {
-  deleteEventAttributions,
-  queryEvents,
-} from '../../core/events/query';
+import { deleteEventAttributions } from '../../core/events/attribution';
+import { queryEvents } from '../../core/events/query';
 import { registerIpc } from './registry';
 
 registerIpc(

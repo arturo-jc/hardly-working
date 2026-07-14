@@ -232,7 +232,10 @@ src/
     events/
       query.ts                          # events:query handler (TS fast-paths +
                                         # core/db/queries/events.mjs for the union path)
+      attribution.ts                    # junction-row commands + derived-cache consequences
       activity-periods.ts               # period resolver
+      activity-totals.ts                # window/lifetime totals + checkpoint orchestration
+      checkpoints.ts                    # monthly cache persistence + invalidation policy
       filepath-matcher.ts               # path glob matcher
       url-matcher.ts                    # URL pattern matcher
     projects/

@@ -2,23 +2,16 @@ import { eq } from 'drizzle-orm';
 
 import { db, sqlite } from '../db/client';
 import { projects } from '../db/schema';
-import { toIsoUtc } from '../db/datetime';
 import {
   buildEventsRangeQuery,
   flattenEventRow,
 } from '../db/queries/events.mjs';
 import type {
   ActivityPeriod,
-  ActivityTotalsByProjectResponse,
   ResolveActivityPeriodsOptions,
   ResolveActivityPeriodsResponse,
 } from '../../shared/types/activity-period';
 import type { EventKind, EventRow } from '../../shared/types/event';
-import {
-  currentTimezone,
-  getProjectCheckpoints,
-  putCheckpoint,
-} from './checkpoints';
 
 type LightEvent = { time: string; kind: EventKind; n: number };
 
@@ -86,7 +79,9 @@ export function resolveActivityPeriods(
 
     const truncatedLeft = groupStartMs < windowStartMs;
     const truncatedRight = rawEndMs > windowEndMs;
-    const start = truncatedLeft ? windowStart : new Date(groupStartMs).toISOString();
+    const start = truncatedLeft
+      ? windowStart
+      : new Date(groupStartMs).toISOString();
     const end = truncatedRight ? windowEnd : new Date(rawEndMs).toISOString();
     const clippedStartMs = Math.max(groupStartMs, windowStartMs);
     const clippedEndMs = Math.min(rawEndMs, windowEndMs);
@@ -194,115 +189,4 @@ function fetchFullEvents(
     payload: string;
   }[];
   return rows.map(flattenEventRow) as EventRow[];
-}
-
-function sumDurations(periods: ActivityPeriod[]): number {
-  return periods.reduce((acc, p) => acc + p.durationSeconds, 0);
-}
-
-export function resolveTotalDuration(
-  projectId: number,
-  start: string | null,
-  end: string,
-): { totalSeconds: number } {
-  if (start === null) return resolveLifetimeTotal(projectId, end);
-  const { periods } = resolveActivityPeriods(projectId, start, end);
-  return { totalSeconds: sumDurations(periods) };
-}
-
-// Lifetime total = Σ cached closed-local-month totals + a live fold of the
-// open remainder. The month windows tile [createdAt, end] edge-to-edge, so
-// exactness rests on the resolver's tiling-additivity guarantee (the fetch
-// margin on both window edges above). Missing checkpoints are computed and
-// stored on the way through; invalidation sites only ever delete rows.
-function resolveLifetimeTotal(
-  projectId: number,
-  end: string,
-): { totalSeconds: number } {
-  const row = db
-    .select({ createdAt: projects.createdAt })
-    .from(projects)
-    .where(eq(projects.id, projectId))
-    .get();
-  if (!row) throw new Error('project not found');
-  const createdMs = Date.parse(toIsoUtc(row.createdAt));
-  const endMs = Date.parse(end);
-  if (!Number.isFinite(endMs)) throw new Error('invalid window range');
-
-  const timezone = currentTimezone();
-  const cached = getProjectCheckpoints(projectId, timezone);
-  // A month is closed only once wall-clock time has passed its end; min() with
-  // `end` also keeps a future-dated `end` from checkpointing the open month.
-  const closedLimitMs = Math.min(endMs, Date.now());
-
-  const created = new Date(createdMs);
-  let year = created.getFullYear();
-  let month = created.getMonth();
-  let totalSeconds = 0;
-  let liveStartMs: number;
-  for (;;) {
-    const monthStartMs = new Date(year, month, 1).getTime();
-    const monthEndMs = new Date(year, month + 1, 1).getTime();
-    if (monthEndMs > closedLimitMs) {
-      liveStartMs = Math.max(monthStartMs, createdMs);
-      break;
-    }
-    const key = `${year}-${String(month + 1).padStart(2, '0')}`;
-    let seconds = cached.get(key);
-    if (seconds === undefined) {
-      const windowStart = new Date(
-        Math.max(monthStartMs, createdMs),
-      ).toISOString();
-      const windowEnd = new Date(monthEndMs).toISOString();
-      seconds = sumDurations(
-        resolveActivityPeriods(projectId, windowStart, windowEnd).periods,
-      );
-      putCheckpoint(projectId, key, timezone, seconds);
-    }
-    totalSeconds += seconds;
-    month += 1;
-    if (month === 12) {
-      month = 0;
-      year += 1;
-    }
-  }
-
-  if (endMs >= liveStartMs) {
-    totalSeconds += sumDurations(
-      resolveActivityPeriods(
-        projectId,
-        new Date(liveStartMs).toISOString(),
-        end,
-      ).periods,
-    );
-  }
-  return { totalSeconds };
-}
-
-export function resolveTotalsByProject(
-  start: string | null,
-  end: string,
-): ActivityTotalsByProjectResponse {
-  // id-ascending is the renderer's stable color-assignment order: a new
-  // project appends at the end without repainting existing slices.
-  const rows = db
-    .select({
-      id: projects.id,
-      name: projects.name,
-      hourlyRateCents: projects.hourlyRateCents,
-      currencyCode: projects.currencyCode,
-    })
-    .from(projects)
-    .orderBy(projects.id)
-    .all();
-
-  return {
-    totals: rows.map((p) => ({
-      projectId: p.id,
-      name: p.name,
-      totalSeconds: resolveTotalDuration(p.id, start, end).totalSeconds,
-      hourlyRateCents: p.hourlyRateCents,
-      currencyCode: p.currencyCode,
-    })),
-  };
 }

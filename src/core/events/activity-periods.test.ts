@@ -48,7 +48,8 @@ vi.mock('./checkpoints', () => ({
   putCheckpoint: checkpointMocks.putCheckpoint,
 }));
 
-import { resolveActivityPeriods, resolveTotalDuration } from './activity-periods';
+import { resolveActivityPeriods } from './activity-periods';
+import { resolveTotalDuration } from './activity-totals';
 
 const PROJECT_ID = 1;
 

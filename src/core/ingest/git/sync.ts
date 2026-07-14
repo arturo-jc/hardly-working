@@ -5,7 +5,7 @@ import { and, eq, sql } from 'drizzle-orm';
 
 import { db, sqlite } from '../../db/client';
 import { commits, repos } from '../../db/schema';
-import { invalidateCheckpointMonths } from '../../events/checkpoints';
+import { recordAttributionChanges } from '../../events/attribution';
 
 const execFileP = promisify(execFile);
 
@@ -198,7 +198,7 @@ export async function syncRepo(repoId: number): Promise<{ imported: number }> {
         attributed.push({ projectId: r.project_id, time: it.isoTime });
       }
     }
-    invalidateCheckpointMonths(attributed, tx);
+    recordAttributionChanges(attributed, tx);
     return count;
   });
 

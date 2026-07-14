@@ -1,7 +1,7 @@
 import { existsSync, statSync } from 'node:fs';
 import { and, eq, sql } from 'drizzle-orm';
 
-import { db } from '../db/client';
+import { db, type DbTransaction } from '../db/client';
 import {
   browserProfiles,
   directories,
@@ -60,9 +60,10 @@ function isNonNegativeInteger(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0;
 }
 
-function getProjectParams(
-  projectId: number,
-): { idleTimeoutSeconds: number; trailingDurationSeconds: number } {
+function getProjectParams(projectId: number): {
+  idleTimeoutSeconds: number;
+  trailingDurationSeconds: number;
+} {
   const row = db
     .select({
       idleTimeoutSeconds: projects.idleTimeoutSeconds,
@@ -129,11 +130,17 @@ function validate(projectId: number, patch: UpdateProjectPatch): void {
           errors.push(`browser profile not found: ${bp.browserProfileId}`);
         }
         if (!Array.isArray(bp.rules)) {
-          errors.push(`rules must be an array for profile ${bp.browserProfileId}`);
+          errors.push(
+            `rules must be an array for profile ${bp.browserProfileId}`,
+          );
           continue;
         }
         for (const r of bp.rules) {
-          if (!r || typeof r.pattern !== 'string' || r.pattern.trim().length === 0) {
+          if (
+            !r ||
+            typeof r.pattern !== 'string' ||
+            r.pattern.trim().length === 0
+          ) {
             errors.push('rule pattern must be a non-empty string');
           }
           if (!URL_MATCH_TYPES.includes(r?.matchType)) {
@@ -152,7 +159,10 @@ function validate(projectId: number, patch: UpdateProjectPatch): void {
   if (updatesIdle) {
     // >= 60 keeps the resolver's minute-coalesced light-events query exact
     // (see projects_idle_timeout_check in db/schema.ts).
-    if (!isNonNegativeInteger(patch.idleTimeoutSeconds) || patch.idleTimeoutSeconds! < 60) {
+    if (
+      !isNonNegativeInteger(patch.idleTimeoutSeconds) ||
+      patch.idleTimeoutSeconds! < 60
+    ) {
       errors.push('idleTimeoutSeconds must be an integer of at least 60');
     } else if (patch.idleTimeoutSeconds! > MAX_IDLE_TIMEOUT_SECONDS) {
       errors.push(
@@ -194,10 +204,8 @@ function validate(projectId: number, patch: UpdateProjectPatch): void {
   }
 }
 
-type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
-
 function reconcileDirectories(
-  tx: Tx,
+  tx: DbTransaction,
   projectId: number,
   desiredPaths: string[],
 ): { changed: boolean; directoryIds: number[] } {
@@ -252,7 +260,11 @@ function reconcileDirectories(
   return { changed, directoryIds: desiredIds };
 }
 
-function reconcileRepos(tx: Tx, projectId: number, paths: string[]): boolean {
+function reconcileRepos(
+  tx: DbTransaction,
+  projectId: number,
+  paths: string[],
+): boolean {
   const current = tx
     .select({ id: repos.id, path: repos.path })
     .from(repos)
@@ -275,7 +287,10 @@ function reconcileRepos(tx: Tx, projectId: number, paths: string[]): boolean {
     if (!desiredRoots.has(path)) {
       tx.delete(projectRepos)
         .where(
-          and(eq(projectRepos.projectId, projectId), eq(projectRepos.repoId, id)),
+          and(
+            eq(projectRepos.projectId, projectId),
+            eq(projectRepos.repoId, id),
+          ),
         )
         .run();
       changed = true;
@@ -303,20 +318,24 @@ function reconcileRepos(tx: Tx, projectId: number, paths: string[]): boolean {
 
 // Order-insensitive rule-set fingerprint; attribution only cares which
 // (pattern, matchType) pairs exist, not their display order.
-function ruleFingerprint(rules: { pattern: string; matchType: string }[]): string {
+function ruleFingerprint(
+  rules: { pattern: string; matchType: string }[],
+): string {
   return JSON.stringify(
     rules.map((r) => [r.pattern.trim(), r.matchType]).sort(),
   );
 }
 
-// `changed` tracks profile link/unlink only — it drives the browser-watcher
-// restart, which must NOT fire on rule-only edits (same source is still being
-// watched). `rulesChanged` tracks rule edits for checkpoint invalidation.
+type BrowserProfileReconcileResult = {
+  watcherSourcesChanged: boolean;
+  attributionChanged: boolean;
+};
+
 function reconcileBrowserProfiles(
-  tx: Tx,
+  tx: DbTransaction,
   projectId: number,
   desired: ProjectBrowserProfileInput[],
-): { changed: boolean; rulesChanged: boolean } {
+): BrowserProfileReconcileResult {
   const current = tx
     .select()
     .from(projectBrowserProfiles)
@@ -325,16 +344,16 @@ function reconcileBrowserProfiles(
   const currentByBpId = new Map(current.map((p) => [p.browserProfileId, p]));
   const desiredBpIds = new Set(desired.map((d) => d.browserProfileId));
 
-  let changed = false;
-  let rulesChanged = false;
+  let watcherSourcesChanged = false;
+  let attributionChanged = false;
 
   for (const [bpId, row] of currentByBpId) {
     if (!desiredBpIds.has(bpId)) {
       tx.delete(projectBrowserProfiles)
         .where(eq(projectBrowserProfiles.id, row.id))
         .run();
-      changed = true;
-      rulesChanged = true;
+      watcherSourcesChanged = true;
+      attributionChanged = true;
     }
   }
 
@@ -351,7 +370,8 @@ function reconcileBrowserProfiles(
         projectId,
         browserProfileId: entry.browserProfileId,
       };
-      changed = true;
+      watcherSourcesChanged = true;
+      attributionChanged = true;
     }
 
     const existingRules = tx
@@ -360,7 +380,7 @@ function reconcileBrowserProfiles(
       .where(eq(urlRules.projectBrowserProfileId, pbp.id))
       .all();
     if (ruleFingerprint(existingRules) !== ruleFingerprint(entry.rules)) {
-      rulesChanged = true;
+      attributionChanged = true;
     }
 
     tx.delete(urlRules)
@@ -377,7 +397,7 @@ function reconcileBrowserProfiles(
     }
   }
 
-  return { changed, rulesChanged };
+  return { watcherSourcesChanged, attributionChanged };
 }
 
 export function updateProject(
@@ -403,7 +423,7 @@ export function updateProject(
       ('trailingDurationSeconds' in patch &&
         patch.trailingDurationSeconds !== before.trailingDurationSeconds));
 
-  let rulesChanged = false;
+  let attributionChanged = false;
 
   db.transaction((tx) => {
     if ('name' in patch) {
@@ -415,15 +435,23 @@ export function updateProject(
 
     if ('paths' in patch) {
       const trimmed = patch.paths!.map((p) => p.trim());
-      const { changed: dirChanged } = reconcileDirectories(tx, projectId, trimmed);
+      const { changed: dirChanged } = reconcileDirectories(
+        tx,
+        projectId,
+        trimmed,
+      );
       result.directoriesChanged = dirChanged;
       result.reposChanged = reconcileRepos(tx, projectId, trimmed);
     }
 
     if ('browserProfiles' in patch) {
-      const bp = reconcileBrowserProfiles(tx, projectId, patch.browserProfiles!);
-      result.browserProfilesChanged = bp.changed;
-      rulesChanged = bp.rulesChanged;
+      const bp = reconcileBrowserProfiles(
+        tx,
+        projectId,
+        patch.browserProfiles!,
+      );
+      result.browserProfilesChanged = bp.watcherSourcesChanged;
+      attributionChanged = bp.attributionChanged;
     }
 
     if ('idleTimeoutSeconds' in patch) {
@@ -452,7 +480,7 @@ export function updateProject(
     // the cached month totals are unsafe — drop them all (recomputed lazily).
     if (
       paramsChanged ||
-      rulesChanged ||
+      attributionChanged ||
       result.directoriesChanged ||
       result.reposChanged ||
       result.browserProfilesChanged
@@ -485,10 +513,7 @@ export function createProject(name: string): { project: Project } {
 }
 
 export function deleteProject(projectId: number): { deleted: number } {
-  const result = db
-    .delete(projects)
-    .where(eq(projects.id, projectId))
-    .run();
+  const result = db.delete(projects).where(eq(projects.id, projectId)).run();
   if (result.changes === 0) throw new Error('project not found');
   return { deleted: result.changes };
 }

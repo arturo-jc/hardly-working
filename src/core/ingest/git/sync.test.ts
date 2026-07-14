@@ -69,8 +69,8 @@ vi.mock('../../db/client', () => ({
   db,
   sqlite: { prepare: vi.fn(() => attribution) },
 }));
-vi.mock('../../events/checkpoints', () => ({
-  invalidateCheckpointMonths: fakes.invalidate,
+vi.mock('../../events/attribution', () => ({
+  recordAttributionChanges: fakes.invalidate,
 }));
 
 import { syncRepo } from './sync';

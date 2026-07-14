@@ -1,16 +1,12 @@
 import { and, eq, inArray, ne, sql } from 'drizzle-orm';
 
-import { db } from '../db/client';
+import { db, type DbExecutor } from '../db/client';
 import { activityCheckpoints } from '../db/schema';
 
 // Checkpoint rows cache per-project activity totals for closed local calendar
-// months (see activityCheckpoints in db/schema.ts). This module owns table
-// access only; the lifetime-total computation that consumes it lives in
-// activity-periods.ts to avoid an import cycle.
-
-// Accepts either the db handle or a transaction, so invalidations can ride the
-// same transaction as the attribution change that triggers them.
-type DbLike = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0];
+// months (see activityCheckpoints in db/schema.ts). This module owns cache
+// persistence and invalidation policy; total orchestration lives in
+// activity-totals.ts.
 
 // Upper bound on projects.idle_timeout_seconds, enforced by updateProject
 // validation (which imports it from here to avoid an import cycle). It doubles
@@ -33,7 +29,7 @@ export function localMonthKey(ms: number): string {
 
 export function invalidateProjectCheckpoints(
   projectId: number,
-  executor: DbLike = db,
+  executor: DbExecutor = db,
 ): void {
   executor
     .delete(activityCheckpoints)
@@ -49,7 +45,7 @@ export function invalidateProjectCheckpoints(
 // a pure in-memory no-op.
 export function invalidateCheckpointMonths(
   entries: { projectId: number; time: string }[],
-  executor: DbLike = db,
+  executor: DbExecutor = db,
 ): void {
   if (entries.length === 0) return;
   const currentKey = localMonthKey(Date.now());
@@ -57,7 +53,11 @@ export function invalidateCheckpointMonths(
   for (const e of entries) {
     const ms = Date.parse(e.time);
     if (!Number.isFinite(ms)) continue;
-    for (const candidate of [ms - ADJACENCY_MARGIN_MS, ms, ms + ADJACENCY_MARGIN_MS]) {
+    for (const candidate of [
+      ms - ADJACENCY_MARGIN_MS,
+      ms,
+      ms + ADJACENCY_MARGIN_MS,
+    ]) {
       const key = localMonthKey(candidate);
       if (key >= currentKey) continue;
       let months = byProject.get(e.projectId);
