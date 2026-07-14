@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { EventKind } from '../../shared/types/event';
 
@@ -10,13 +10,25 @@ const fakeDatabase = vi.hoisted(() => ({
     trailingDurationSeconds: 2 * 60,
   } as { idleTimeoutSeconds: number; trailingDurationSeconds: number } | undefined,
   events: [] as TestEvent[],
+  createdAt: '2026-01-01 00:00:00',
+}));
+
+const checkpointMocks = vi.hoisted(() => ({
+  timezone: 'UTC',
+  checkpoints: new Map<string, number>(),
+  putCheckpoint: vi.fn(),
 }));
 
 vi.mock('../db/client', () => ({
   db: {
-    select: () => ({
+    select: (selection: Record<string, unknown>) => ({
       from: () => ({
-        where: () => ({ get: () => fakeDatabase.projectParams }),
+        where: () => ({
+          get: () =>
+            'createdAt' in selection
+              ? { createdAt: fakeDatabase.createdAt }
+              : fakeDatabase.projectParams,
+        }),
       }),
     }),
   },
@@ -31,12 +43,12 @@ vi.mock('../db/client', () => ({
 }));
 
 vi.mock('./checkpoints', () => ({
-  currentTimezone: vi.fn(),
-  getProjectCheckpoints: vi.fn(),
-  putCheckpoint: vi.fn(),
+  currentTimezone: () => checkpointMocks.timezone,
+  getProjectCheckpoints: () => new Map(checkpointMocks.checkpoints),
+  putCheckpoint: checkpointMocks.putCheckpoint,
 }));
 
-import { resolveActivityPeriods } from './activity-periods';
+import { resolveActivityPeriods, resolveTotalDuration } from './activity-periods';
 
 const PROJECT_ID = 1;
 
@@ -46,11 +58,27 @@ function event(time: string, kind: EventKind = 'file_change'): TestEvent {
 
 describe('resolveActivityPeriods', () => {
   beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime('2026-07-13T12:00:00.000Z');
     fakeDatabase.projectParams = {
       idleTimeoutSeconds: 15 * 60,
       trailingDurationSeconds: 2 * 60,
     };
     fakeDatabase.events = [];
+    fakeDatabase.createdAt = '2026-01-01 00:00:00';
+    checkpointMocks.timezone = 'UTC';
+    checkpointMocks.checkpoints.clear();
+    checkpointMocks.putCheckpoint.mockReset();
+    checkpointMocks.putCheckpoint.mockImplementation(
+      (_projectId: number, month: string, _timezone: string, seconds: number) => {
+        checkpointMocks.checkpoints.set(month, seconds);
+      },
+    );
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
   });
 
   it('credits the trailing duration after a single event', () => {
@@ -159,5 +187,85 @@ describe('resolveActivityPeriods', () => {
 
     expect(whole).toBe(12 * 60);
     expect(firstTile + secondTile).toBe(whole);
+  });
+
+  it('tiles an activity period connected across a month boundary exactly', () => {
+    fakeDatabase.createdAt = '2026-01-31 23:00:00';
+    fakeDatabase.events = [
+      event('2026-01-31T23:55:00.000Z'),
+      event('2026-02-01T00:05:00.000Z'),
+    ];
+
+    const january = resolveTotalDuration(
+      PROJECT_ID,
+      '2026-01-31T23:00:00.000Z',
+      '2026-02-01T00:00:00.000Z',
+    ).totalSeconds;
+    const february = resolveTotalDuration(
+      PROJECT_ID,
+      '2026-02-01T00:00:00.000Z',
+      '2026-02-01T01:00:00.000Z',
+    ).totalSeconds;
+    const whole = resolveTotalDuration(
+      PROJECT_ID,
+      '2026-01-31T23:00:00.000Z',
+      '2026-02-01T01:00:00.000Z',
+    ).totalSeconds;
+
+    expect([january, february]).toEqual([5 * 60, 7 * 60]);
+    expect(january + february).toBe(whole);
+  });
+
+  it('matches a cached lifetime total to one uncached full-range fold', () => {
+    vi.setSystemTime('2026-04-15T12:00:00.000Z');
+    fakeDatabase.createdAt = '2026-01-15 00:00:00';
+    fakeDatabase.events = [
+      event('2026-01-31T23:55:00.000Z'),
+      event('2026-02-01T00:05:00.000Z'),
+      event('2026-03-08T10:00:00.000Z'),
+      event('2026-04-10T16:00:00.000Z'),
+    ];
+    const end = '2026-04-15T00:00:00.000Z';
+    const uncached = resolveTotalDuration(
+      PROJECT_ID,
+      '2026-01-15T00:00:00.000Z',
+      end,
+    ).totalSeconds;
+
+    const firstLifetime = resolveTotalDuration(PROJECT_ID, null, end).totalSeconds;
+    const writes = checkpointMocks.putCheckpoint.mock.calls.length;
+    const cachedLifetime = resolveTotalDuration(PROJECT_ID, null, end).totalSeconds;
+
+    expect(firstLifetime).toBe(uncached);
+    expect(cachedLifetime).toBe(uncached);
+    expect(checkpointMocks.putCheckpoint).toHaveBeenCalledTimes(writes);
+  });
+
+  it('uses local month boundaries across DST-transition months', () => {
+    vi.stubEnv('TZ', 'America/Winnipeg');
+    checkpointMocks.timezone = 'America/Winnipeg';
+    vi.setSystemTime('2026-05-15T12:00:00.000Z');
+    fakeDatabase.createdAt = '2026-02-01 06:00:00';
+    fakeDatabase.events = [
+      event('2026-03-01T05:55:00.000Z'),
+      event('2026-03-01T06:05:00.000Z'),
+      event('2026-04-01T04:55:00.000Z'),
+      event('2026-04-01T05:05:00.000Z'),
+    ];
+    const end = '2026-05-01T05:00:00.000Z';
+
+    const lifetime = resolveTotalDuration(PROJECT_ID, null, end).totalSeconds;
+    const uncached = resolveTotalDuration(
+      PROJECT_ID,
+      '2026-02-01T06:00:00.000Z',
+      end,
+    ).totalSeconds;
+
+    expect(lifetime).toBe(uncached);
+    expect(checkpointMocks.putCheckpoint.mock.calls.map((call) => call[1])).toEqual([
+      '2026-02',
+      '2026-03',
+      '2026-04',
+    ]);
   });
 });
