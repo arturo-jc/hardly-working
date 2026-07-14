@@ -130,22 +130,32 @@ export function resolveActivityPeriods(
 // event count, plus a zero-count MAX(time) row when distinct. Folding these
 // yields byte-identical periods to folding every row, while bounding the row
 // count at O(active minutes) regardless of how chatty a source is.
+// CROSS JOIN pins the event table as the outer loop so SQLite range-scans the
+// covering time index and probes the junction PK per in-range row. Left free
+// (plain JOIN), the stats-less planner tends to start from the junction
+// instead, enumerating the project's entire attribution history on every
+// resolve — O(lifetime events) rather than O(events in window), which defeats
+// checkpointing. Benchmarked at 3M attributions: ~59ms vs ~292ms per month
+// window, and the forced shape stays flat as history grows.
 const LIGHT_EVENTS_SQL = `
 WITH ev(time, kind) AS (
   SELECT fc.time, 'file_change'
-    FROM project_file_changes pfc
-    JOIN file_changes fc ON fc.id = pfc.file_change_id
-   WHERE pfc.project_id = :projectId AND fc.time >= :start AND fc.time <= :end
+    FROM file_changes fc
+    CROSS JOIN project_file_changes pfc
+      ON pfc.file_change_id = fc.id AND pfc.project_id = :projectId
+   WHERE fc.time >= :start AND fc.time <= :end
   UNION ALL
   SELECT wv.time, 'website_visit'
-    FROM project_website_visits pwv
-    JOIN website_visits wv ON wv.id = pwv.website_visit_id
-   WHERE pwv.project_id = :projectId AND wv.time >= :start AND wv.time <= :end
+    FROM website_visits wv
+    CROSS JOIN project_website_visits pwv
+      ON pwv.website_visit_id = wv.id AND pwv.project_id = :projectId
+   WHERE wv.time >= :start AND wv.time <= :end
   UNION ALL
   SELECT c.time, 'commit'
-    FROM project_commits pc
-    JOIN commits c ON c.id = pc.commit_id
-   WHERE pc.project_id = :projectId AND c.time >= :start AND c.time <= :end
+    FROM commits c
+    CROSS JOIN project_commits pc
+      ON pc.commit_id = c.id AND pc.project_id = :projectId
+   WHERE c.time >= :start AND c.time <= :end
 ),
 buckets AS (
   SELECT kind, MIN(time) AS first_time, MAX(time) AS last_time, COUNT(*) AS n

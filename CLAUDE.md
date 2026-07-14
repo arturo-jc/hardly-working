@@ -37,10 +37,17 @@ derived cache — deleting rows is always safe; they recompute lazily on the nex
 Invalidation lives in `src/core/events/checkpoints.ts` and is called from every site that
 changes attributed events or derivation params: `updateProject` (param value changes,
 source link/unlink, URL-rule edits — detected by rule-set fingerprint, deliberately
-*without* restarting the browser watcher), `deleteEventAttributions` (affected months
-only), and git/browser sync for retroactive imports into closed months (git uses
-`RETURNING project_id` on the attribution insert). The file watcher needs no hook: it
-stamps `time = now`, which is always the open month.
+*without* restarting the browser watcher), `deleteEventAttributions`, git/browser sync
+for retroactive imports into closed months (git uses `RETURNING project_id` on the
+attribution insert), and the file watcher. Per-month invalidation widens by the *maximum*
+idle timeout on both sides: because the resolver reads an idle margin past both window
+edges, an event within idle of a month boundary changes the *adjacent* month's total too.
+That margin is also why the file watcher hooks in despite stamping `time = now` — right
+after a month rollover, a fresh event can extend a period out of the just-closed month.
+Away from boundaries the invalidator no-ops in memory. The light-events query pins the
+event tables as the outer loop (`CROSS JOIN`) so cost is O(events in window) via the time
+indexes, not O(lifetime attributions) — the stats-less planner otherwise tends to start
+from the junction table, which defeats checkpointing.
 
 ## Ingest vs. attribution (important)
 
