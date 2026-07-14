@@ -7,4 +7,5 @@
 
 .app-activity-heatmap .ch-subdomain-bg {
   fill: var(--p-surface-800);
+  cursor: pointer;
 }

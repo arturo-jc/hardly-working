@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { ButtonModule } from 'primeng/button';
 import { ButtonGroupModule } from 'primeng/buttongroup';
@@ -39,13 +40,14 @@ type ViewName = 'week' | 'day';
 })
 export class ProjectTimeline {
   private store = inject(Store);
+  private route = inject(ActivatedRoute);
 
   viewOptions: { label: string; value: ViewName }[] = [
     { label: 'Day', value: 'day' },
     { label: 'Week', value: 'week' },
   ];
   currentView = signal<ViewName>('day');
-  currentDate = signal<Date>(new Date());
+  currentDate = signal<Date>(parseLocalDate(this.route.snapshot.queryParamMap.get('date')));
   // Period picked in the week view, handed to the day view so it can
   // activate and scroll to it. Cleared on any manual navigation.
   selectedPeriodStart = signal<string | null>(null);
@@ -137,6 +139,17 @@ function addDays(d: Date, days: number): Date {
   const r = new Date(d);
   r.setDate(r.getDate() + days);
   return r;
+}
+
+function parseLocalDate(value: string | null): Date {
+  const match = value?.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return new Date();
+
+  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  const isValid = date.getFullYear() === Number(match[1])
+    && date.getMonth() === Number(match[2]) - 1
+    && date.getDate() === Number(match[3]);
+  return isValid ? date : new Date();
 }
 
 function formatTitle(view: ViewName, date: Date): string {

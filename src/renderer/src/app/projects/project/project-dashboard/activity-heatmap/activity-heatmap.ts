@@ -9,6 +9,7 @@ import {
   inject,
 } from '@angular/core';
 import { Store } from '@ngrx/store';
+import { Router } from '@angular/router';
 import { Skeleton } from 'primeng/skeleton';
 import CalHeatmap from 'cal-heatmap';
 import Tooltip from 'cal-heatmap/plugins/Tooltip';
@@ -16,6 +17,7 @@ import { $dt } from '@primeuix/themes';
 
 import { formatHoursMinutes } from '../../../../shared/format-duration';
 import { activityHeatmapFeature } from './activity-heatmap.reducer';
+import { selectCurrentProjectId } from '../../../../shared/selectors';
 
 @Component({
   selector: 'app-activity-heatmap',
@@ -29,6 +31,7 @@ import { activityHeatmapFeature } from './activity-heatmap.reducer';
 })
 export class ActivityHeatMap implements AfterViewInit, OnDestroy {
   private store = inject(Store);
+  private router = inject(Router);
   private cal: CalHeatmap | null = null;
 
   @ViewChild('cal', { static: true })
@@ -37,6 +40,7 @@ export class ActivityHeatMap implements AfterViewInit, OnDestroy {
   loading = this.store.selectSignal(activityHeatmapFeature.selectLoading);
   error = this.store.selectSignal(activityHeatmapFeature.selectError);
   private totals = this.store.selectSignal(activityHeatmapFeature.selectTotals);
+  private projectId = this.store.selectSignal(selectCurrentProjectId);
 
   // Trailing 12 months, anchored to first-of-month so the leftmost column
   // doesn't get visually cropped mid-month.
@@ -54,6 +58,18 @@ export class ActivityHeatMap implements AfterViewInit, OnDestroy {
 
   ngAfterViewInit(): void {
     this.cal = new CalHeatmap();
+    this.cal.on('click', (...args: unknown[]) => {
+      const timestamp = args[1];
+      const projectId = this.projectId();
+      if (typeof timestamp !== 'number' || projectId === null) return;
+
+      void this.router.navigate(['/projects', projectId, 'timeline'], {
+        // CalHeatmap emits day-cell timestamps normalized to UTC midnight.
+        // Preserve those calendar fields instead of converting the instant to
+        // local time, which can shift the selected day backward.
+        queryParams: { date: new Date(timestamp).toISOString().slice(0, 10) },
+      });
+    });
     this.cal.paint(
       {
         itemSelector: this.container.nativeElement,
