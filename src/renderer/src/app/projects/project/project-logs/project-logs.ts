@@ -19,7 +19,12 @@ import { LogsActions } from './project-logs.actions';
 import { logsFeature } from './project-logs.reducer';
 import { projectFeature } from '../project.reducer';
 import { selectCurrentProjectId } from '../../../shared/selectors';
-import type { EventKind, EventRow, FileChangeType } from '@shared/types/event';
+import {
+  EVENT_KINDS,
+  type EventKind,
+  type EventRow,
+  type FileChangeType,
+} from '@shared/types/event';
 import type { EventFilters, FilePathFilter } from '@shared/types/filters';
 import type { UrlMatchType, UrlRuleInput } from '@shared/types/project';
 
@@ -51,7 +56,6 @@ type FilterFormValue = {
   dateRange: Date[] | null;
 };
 
-const KIND_VALUES: readonly EventKind[] = ['file_change', 'website_visit', 'commit'];
 const CHANGE_TYPE_VALUES: readonly FileChangeType[] = ['create', 'modify', 'delete'];
 const URL_MATCH_TYPES: readonly UrlMatchType[] = [
   'exact',
@@ -322,7 +326,7 @@ export class ProjectLogs {
 
   private seedFormFromQueryParams(params: import('@angular/router').ParamMap) {
     const next: FilterFormValue = {
-      kinds: parseEnumArray(params.getAll('kinds'), KIND_VALUES),
+      kinds: parseEnumArray(params.getAll('kinds'), EVENT_KINDS),
       changeTypes: parseEnumArray(params.getAll('changeTypes'), CHANGE_TYPE_VALUES),
       directoryIds: parseNumberArray(params.getAll('directoryIds')),
       repoIds: parseNumberArray(params.getAll('repoIds')),

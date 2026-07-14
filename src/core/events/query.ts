@@ -11,6 +11,7 @@ import {
 } from '../db/schema';
 import { invalidateCheckpointMonths } from './checkpoints';
 import {
+  isEventKind,
   type EventAttributionRef,
   type EventKind,
   type EventsResponse,
@@ -172,6 +173,10 @@ export function deleteEventAttributions(
   projectId: number,
   items: EventAttributionRef[],
 ): { deleted: number } {
+  for (const item of items) {
+    if (!isEventKind(item.kind)) throw new Error('invalid kind');
+  }
+
   const deleted = db.transaction((tx) => {
     // Deleting an attribution changes the project's derived totals for the
     // event's month — drop that month's checkpoint (no-op for open months).
@@ -246,8 +251,6 @@ export function deleteEventAttributions(
             ),
           )
           .run().changes;
-      } else {
-        throw new Error('invalid kind');
       }
     }
     return count;

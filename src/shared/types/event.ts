@@ -1,4 +1,10 @@
-export type EventKind = 'file_change' | 'website_visit' | 'commit';
+export const EVENT_KINDS = ['file_change', 'website_visit', 'commit'] as const;
+
+export type EventKind = (typeof EVENT_KINDS)[number];
+
+export function isEventKind(value: unknown): value is EventKind {
+  return EVENT_KINDS.some((kind) => kind === value);
+}
 
 export type FileChangeType = 'create' | 'modify' | 'delete';
 
