@@ -15,3 +15,7 @@ declare module 'cal-heatmap' {
     on(name: string, fn: () => unknown): void;
   }
 }
+
+declare module 'cal-heatmap/plugins/Tooltip' {
+  export default class Tooltip {}
+}

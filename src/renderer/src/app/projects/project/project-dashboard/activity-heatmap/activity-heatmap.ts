@@ -11,8 +11,10 @@ import {
 import { Store } from '@ngrx/store';
 import { Skeleton } from 'primeng/skeleton';
 import CalHeatmap from 'cal-heatmap';
+import Tooltip from 'cal-heatmap/plugins/Tooltip';
 import { $dt } from '@primeuix/themes';
 
+import { formatHoursMinutes } from '../../../../shared/format-duration';
 import { activityHeatmapFeature } from './activity-heatmap.reducer';
 
 @Component({
@@ -52,40 +54,51 @@ export class ActivityHeatMap implements AfterViewInit, OnDestroy {
 
   ngAfterViewInit(): void {
     this.cal = new CalHeatmap();
-    this.cal.paint({
-      itemSelector: this.container.nativeElement,
-      data: {
-        source: this.chartData(),
-        type: 'json',
-        x: 'date',
-        y: 'value',
-      },
-      date: { start: this.startDate },
-      range: 12,
-      domain: {
-        type: 'month',
-        gutter: 4,
-        label: { text: 'MMM', textAlign: 'start', position: 'top' },
-      },
-      subDomain: {
-        type: 'ghDay',
-        radius: 2,
-        width: 11,
-        height: 11,
-        gutter: 2,
-      },
-      scale: {
-        color: {
-          type: 'threshold',
-          // cal-heatmap pipes these into a D3 threshold scale, which needs
-          // concrete colors — `var(--p-primary-*)` wouldn't resolve. `$dt`
-          // reads the resolved value straight from the active preset.
-          range: ['primary.900', 'primary.700', 'primary.500', 'primary.400']
-            .map((token) => $dt(token).value as string),
-          domain: [2 * 3600, 4 * 3600, 6 * 3600],
+    this.cal.paint(
+      {
+        itemSelector: this.container.nativeElement,
+        data: {
+          source: this.chartData(),
+          type: 'json',
+          x: 'date',
+          y: 'value',
+        },
+        date: { start: this.startDate },
+        range: 12,
+        domain: {
+          type: 'month',
+          gutter: 4,
+          label: { text: 'MMM', textAlign: 'start', position: 'top' },
+        },
+        subDomain: {
+          type: 'ghDay',
+          radius: 2,
+          width: 11,
+          height: 11,
+          gutter: 2,
+        },
+        scale: {
+          color: {
+            type: 'threshold',
+            // cal-heatmap pipes these into a D3 threshold scale, which needs
+            // concrete colors — `var(--p-primary-*)` wouldn't resolve. `$dt`
+            // reads the resolved value straight from the active preset.
+            range: ['primary.900', 'primary.700', 'primary.500', 'primary.400']
+              .map((token) => $dt(token).value as string),
+            domain: [2 * 3600, 4 * 3600, 6 * 3600],
+          },
         },
       },
-    } as Parameters<CalHeatmap['paint']>[0]);
+      [
+        [
+          Tooltip,
+          {
+            text: (_timestamp: number, value: number | null | undefined) =>
+              value ? `${formatHoursMinutes(value)} worked` : 'No activity',
+          },
+        ],
+      ] as Parameters<CalHeatmap['paint']>[1],
+    );
   }
 
   ngOnDestroy(): void {
