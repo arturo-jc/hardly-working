@@ -291,6 +291,14 @@ export class ProjectLogs {
     this.dispatchLoad(page, rows);
   }
 
+  async openPath(path: string): Promise<void> {
+    try {
+      await window.api.system.openPath(path);
+    } catch (error) {
+      console.error(`Failed to open path: ${path}`, error);
+    }
+  }
+
   private dispatchLoad(page: number, pageSize: number) {
     const projectId = this.projectId();
     if (projectId === null) return;

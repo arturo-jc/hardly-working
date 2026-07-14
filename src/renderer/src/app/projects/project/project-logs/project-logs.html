@@ -209,18 +209,33 @@
                 <td>
                   @switch (row.kind) {
                     @case ("file_change") {
-                      @switch (row.changeType) {
-                        @case ("create") {
-                          created
+                      <span class="flex min-w-0 items-baseline gap-1">
+                        <span class="shrink-0">
+                          @switch (row.changeType) {
+                            @case ("create") {
+                              created
+                            }
+                            @case ("modify") {
+                              modified
+                            }
+                            @case ("delete") {
+                              deleted
+                            }
+                          }
+                        </span>
+                        @if (row.filepath) {
+                          <button
+                            type="button"
+                            class="app-link min-w-0 cursor-pointer truncate border-0 bg-transparent p-0 text-left font-inherit"
+                            [title]="row.filepath"
+                            (click)="openPath(row.filepath)"
+                          >
+                            {{ row.filename }}
+                          </button>
+                        } @else {
+                          <span class="min-w-0 truncate">{{ row.filename }}</span>
                         }
-                        @case ("modify") {
-                          modified
-                        }
-                        @case ("delete") {
-                          deleted
-                        }
-                      }
-                      {{ row.filename }}
+                      </span>
                     }
                     @case ("website_visit") {
                       visited
@@ -233,7 +248,19 @@
                       >
                     }
                     @case ("commit") {
-                      made a commit in {{ row.repo }}
+                      <span class="flex min-w-0 items-baseline gap-1">
+                        <span class="shrink-0">made a commit in</span>
+                        @if (row.repo) {
+                          <button
+                            type="button"
+                            class="app-link min-w-0 cursor-pointer truncate border-0 bg-transparent p-0 text-left font-inherit"
+                            [title]="row.repo"
+                            (click)="openPath(row.repo)"
+                          >
+                            {{ row.repo }}
+                          </button>
+                        }
+                      </span>
                     }
                   }
                 </td>
@@ -245,14 +272,32 @@
                 <td>{{ row.filename }}</td>
               }
               @if (visibleColumns().has("filepath")) {
-                <td>{{ row.filepath }}</td>
+                <td>
+                  @if (row.filepath) {
+                    <button
+                      type="button"
+                      class="app-link min-w-0 cursor-pointer truncate border-0 bg-transparent p-0 text-left font-inherit"
+                      [title]="row.filepath"
+                      (click)="openPath(row.filepath)"
+                    >
+                      {{ row.filepath }}
+                    </button>
+                  }
+                </td>
               }
               @if (visibleColumns().has("directory")) {
                 <td>
                   @if (row.directory) {
-                    <span class="inline-flex items-center gap-2">
-                      <i class="pi pi-folder"></i>
-                      <span>{{ row.directory }}</span>
+                    <span class="flex min-w-0 items-center gap-2">
+                      <i class="pi pi-folder shrink-0"></i>
+                      <button
+                        type="button"
+                        class="app-link min-w-0 cursor-pointer truncate border-0 bg-transparent p-0 text-left font-inherit"
+                        [title]="row.directory"
+                        (click)="openPath(row.directory)"
+                      >
+                        {{ row.directory }}
+                      </button>
                     </span>
                   }
                 </td>
@@ -288,9 +333,16 @@
               @if (visibleColumns().has("repo")) {
                 <td>
                   @if (row.repo) {
-                    <span class="inline-flex items-center gap-2">
-                      <i class="pi pi-folder"></i>
-                      <span>{{ row.repo }}</span>
+                    <span class="flex min-w-0 items-center gap-2">
+                      <i class="pi pi-folder shrink-0"></i>
+                      <button
+                        type="button"
+                        class="app-link min-w-0 cursor-pointer truncate border-0 bg-transparent p-0 text-left font-inherit"
+                        [title]="row.repo"
+                        (click)="openPath(row.repo)"
+                      >
+                        {{ row.repo }}
+                      </button>
                     </span>
                   }
                 </td>
