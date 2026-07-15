@@ -22,13 +22,37 @@ import * as dashboardEffects from './projects/project/project-dashboard/project-
 import { activityHeatmapFeature } from './projects/project/project-dashboard/activity-heatmap/activity-heatmap.reducer';
 import * as activityHeatmapEffects from './projects/project/project-dashboard/activity-heatmap/activity-heatmap.effects';
 import { providePrimeNG } from 'primeng/config';
+import { definePreset } from '@primeuix/themes';
 import Aura from '@primeuix/themes/aura';
+
+// Tables render inside card-style frames (border-surface wrappers), so they
+// drop Aura's own fills and borders: transparent header/row/paginator
+// backgrounds, no extra border below the paginator, and — in dark mode, where
+// Aura maps datatable borders to surface.800 — row separators realigned to
+// the content border color that cards use.
+const preset = definePreset(Aura, {
+  components: {
+    datatable: {
+      headerCell: { background: 'transparent' },
+      row: { background: 'transparent' },
+      paginatorBottom: { borderWidth: '0' },
+      colorScheme: {
+        dark: {
+          root: { borderColor: '{content.border.color}' },
+        },
+      },
+    },
+    paginator: {
+      root: { background: 'transparent' },
+    },
+  },
+});
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     providePrimeNG({
-      theme: { preset: Aura },
+      theme: { preset },
     }),
     provideRouter(routes, withHashLocation()),
     provideStore({ router: routerReducer }),
