@@ -15,7 +15,7 @@
           class="w-full cursor-pointer rounded-md px-3 py-1.5 text-left text-xs tabular-nums transition-colors"
           [class]="
                 activeStart() === period.start
-                  ? 'bg-(--p-surface-800)'
+                  ? 'bg-(--p-highlight-focus-background)'
                   : 'text-(--p-text-muted-color) hover:bg-(--p-menu-item-focus-background)'
               "
           (click)="selectPeriod(period.start)"
