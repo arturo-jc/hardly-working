@@ -175,8 +175,9 @@ Node via `@libsql/client`.
   `before-quit`. Override `HARDLY_WORKING_DIAGNOSTICS_HTTP_PORT` only if
   3100 is taken. IPC handlers are invoked via `POST /ipc/<channel>`
   with body `{"args": [...]}`; the handler resolved is the same one
-  `ipcMain.handle` is bound to (registered through `src/app/ipc/registry.ts`),
-  so the bridge cannot diverge from the renderer's IPC surface. Non-IPC
+  `ipcMain.handle` is bound to (`src/app/ipc/registry.ts#registerIpc` records
+  each handler in the electron-free `src/core/ipc/registry.ts` as it binds
+  it), so the bridge cannot diverge from the renderer's IPC surface. Non-IPC
   endpoints — `GET /health`, `GET /debug/db-path`, `GET /debug/db/counts`,
   `GET /debug/db/schema`, `GET /debug/db/integrity`, `POST /debug/db/query`,
   and `GET /debug/watcher/status` — exist for raw DB and watcher
@@ -211,7 +212,8 @@ src/
     preload.ts                          # typed window.api bridge
     ipc/
       index.ts                          # imports the four channel-group files
-      registry.ts                       # registerIpc / invokeIpc / listIpcChannels
+      registry.ts                       # registerIpc — binds ipcMain.handle and records
+                                        # the handler in core/ipc/registry.ts
       projects.ts                       # PROJECTS_* channels
       browser-profiles.ts               # BROWSER_PROFILES_* channels
       events.ts                         # EVENTS_* channels
@@ -223,6 +225,9 @@ src/
       datetime.ts                       # SQLite ISO datetime helpers
       queries/events.mjs                # Node-pure unified-events SQL builder (shared
                                         # between core/events/query.ts and diagnostics/db.mjs)
+    ipc/
+      registry.ts                       # electron-free IPC handler registry — resolved by
+                                        # surfaces/http; populated by app/ipc/registry.ts
     ingest/
       registry.ts                       # getAllWatchers() — enumerated by app/main.ts and
                                         # surfaces/http/server.ts

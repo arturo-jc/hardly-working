@@ -4,7 +4,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import {
   invokeDiagnosticsIpc,
   listDiagnosticsIpcChannels,
-} from '../../app/ipc/registry';
+} from '../../core/ipc/registry';
 import { getAllWatchers, type WatcherStatus } from '../../core/ingest/registry';
 import { createDiagnosticsDb } from '../../diagnostics/db.mjs';
 import { DB_PATH } from '../../shared/app-paths.mjs';
