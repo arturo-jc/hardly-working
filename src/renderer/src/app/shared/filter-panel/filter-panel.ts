@@ -17,6 +17,7 @@ import {
 import { ListboxModule } from 'primeng/listbox';
 import { PanelModule } from 'primeng/panel';
 import { PanelDesignTokens } from '@primeuix/themes/types/panel';
+import { PanelPassThrough } from 'primeng/types/panel';
 import { ListboxDesignTokens } from '@primeuix/themes/types/listbox';
 
 export interface FilterPanelOption<T> {
@@ -46,6 +47,17 @@ export class FilterPanel<T = unknown> implements ControlValueAccessor {
   showFilter = computed(() => this.options().length >= 10);
 
   itemTemplate = contentChild<TemplateRef<{ $implicit: FilterPanelOption<T> }>>('item');
+
+  // p-panel animates collapse with `display: grid; grid-template-rows: 0fr|1fr`.
+  // The implicit column is auto-sized, so nowrap option labels widen it past the
+  // panel and defeat `truncate` inside the listbox. minmax(0, 1fr) pins the
+  // column to the panel width (and disables the grid item's auto minimum size),
+  // letting the projected min-w-0/truncate chain actually clamp.
+  panelPt: PanelPassThrough = {
+    contentContainer: {
+      style: { gridTemplateColumns: 'minmax(0, 1fr)' },
+    },
+  };
 
   panelDt: PanelDesignTokens = {
     root: {
