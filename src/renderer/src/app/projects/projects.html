@@ -20,42 +20,39 @@
     />
   </div>
 
-  <div class="rounded-md border border-surface p-4 mb-6">
-    <div class="flex items-center justify-between gap-2 mb-4">
-      <h3 class="text-base font-semibold">Projects</h3>
-      <button pButton (click)="onNewProject()">New</button>
-    </div>
+  <div class="mb-6 grid gap-4 md:grid-cols-3">
+    <div class="rounded-md border border-surface p-4 md:col-span-1">
+      <div class="flex items-center justify-between gap-2 mb-4">
+        <h3 class="text-base font-semibold">Projects</h3>
+        <button pButton (click)="onNewProject()">New</button>
+      </div>
 
-    @if (loading()) {
+      @if (loading()) {
       <p class="text-sm text-muted-color">Loading…</p>
-    }
-    @if (error(); as e) {
+      } @if (error(); as e) {
       <p class="text-sm text-red-600">{{ e }}</p>
-    }
-
-    @if (projects().length === 0 && !loading()) {
+      } @if (projects().length === 0 && !loading()) {
       <p class="text-sm text-muted-color">
         No projects yet. Create one to start tracking activity.
       </p>
-    }
-
-    @if (projects().length > 0) {
+      } @if (projects().length > 0) {
       <ul class="flex flex-col gap-2">
         @for (p of projects(); track p.id) {
-          <li>
-            <a [routerLink]="['/projects', p.id]" class="app-link">
-              {{ p.name }}
-            </a>
-          </li>
+        <li>
+          <a [routerLink]="['/projects', p.id]" class="app-link">
+            {{ p.name }}
+          </a>
+        </li>
         }
       </ul>
-    }
-  </div>
+      }
+    </div>
 
-  <app-month-breakdown-chart
-    class="block"
-    [totals]="monthTotals().totals"
-    [loading]="monthTotals().loading"
-    [error]="monthTotals().error"
-  />
+    <app-month-breakdown-chart
+      class="block md:col-span-2"
+      [totals]="monthTotals().totals"
+      [loading]="monthTotals().loading"
+      [error]="monthTotals().error"
+    />
+  </div>
 </section>
