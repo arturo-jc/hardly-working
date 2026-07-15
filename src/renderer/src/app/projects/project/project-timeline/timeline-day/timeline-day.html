@@ -5,10 +5,8 @@
   No activity on this day.
 </p>
 } @if (periods().length > 0) {
-<div class="flex items-start gap-8">
-  <nav
-    class="sticky top-20 max-h-[calc(100vh-7rem)] w-56 shrink-0 overflow-y-auto"
-  >
+<div class="flex min-h-0 flex-1 gap-8">
+  <nav class="w-56 shrink-0 overflow-y-auto">
     <ul class="flex flex-col gap-1">
       @for (period of periods(); track period.start) {
       <li>
@@ -28,15 +26,18 @@
       }
     </ul>
   </nav>
-  <div class="flex min-w-0 flex-1 flex-col gap-6">
+  <div
+    #scrollContainer
+    class="flex min-w-0 flex-1 flex-col gap-6 overflow-y-auto"
+  >
     @for (period of periods(); track period.start; let last = $last) {
     <div
       #periodSection
       [attr.data-start]="period.start"
-      class="flex flex-col gap-3"
+      class="flex shrink-0 flex-col gap-3"
     >
       <span
-        class="sticky top-20 bg-surface-950 py-1 text-sm transition-colors"
+        class="sticky top-0 bg-surface-950 py-1 text-sm transition-colors"
         [class.text-(--p-text-muted-color)]="activeStart() !== period.start"
         [class.font-semibold]="activeStart() === period.start"
         [class.font-medium]="activeStart() !== period.start"
@@ -49,7 +50,13 @@
       }
     </div>
     } @if (bufferHeight() > 0) {
-    <div aria-hidden="true" [style.height.px]="bufferHeight()"></div>
+    <!-- shrink-0: inside a fixed-height scroll column, flexbox would
+         otherwise collapse this empty spacer to 0 before overflowing. -->
+    <div
+      aria-hidden="true"
+      class="shrink-0"
+      [style.height.px]="bufferHeight()"
+    ></div>
     }
   </div>
 </div>

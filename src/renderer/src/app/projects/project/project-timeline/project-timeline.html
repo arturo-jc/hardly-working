@@ -1,12 +1,7 @@
-<section
-  class="flex flex-col p-6 max-w-5xl mx-auto"
-  [class.h-full]="currentView() === 'week'"
->
+<section class="flex h-full flex-col p-6 max-w-5xl mx-auto">
   <app-project-breadcrumb leaf="Timeline" class="mb-4 block" />
 
-  <div
-    class="sticky top-0 z-10 bg-surface-950 mb-4 flex items-center gap-4 py-2"
-  >
+  <div class="mb-4 flex items-center gap-4 py-2">
     <p-buttongroup>
       <p-button
         icon="pi pi-chevron-left"

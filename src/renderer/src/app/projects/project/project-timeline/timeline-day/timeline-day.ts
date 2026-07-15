@@ -8,6 +8,7 @@ import {
   Injector,
   input,
   signal,
+  viewChild,
   viewChildren,
 } from "@angular/core";
 import { CommonModule } from "@angular/common";
@@ -27,20 +28,17 @@ import {
 
 type DayPeriod = ActivityPeriod & { events: EventRow[]; rows: ActivityRow[] };
 
-// Must match the sticky offsets in the template (top-20 on the nav) and
-// the sticky page header height: a period is "at the top" when its top
-// edge sits this far below the scroll container's top.
-const HEADER_OFFSET = 80;
-
 @Component({
   selector: "app-timeline-day",
   standalone: true,
   imports: [CommonModule, ActivityTimeline],
   templateUrl: "./timeline-day.html",
+  // Fills the remaining height of the timeline page so the periods column
+  // (the #scrollContainer ref) is the scrollable region, not the page.
+  host: { class: "flex min-h-0 flex-1 flex-col" },
 })
 export class TimelineDay {
   private store = inject(Store);
-  private host = inject(ElementRef<HTMLElement>);
   private injector = inject(Injector);
   projectId = this.store.selectSignal(selectCurrentProjectId);
 
@@ -73,16 +71,18 @@ export class TimelineDay {
 
   activeStart = signal<string | null>(null);
   // Trailing spacer that guarantees the last period's top can reach the
-  // header line at maximum scroll, so every period is selectable by
+  // container top at maximum scroll, so every period is selectable by
   // scrolling. Sized so "last period top → content end" fills exactly one
-  // viewport below the line; independent of the spacer's own height, so
+  // container height; independent of the spacer's own height, so
   // remeasuring cannot feed back.
   bufferHeight = signal(0);
 
   private sections = viewChildren<ElementRef<HTMLElement>>("periodSection");
+  private scrollContainerRef =
+    viewChild<ElementRef<HTMLElement>>("scrollContainer");
   // While a click-initiated smooth scroll is in flight, the spy must not
   // steal the active range from the clicked one as intermediate sections
-  // pass under the header line.
+  // pass under the container top.
   private spySuppressed = false;
   private consumedTarget: string | null = null;
 
@@ -98,7 +98,8 @@ export class TimelineDay {
         });
       };
       // Scroll events don't bubble but do capture, so a window listener
-      // sees the scroll container's scrolls without naming it.
+      // sees the scroll container's scrolls without re-binding when the
+      // @if re-creates the container element.
       window.addEventListener("scroll", onScrollOrResize, {
         capture: true,
         passive: true,
@@ -124,9 +125,7 @@ export class TimelineDay {
         this.bufferHeight.set(
           Math.max(
             0,
-            Math.round(
-              container.clientHeight - HEADER_OFFSET - last.offsetHeight,
-            ),
+            Math.round(container.clientHeight - last.offsetHeight),
           ),
         );
       update();
@@ -203,8 +202,8 @@ export class TimelineDay {
     if (start) this.activeStart.set(start);
   }
 
-  // scrollTop at which each period becomes active: its top at the header
-  // line. The trailing buffer guarantees every position — including the
+  // scrollTop at which each period becomes active: its top at the container
+  // top. The trailing buffer guarantees every position — including the
   // last period's — lies within the scrollable range.
   private activationPositions(
     container: HTMLElement,
@@ -216,20 +215,13 @@ export class TimelineDay {
         0,
         s.nativeElement.getBoundingClientRect().top -
           containerTop +
-          container.scrollTop -
-          HEADER_OFFSET,
+          container.scrollTop,
       ),
     );
   }
 
   private scrollContainer(): HTMLElement | null {
-    let el = this.host.nativeElement.parentElement;
-    while (el) {
-      const { overflowY } = getComputedStyle(el);
-      if (overflowY === "auto" || overflowY === "scroll") return el;
-      el = el.parentElement;
-    }
-    return null;
+    return this.scrollContainerRef()?.nativeElement ?? null;
   }
 
   formatDurationLabel(seconds: number): string {
