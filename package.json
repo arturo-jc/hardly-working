@@ -72,6 +72,8 @@
     "electron-builder": "^25.0.0",
     "electron-vite": "^3.0.0",
     "eslint": "^10.6.0",
+    "eslint-import-resolver-typescript": "^4.4.5",
+    "eslint-plugin-boundaries": "^7.0.2",
     "globals": "^17.7.0",
     "knip": "^6.25.0",
     "postcss": "^8.5.3",

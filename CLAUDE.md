@@ -115,6 +115,15 @@ digest filesystem events directly for those two.
 
 Dependency rule: `surfaces/* → core/* → core/db/* → shared/*`. `app/*` wires
 `core/*` into Electron lifecycle. `core/*` must not import `electron`.
+The rule is enforced by eslint-plugin-boundaries (`boundaries/dependencies`
+in `eslint.config.mjs`): the layer matrix above, plus package bans —
+`electron` only in `src/app`, `better-sqlite3` only in `src/core/db` (single
+sanctioned exception: `chrome-history-reader.ts`, which opens the browser's
+own history DB), and no Node builtins / `drizzle-orm` in the renderer.
+Policies are last-write-wins; element patterns are root-anchored via
+`partialMatch: false`. A violation is an ESLint error — if one seems
+legitimate, that's a conversation about the architecture, not a reason to
+add an inline disable.
 `diagnostics/db.mjs` and `core/db/queries/events.mjs` stay Node-pure (`.mjs`) so
 they can be loaded under both Electron's rebuilt `better-sqlite3` ABI and system
 Node via `@libsql/client`.
