@@ -1,10 +1,11 @@
 import chokidar, { type FSWatcher } from 'chokidar';
-import { existsSync, statSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { eq } from 'drizzle-orm';
 
 import { db } from '../../db/client';
 import { browserProfiles, projectBrowserProfiles } from '../../db/schema';
+import { isDirectory } from '../../filesystem';
 import type { Logger } from '../../../shared/logger';
 import { SyncTrigger } from '../sync-trigger';
 import { syncBrowserProfile } from './sync';
@@ -17,12 +18,7 @@ let watchedFileToProfileId = new Map<string, number>();
 let watchedProfiles: string[] = [];
 
 function isValidBrowserProfile(path: string): boolean {
-  try {
-    if (!statSync(path).isDirectory()) return false;
-  } catch {
-    return false;
-  }
-  return existsSync(join(path, 'History'));
+  return isDirectory(path) && existsSync(join(path, 'History'));
 }
 
 type ProfileRoot = { id: number; path: string };

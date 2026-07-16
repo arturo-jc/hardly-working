@@ -7,7 +7,10 @@ import {
   type DashboardPeriodKey,
 } from "./project-dashboard.actions";
 import { ProjectsActions } from "../../projects.actions";
-import { startOfLocalWeek } from "../../../shared/local-date";
+import {
+  formatLocalDate,
+  startOfLocalWeek,
+} from "../../../shared/local-date";
 import type { PeriodSlice } from "../../../shared/activity-summary";
 
 export type { PeriodSlice } from "../../../shared/activity-summary";
@@ -172,13 +175,6 @@ function bucketPeriodsByLocalDay(periods: ActivityPeriod[]): DailyBucket[] {
     dayLabel: WEEKDAY_LABELS[i],
     totalSeconds,
   }));
-}
-
-function formatLocalDate(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
 }
 
 export const selectThisWeekSummary = createSelector(

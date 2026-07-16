@@ -1,7 +1,8 @@
-import { existsSync, statSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { and, eq, sql } from 'drizzle-orm';
 
 import { db, type DbTransaction } from '../db/client';
+import { isDirectory } from '../filesystem';
 import {
   browserProfiles,
   directories,
@@ -23,7 +24,7 @@ import {
   MAX_IDLE_TIMEOUT_SECONDS,
 } from '../events/checkpoints';
 import { resolveGitRoot } from '../ingest/git/root-resolver';
-import { projectExists } from './query';
+import { assertProjectExists } from './query';
 
 const URL_MATCH_TYPES: readonly UrlMatchType[] = [
   'exact',
@@ -38,14 +39,6 @@ export type UpdateResult = {
   reposChanged: boolean;
   browserProfilesChanged: boolean;
 };
-
-function isDirectory(path: string): boolean {
-  try {
-    return statSync(path).isDirectory();
-  } catch {
-    return false;
-  }
-}
 
 function browserProfileExists(id: number): boolean {
   const row = db
@@ -404,7 +397,7 @@ export function updateProject(
   projectId: number,
   patch: UpdateProjectPatch,
 ): UpdateResult {
-  if (!projectExists(projectId)) throw new Error('project not found');
+  assertProjectExists(projectId);
   validate(projectId, patch);
 
   const result: UpdateResult = {

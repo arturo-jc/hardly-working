@@ -1,5 +1,4 @@
 import chokidar, { type FSWatcher } from 'chokidar';
-import { statSync } from 'node:fs';
 import { basename } from 'node:path';
 import { eq } from 'drizzle-orm';
 
@@ -13,6 +12,7 @@ import {
 } from '../db/schema';
 import { recordAttributionChanges } from '../events/attribution';
 import { normalizeFilepath } from '../events/filepath-matcher';
+import { isDirectory } from '../filesystem';
 import type { Logger } from '../../shared/logger';
 
 let watcher: FSWatcher | null = null;
@@ -75,14 +75,6 @@ function findRoot(filepath: string, roots: string[]): string {
   return best || roots[0] || '';
 }
 
-function isValidDirectory(path: string): boolean {
-  try {
-    return statSync(path).isDirectory();
-  } catch {
-    return false;
-  }
-}
-
 type DirectoryRoot = { id: number; path: string };
 
 function loadActiveDirectories(): DirectoryRoot[] {
@@ -119,8 +111,8 @@ export async function startFileWatcher(): Promise<void> {
     return;
   }
 
-  const valid = all.filter((d) => isValidDirectory(d.path));
-  const dropped = all.filter((d) => !isValidDirectory(d.path));
+  const valid = all.filter((d) => isDirectory(d.path));
+  const dropped = all.filter((d) => !isDirectory(d.path));
   if (dropped.length > 0) {
     log.warn(
       { dropped: dropped.map((d) => d.path) },

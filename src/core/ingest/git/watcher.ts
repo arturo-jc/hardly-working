@@ -1,10 +1,11 @@
 import chokidar, { type FSWatcher } from 'chokidar';
-import { existsSync, statSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { eq } from 'drizzle-orm';
 
 import { db } from '../../db/client';
 import { projectRepos, repos } from '../../db/schema';
+import { isDirectory } from '../../filesystem';
 import type { Logger } from '../../../shared/logger';
 import { SyncTrigger } from '../sync-trigger';
 import { syncRepo } from './sync';
@@ -17,12 +18,7 @@ let gitDirToRepoId = new Map<string, number>();
 let watchedRepos: string[] = [];
 
 function isValidRepo(path: string): boolean {
-  try {
-    if (!statSync(path).isDirectory()) return false;
-  } catch {
-    return false;
-  }
-  return existsSync(join(path, '.git'));
+  return isDirectory(path) && existsSync(join(path, '.git'));
 }
 
 type RepoRoot = { id: number; path: string };

@@ -7,7 +7,7 @@ import { ProjectsActions } from './projects.actions';
 import { AppActions } from '../app.actions';
 import { ProjectActions } from './project/project.actions';
 import { errMsg } from '../shared/err-msg';
-import { startOfLocalMonth, startOfLocalWeek } from '../shared/local-date';
+import { activityWindows } from '../shared/local-date';
 import type { SummaryPeriod } from '../shared/activity-summary';
 
 export const fetchProjects$ = createEffect(
@@ -29,17 +29,16 @@ export const fanOutFetchPeriodTotals$ = createEffect(
     { return actions$.pipe(
       ofType(ProjectsActions.fetchAllPeriodTotalsTriggered),
       switchMap(() => {
-        const now = new Date();
-        const end = now.toISOString();
+        const { end, weekStart, monthStart } = activityWindows();
         return of(
           ProjectsActions.fetchPeriodTotalsTriggered({
             period: 'thisWeek',
-            start: startOfLocalWeek(now).toISOString(),
+            start: weekStart,
             end,
           }),
           ProjectsActions.fetchPeriodTotalsTriggered({
             period: 'thisMonth',
-            start: startOfLocalMonth(now).toISOString(),
+            start: monthStart,
             end,
           }),
           ProjectsActions.fetchPeriodTotalsTriggered({ period: 'lifetime', start: null, end }),

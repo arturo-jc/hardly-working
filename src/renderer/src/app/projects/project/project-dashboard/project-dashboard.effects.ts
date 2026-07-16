@@ -8,10 +8,7 @@ import {
 } from "./project-dashboard.actions";
 import { ProjectsActions } from "../../projects.actions";
 import { errMsg } from "../../../shared/err-msg";
-import {
-  startOfLocalMonth,
-  startOfLocalWeek,
-} from "../../../shared/local-date";
+import { activityWindows } from "../../../shared/local-date";
 import { createOnProjectRouteEffect } from "../../../shared/on-project-route-effect";
 
 function createFetchPeriodTotalEffect(period: DashboardPeriodKey) {
@@ -119,10 +116,7 @@ export const fanOutOnDashboardEntered$ = createEffect(
     return actions$.pipe(
       ofType(DashboardActions.dashboardEntered),
       switchMap(({ projectId }) => {
-        const now = new Date();
-        const end = now.toISOString();
-        const monthStart = startOfLocalMonth(now).toISOString();
-        const weekStart = startOfLocalWeek(now).toISOString();
+        const { end, monthStart, weekStart } = activityWindows();
         return of(
           DashboardActions.fetchPeriodTotalTriggered({
             projectId,

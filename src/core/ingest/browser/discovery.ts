@@ -1,10 +1,11 @@
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { homedir, platform } from 'node:os';
 import { join } from 'node:path';
 import { eq } from 'drizzle-orm';
 
 import { db } from '../../db/client';
 import { browserProfiles } from '../../db/schema';
+import { isDirectory } from '../../filesystem';
 import type { Logger } from '../../../shared/logger';
 
 type ChromeRootEntry = { root: string; browser: string };
@@ -36,14 +37,6 @@ function chromeRoots(): ChromeRootEntry[] {
     ];
   }
   return [];
-}
-
-function isDirectory(path: string): boolean {
-  try {
-    return statSync(path).isDirectory();
-  } catch {
-    return false;
-  }
 }
 
 function isProfileDir(name: string): boolean {

@@ -173,7 +173,11 @@ vi.mock('../events/checkpoints', () => ({
 vi.mock('../ingest/git/root-resolver', () => ({
   resolveGitRoot: (path: string) => state.gitRoots.get(path) ?? null,
 }));
-vi.mock('./query', () => ({ projectExists: (id: number) => id === state.project.id }));
+vi.mock('./query', () => ({
+  assertProjectExists: (id: number) => {
+    if (id !== state.project.id) throw new Error('project not found');
+  },
+}));
 
 import { updateProject } from './update';
 

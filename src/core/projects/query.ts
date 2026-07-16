@@ -17,13 +17,13 @@ import {
   type ProjectDetails,
 } from '../../shared/types/project';
 
-export function projectExists(projectId: number): boolean {
-  const row = db
+export function assertProjectExists(projectId: number): void {
+  const project = db
     .select({ id: projects.id })
     .from(projects)
     .where(eq(projects.id, projectId))
     .get();
-  return row !== undefined;
+  if (!project) throw new Error('project not found');
 }
 
 export function listProjects(): { projects: Project[] } {

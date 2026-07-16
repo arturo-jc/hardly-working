@@ -17,7 +17,7 @@ import {
   makeFilePathPredicate,
 } from './filepath-matcher';
 import { makeUrlPredicate } from './url-matcher';
-import { projectExists } from '../projects/query';
+import { assertProjectExists } from '../projects/query';
 
 type UnifiedRow = {
   id: number;
@@ -30,7 +30,7 @@ export function queryEvents(
   projectId: number,
   filters: EventFilters = {},
 ): EventsResponse {
-  if (!projectExists(projectId)) throw new Error('project not found');
+  assertProjectExists(projectId);
 
   const q = filters ?? {};
   const filePathPredicate = q.filePath
