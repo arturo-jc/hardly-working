@@ -1,18 +1,15 @@
-@if (error(); as e) {
-<p class="mb-3 text-sm text-red-600">{{ e }}</p>
-} @if (!loading() && periods().length === 0) {
-<p class="py-8 text-center text-sm text-(--p-text-muted-color)">
-  No activity on this day.
-</p>
-} @if (periods().length > 0) {
-<div class="flex min-h-0 flex-1 gap-8">
-  <nav class="w-56 shrink-0 overflow-y-auto">
+<div
+  class="flex min-h-0 flex-1 overflow-hidden rounded-md border border-surface"
+>
+  <nav
+    class="w-56 shrink-0 overflow-y-auto border-r border-(--p-content-border-color)"
+  >
     <ul class="flex flex-col gap-1">
       @for (period of periods(); track period.start) {
       <li>
         <button
           type="button"
-          class="w-full cursor-pointer rounded-md px-3 py-1.5 text-left text-xs tabular-nums transition-colors"
+          class="w-full cursor-pointer px-3 py-1.5 text-left text-xs tabular-nums transition-colors"
           [class]="
                 activeStart() === period.start
                   ? 'bg-(--p-highlight-focus-background)'
@@ -28,23 +25,33 @@
   </nav>
   <div
     #scrollContainer
-    class="flex min-w-0 flex-1 flex-col gap-6 overflow-y-auto"
+    class="flex min-w-0 flex-1 flex-col gap-6 overflow-y-auto py-2"
   >
-    @for (period of periods(); track period.start; let last = $last) {
+    @if (error(); as e) {
+    <p class="px-4 text-sm text-red-600">{{ e }}</p>
+    } @if (!loading() && periods().length === 0) {
+    <p class="px-4 py-8 text-center text-sm text-(--p-text-muted-color)">
+      No activity on this day.
+    </p>
+    } @for (period of periods(); track period.start; let last = $last) {
     <div
       #periodSection
       [attr.data-start]="period.start"
       class="flex shrink-0 flex-col gap-3"
     >
       <span
-        class="sticky top-0 bg-surface-950 py-1 text-sm transition-colors"
+        class="sticky top-0 bg-surface-950 px-4 py-1 text-sm transition-colors"
         [class.text-(--p-text-muted-color)]="activeStart() !== period.start"
         [class.font-semibold]="activeStart() === period.start"
         [class.font-medium]="activeStart() !== period.start"
       >
         {{ period.range }}
       </span>
-      <app-activity-timeline [rows]="period.rows" [projectId]="projectId()!" />
+      <app-activity-timeline
+        class="block px-4"
+        [rows]="period.rows"
+        [projectId]="projectId()!"
+      />
       @if (!last) {
       <hr class="border-(--p-content-border-color)" />
       }
@@ -60,4 +67,3 @@
     }
   </div>
 </div>
-}
