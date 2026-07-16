@@ -3,9 +3,9 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MenuItem, TreeNode } from 'primeng/api';
 import { Store } from '@ngrx/store';
-import { ButtonModule } from 'primeng/button';
 import { TreeSelect, TreeSelectModule, TreeSelectPassThrough } from 'primeng/treeselect';
 import { getRouterSelectors } from '@ngrx/router-store';
+import { Ripple } from 'primeng/ripple';
 
 import { ProjectsActions } from '../../projects/projects.actions';
 import { projectsFeature } from '../../projects/projects.reducer';
@@ -18,8 +18,8 @@ const { selectRouteParam, selectUrl } = getRouterSelectors();
   selector: 'app-sidebar',
   imports: [
     FormsModule,
-    ButtonModule,
     TreeSelectModule,
+    Ripple,
     Tooltip,
     SidebarMenu,
   ],

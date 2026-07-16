@@ -4,15 +4,32 @@
   [class.w-13]="collapsed()"
   [class.w-64]="!collapsed()"
 >
-  <p-button
-    (onClick)="toggle()"
-    [attr.aria-label]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
-    [style.cursor]="collapsed() ? 'e-resize' : 'w-resize'"
-    icon="pi pi-bars"
-  ></p-button>
+  <div class="app-sidebar-menu">
+    <ul class="p-menu-list" role="menu">
+      <li class="p-menu-item">
+        <div class="p-menu-item-content">
+          <button
+            type="button"
+            class="p-menu-item-link w-full cursor-pointer"
+            pRipple
+            (click)="toggle()"
+            [attr.aria-label]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
+            [pTooltip]="collapsed() ? 'Expand sidebar' : null"
+            [tooltipOptions]="{ tooltipPosition: 'right', appendTo: 'body' }"
+          >
+            <span class="p-menu-item-icon pi pi-bars"></span>
+            <span
+              class="p-menu-item-label whitespace-nowrap overflow-hidden transition-opacity duration-150"
+              [class.opacity-0]="collapsed()"
+            >Collapse sidebar</span>
+          </button>
+        </div>
+      </li>
+    </ul>
+  </div>
 
   <p-treeSelect
-    class="mx-1 mt-2"
+    class="mx-1"
     [class.menu-item-select]="collapsed()"
     [options]="treeOptions()"
     [metaKeySelection]="true"
