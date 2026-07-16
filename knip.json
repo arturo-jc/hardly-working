@@ -13,7 +13,6 @@
   "ignoreBinaries": ["scripts/dev-ctl"],
   "ignoreDependencies": [
     "primeicons",
-    "tailwindcss-primeui",
-    "chart.js"
+    "tailwindcss-primeui"
   ]
 }
