@@ -1,4 +1,36 @@
-# hardly-working
+# Hardly Working
+
+A desktop time tracker for developers who bill by the hour, with no timer to
+start or stop and no monitoring of which window is active.
+
+You link each project to the places its work leaves traces: a working
+directory, a git repository, and URL rules for the sites you use for it.
+Hardly Working records three kinds of event:
+
+- **File changes** in the linked directories
+- **Commits** in the linked repositories
+- **Website visits**, read from Chrome's own history database (no browser
+  extension needed)
+
+It then estimates time worked from the gaps between those events. A stretch of
+activity ends after a quiet spell (15 minutes by default), and each stretch is
+credited a short tail after its last event (2 minutes by default). Both are set
+per project, as is an hourly rate for estimating what the time is worth.
+
+Everything stays on your machine: the events and projects live in a local
+SQLite database, and the app makes no network requests.
+
+## Running it
+
+Requires Node 24 (see `.nvmrc`).
+
+```sh
+npm install
+npm run dev
+```
+
+`npm run package` builds an installer for the current platform (AppImage, DMG
+or NSIS). `npm test` runs the test suite.
 
 ## Local diagnostics CLI
 

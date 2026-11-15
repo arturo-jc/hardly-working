@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+echo "🔍 Running gitleaks pre-commit scan..."
+
+gitleaks protect --staged --redact
+
+echo "✅ No secrets detected. Proceeding with commit."
