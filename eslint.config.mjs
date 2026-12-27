@@ -67,7 +67,7 @@ export default defineConfig(
     extends: [angular.configs.templateRecommended, angular.configs.templateAccessibility],
   },
 
-  // Architecture boundaries (see CLAUDE.md "Process split"). Elements are
+  // Architecture boundaries (see AGENTS.md "Process split"). Elements are
   // matched top-down, so the more specific `core-db` must precede `core`.
   // `partialMatch: false` anchors patterns to the project root — without it
   // they match right-to-left, which misclassifies e.g. src/renderer/src/app
@@ -110,7 +110,7 @@ export default defineConfig(
             // `allow` is interpreted as the from side.)
             { allow: { to: { module: { origin: ['external', 'core'] } } } },
 
-            // The internal layer matrix (see CLAUDE.md "Process split").
+            // The internal layer matrix (see AGENTS.md "Process split").
             {
               from: { element: { type: 'core-db' } },
               allow: { element: { type: 'shared' } },
