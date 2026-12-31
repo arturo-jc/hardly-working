@@ -147,6 +147,11 @@ Node via `@libsql/client`.
   `activity.sqlite` against `schema.ts` and applies whatever's needed. There
   is **no** hand-written `CREATE TABLE` block at runtime — `schema.ts` is the
   only place tables are defined.
+- **Never run `npm run db:push` while the app is running.** Rebuilding a table
+  under the open app corrupted `activity.sqlite` beyond repair. Run
+  `npm run dev:stop`, then `npm run db:push`, then `npm run dev:start`. If the
+  dev database is lost, reset it rather than spending effort on recovery:
+  commits and site visits are ingested again, and only file changes are gone.
 - **drizzle-kit's driver vs. the runtime driver**: the runtime uses
   `better-sqlite3` (rebuilt against Electron's Node ABI by `postinstall`).
   drizzle-kit can't load that build under system Node, so `drizzle.config.ts`
@@ -335,6 +340,12 @@ staple onto the wrong one because it's small.
   error }>`. Each period has its own fetch effect filtered by period key, so
   loading one slice doesn't cancel another. A fan-out effect on `dashboardEntered`
   computes local week/month start dates and dispatches the three triggers.
+
+### State fields are camelCase
+
+`createFeature` names each selector after its field, so `hourlyRateCents` gives a
+usable `selectHourlyRateCents` and `hourly_rate_cents` doesn't. Convert database
+names in the main process, at the IPC boundary, not in a reducer.
 
 ### Route-driven fetch/clear, not route-as-source-of-truth
 
